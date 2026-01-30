@@ -3,12 +3,35 @@ using UnityEngine.InputSystem;
 
 public class PlayerInputHandler : MonoBehaviour
 {
+    // --- Dash (double tap) ---
+    [SerializeField] private float doubleTapWindow = 0.28f;   // ventana de tiempo ajustable
+    [SerializeField] private float tapThreshold = 0.75f;      // -1/+1 teclado, stick requiere umbral
+    [SerializeField] private float neutralThreshold = 0.2f;   // para exigir volver a "neutral" entre taps
+
+    public bool DashLeftPressed { get; private set; }
+    public bool DashRightPressed { get; private set; }
+
+    private float lastLeftTapTime = -999f;
+    private float lastRightTapTime = -999f;
+    private bool wasNeutral = true;
+    private float prevX = 0f;
+
+    //--- BASIC MOVES ---- walk, run, jump, attacks
+
     public Vector2 Move { get; private set; }
     public Vector2 Look { get; private set; }
     public bool SprintHeld { get; private set; }
     public bool HitLightPressed { get; private set; }
     public bool HitStrongPressed { get; private set; }
     public bool JumpPressed { get; private set; }
+
+    //--- CONTROL CAMERA MODES ----
+    public bool CamFirstPressed { get; private set; }
+    public bool CamShoulderPressed { get; private set; }
+    public bool CamThirdPressed { get; private set; }
+    public bool CamCyclePressed { get; private set; }
+
+    private InputAction camFirstAction, camShoulderAction, camThirdAction, camCycleAction;
 
     private PlayerInput playerInput;
 
@@ -31,6 +54,11 @@ public class PlayerInputHandler : MonoBehaviour
             jumpAction = playerInput.actions.FindAction("Jump", false);
             hitLightAction = playerInput.actions.FindAction("HitLight", false);
             hitStrongAction = playerInput.actions.FindAction("HitStrong", false);
+
+            camFirstAction = playerInput.actions.FindAction("CamFirst", false);
+            camShoulderAction = playerInput.actions.FindAction("CamShoulder", false);
+            camThirdAction = playerInput.actions.FindAction("CamThird", false);
+            camCycleAction = playerInput.actions.FindAction("CamCycle", false);
 
             if (moveAction != null)
             {
@@ -64,6 +92,12 @@ public class PlayerInputHandler : MonoBehaviour
             {
                 hitStrongAction.performed += OnHitStrongPerformed;
             }
+
+            // ? Forma correcta: NO usar lambdas para poder desuscribir correctamente en OnDisable
+            if (camFirstAction != null) camFirstAction.performed += OnCamFirstPerformed;
+            if (camShoulderAction != null) camShoulderAction.performed += OnCamShoulderPerformed;
+            if (camThirdAction != null) camThirdAction.performed += OnCamThirdPerformed;
+            if (camCycleAction != null) camCycleAction.performed += OnCamCyclePerformed;
         }
     }
 
@@ -95,11 +129,80 @@ public class PlayerInputHandler : MonoBehaviour
 
         if (hitStrongAction != null)
             hitStrongAction.performed -= OnHitStrongPerformed;
+
+        // ? Desuscripción correcta de cámara
+        if (camFirstAction != null) camFirstAction.performed -= OnCamFirstPerformed;
+        if (camShoulderAction != null) camShoulderAction.performed -= OnCamShoulderPerformed;
+        if (camThirdAction != null) camThirdAction.performed -= OnCamThirdPerformed;
+        if (camCycleAction != null) camCycleAction.performed -= OnCamCyclePerformed;
+    }
+
+    private void DetectDashDoubleTap(float x)
+    {
+        // Consideramos "neutral" cuando el eje está casi a 0
+        bool isNeutralNow = Mathf.Abs(x) < neutralThreshold;
+
+        // Solo permitimos un "tap" cuando venimos de neutral (evita que mantener A cuente como taps)
+        if (isNeutralNow)
+        {
+            wasNeutral = true;
+            prevX = x;
+            return;
+        }
+
+        // Si no venimos de neutral, no es un "nuevo toque"
+        if (!wasNeutral)
+        {
+            prevX = x;
+            return;
+        }
+
+        // Aquí: veníamos de neutral y ahora estamos fuera -> es un tap
+        float now = Time.time;
+
+        if (x <= -tapThreshold) // tap a la izquierda
+        {
+            if (now - lastLeftTapTime <= doubleTapWindow)
+            {
+                DashLeftPressed = true;
+                lastLeftTapTime = -999f; // resetea para no encadenar triples
+            }
+            else
+            {
+                lastLeftTapTime = now;
+            }
+            wasNeutral = false;
+        }
+        else if (x >= tapThreshold) // tap a la derecha
+        {
+            if (now - lastRightTapTime <= doubleTapWindow)
+            {
+                DashRightPressed = true;
+                lastRightTapTime = -999f;
+            }
+            else
+            {
+                lastRightTapTime = now;
+            }
+            wasNeutral = false;
+        }
+
+        prevX = x;
     }
 
     // ----- Callbacks para InputAction (nuevo Input System) -----
-    private void OnMovePerformed(InputAction.CallbackContext ctx) => Move = ctx.ReadValue<Vector2>();
-    private void OnMoveCanceled(InputAction.CallbackContext ctx) => Move = Vector2.zero;
+    //private void OnMovePerformed(InputAction.CallbackContext ctx) => Move = ctx.ReadValue<Vector2>();
+    private void OnMovePerformed(InputAction.CallbackContext ctx)
+    {
+        Move = ctx.ReadValue<Vector2>();
+        DetectDashDoubleTap(Move.x);
+    }
+    //private void OnMoveCanceled(InputAction.CallbackContext ctx) => Move = Vector2.zero;
+    private void OnMoveCanceled(InputAction.CallbackContext ctx)
+    {
+        Move = Vector2.zero;
+        DetectDashDoubleTap(0f);
+    }
 
     private void OnLookPerformed(InputAction.CallbackContext ctx) => Look = ctx.ReadValue<Vector2>();
     private void OnLookCanceled(InputAction.CallbackContext ctx) => Look = Vector2.zero;
@@ -125,6 +228,31 @@ public class PlayerInputHandler : MonoBehaviour
             HitStrongPressed = true;
     }
 
+    // ? Callbacks de cámara (para evitar lambdas)
+    private void OnCamFirstPerformed(InputAction.CallbackContext ctx)
+    {
+        if (ctx.ReadValueAsButton())
+            CamFirstPressed = true;
+    }
+
+    private void OnCamShoulderPerformed(InputAction.CallbackContext ctx)
+    {
+        if (ctx.ReadValueAsButton())
+            CamShoulderPressed = true;
+    }
+
+    private void OnCamThirdPerformed(InputAction.CallbackContext ctx)
+    {
+        if (ctx.ReadValueAsButton())
+            CamThirdPressed = true;
+    }
+
+    private void OnCamCyclePerformed(InputAction.CallbackContext ctx)
+    {
+        if (ctx.ReadValueAsButton())
+            CamCyclePressed = true;
+    }
+
     // ----- Handlers para SendMessage (Invoke/Send Messages) -----
     public void OnMove(InputValue value) => Move = value.Get<Vector2>();
     public void OnLook(InputValue value) => Look = value.Get<Vector2>();
@@ -139,6 +267,15 @@ public class PlayerInputHandler : MonoBehaviour
         HitLightPressed = false;
         HitStrongPressed = false;
         JumpPressed = false;
+        DashLeftPressed = false;
+        DashRightPressed = false;
+
+        // ? Reset de cámara (pulsación)
+        CamFirstPressed = false;
+        CamShoulderPressed = false;
+        CamThirdPressed = false;
+        CamCyclePressed = false;
+
         // Move/Look se mantienen para que otros sistemas los lean cada frame
     }
 }

@@ -24,14 +24,31 @@ public class PlayerMotor : MonoBehaviour
     [Header("Physics")]
     [SerializeField] private float acceleration = 30f;   // cómo de rápido llega a la velocidad objetivo
     [SerializeField] private float maxSlopeAngle = 60f;
+    
+    [Header("Dash")]
+    [SerializeField] private float dashSpeed = 12f;
+    [SerializeField] private float dashDuration = 0.35f;   // 0.3–0.5 ajustable
+    [SerializeField] private float dashCooldown = 0.6f;     // opcional
+    [SerializeField] private bool dashOnlyOnGround = true;  // recomendado para competitivo
+    [SerializeField] private bool dashGivesDodgeWindow = true;
 
+    public bool IsDodging { get; private set; }
+
+    private bool isDashing;
+    private float dashTimer;
+    private float dashCooldownTimer;
+    private Vector3 dashDir;
+    private int dashRequestedSide = 0; // -1 left, +1 right, 0 none
+
+
+    //Movimientos básicos
     private Rigidbody rb;
     private PlayerInputHandler input;
 
     private int jumpsRemaining;
     private bool jumpRequested;
     private bool wasGrounded;
-    private bool footGrounded; // controlado por el trigger "Foot" si lo deseas
+    [SerializeField] private bool footGrounded; // controlado por el trigger "Foot" si lo deseas
 
     private void Awake()
     {
@@ -42,10 +59,18 @@ public class PlayerMotor : MonoBehaviour
 
     private void Update()
     {
-        if (input != null && input.JumpPressed)
-        {
+        if (input == null) return;
+
+        if (input.JumpPressed)
             jumpRequested = true;
-        }
+
+        // OJO: grounded lo calculamos en FixedUpdate, así que aquí solo marcamos intención.
+        // Lo vamos a resolver en FixedUpdate para no mezclar física con Update.
+        if (input.DashLeftPressed)
+            dashRequestedSide = -1;
+
+        if (input.DashRightPressed)
+            dashRequestedSide = +1;
     }
 
     private void FixedUpdate()
@@ -55,6 +80,36 @@ public class PlayerMotor : MonoBehaviour
 
         bool grounded = IsGrounded();
 
+        // Cooldown del dash
+        if (dashCooldownTimer > 0f)
+            dashCooldownTimer -= Time.fixedDeltaTime;
+
+        // Si se ha pedido dash desde Update, lo intentamos ahora (en FixedUpdate)
+        if (dashRequestedSide != 0)
+        {
+            RequestDash(dashRequestedSide, grounded);
+            dashRequestedSide = 0;
+        }
+
+        // Si estamos dashing, forzamos la velocidad lateral y salimos (no aplicamos movimiento normal)
+        if (isDashing)
+        {
+            dashTimer -= Time.fixedDeltaTime;
+
+            Vector3 v = rb.linearVelocity;
+            Vector3 dv = dashDir * dashSpeed;
+
+            // Mantener Y (gravedad/salto), forzar XZ
+            rb.linearVelocity = new Vector3(dv.x, v.y, dv.z);
+
+            if (dashTimer <= 0f)
+            {
+                isDashing = false;
+                IsDodging = false;
+            }
+
+            return;
+        }
         if (grounded && !wasGrounded)
         {
             // aterrizaje: resetear saltos
@@ -175,5 +230,29 @@ public class PlayerMotor : MonoBehaviour
             Gizmos.color = Color.green;
             Gizmos.DrawWireSphere(footTransform.position, groundCheckRadius);
         }
+    }
+
+    private void RequestDash(int side, bool grounded)
+    {
+        if (isDashing) return;
+        if (dashCooldownTimer > 0f) return;
+        if (dashOnlyOnGround && !grounded) return;
+
+        // Dirección lateral respecto a cámara (si no hay cámara, world right)
+        Vector3 right = Vector3.right;
+        if (cameraTransform != null)
+        {
+            right = cameraTransform.right;
+            right.y = 0f;
+            if (right.sqrMagnitude < 0.001f) right = Vector3.right;
+            right.Normalize();
+        }
+
+        dashDir = right * side; // -1 = izquierda, +1 = derecha
+        dashTimer = dashDuration;
+        isDashing = true;
+        IsDodging = dashGivesDodgeWindow;
+
+        dashCooldownTimer = dashCooldown;
     }
 }
