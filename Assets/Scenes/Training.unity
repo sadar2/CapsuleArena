@@ -430,6 +430,7 @@ GameObject:
   - component: {fileID: 815332233}
   - component: {fileID: 815332232}
   - component: {fileID: 815332231}
+  - component: {fileID: 815332236}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -482,22 +483,13 @@ MonoBehaviour:
   moveSpeed: 6
   sprintMultiplier: 1.5
   turnSpeed: 10
-  maxJumps: 2
-  jumpForce: 6
-  footTransform: {fileID: 1039340334}
-  groundCheckRadius: 0.2
-  groundMask:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  cameraTransform: {fileID: 1482398448}
   acceleration: 30
-  maxSlopeAngle: 60
+  cameraTransform: {fileID: 1482398448}
   dashSpeed: 12
   dashDuration: 0.35
   dashCooldown: 0.6
   dashOnlyOnGround: 1
   dashGivesDodgeWindow: 1
-  footGrounded: 0
 --- !u!114 &815332233
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -556,6 +548,28 @@ Transform:
   - {fileID: 966378781}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &815332236
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 815332230}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 83eebd7de9d60c648b54b83e7ad5d3e8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerJump
+  maxJumps: 2
+  jumpForce: 6
+  groundMask:
+    serializedVersion: 2
+    m_Bits: 8
+  groundCheckRadius: 0.3
+  groundCheckDistance: 0.25
+  groundCheckUpOffset: 0.2
+  coyoteTime: 0.1
+  jumpBufferTime: 0.12
 --- !u!1 &817505083
 GameObject:
   m_ObjectHideFlags: 0
@@ -599,8 +613,8 @@ GameObject:
   - component: {fileID: 826521500}
   - component: {fileID: 826521499}
   - component: {fileID: 826521498}
-  m_Layer: 0
-  m_Name: Cube
+  m_Layer: 3
+  m_Name: Ground
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -732,7 +746,6 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 419622158}
-  - {fileID: 1039340334}
   - {fileID: 1482398448}
   m_Father: {fileID: 815332235}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -816,59 +829,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 966378780}
   m_Mesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
---- !u!1 &1039340333
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1039340334}
-  - component: {fileID: 1039340335}
-  m_Layer: 0
-  m_Name: Foot
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1039340334
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1039340333}
-  serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: -1.111, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 966378781}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!65 &1039340335
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1039340333}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 1
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 1, y: 0.15, z: 1}
-  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &1482398447
 GameObject:
   m_ObjectHideFlags: 0
