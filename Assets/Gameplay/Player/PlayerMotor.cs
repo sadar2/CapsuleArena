@@ -117,7 +117,7 @@ public class PlayerMotor : MonoBehaviour
             Quaternion targetRot = Quaternion.LookRotation(desiredLook.normalized, Vector3.up);
             rb.MoveRotation(Quaternion.Slerp(rb.rotation, targetRot, turnSpeed * Time.fixedDeltaTime));
         }
-        Debug.Log($"raw={playerJump?.IsGroundedRaw} stable={playerJump?.IsGroundedStable} hold={Time.time}");
+        //Debug.Log($"raw={playerJump?.IsGroundedRaw} stable={playerJump?.IsGroundedStable} hold={Time.time}");  comprobador si esta detectando bien el suelo
     }
 
     private void RequestDash(int side, bool grounded)
