@@ -916,6 +916,7 @@ GameObject:
   - component: {fileID: 302289494}
   - component: {fileID: 302289495}
   - component: {fileID: 302289496}
+  - component: {fileID: 302289497}
   m_Layer: 0
   m_Name: MatchManager
   m_TagString: Untagged
@@ -969,6 +970,19 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Gameplay.Match.ScoreManager
   scoreTeamA: 0
   scoreTeamB: 0
+--- !u!114 &302289497
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 302289493}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 84233049da9a0804f9c1e6058c0b4db4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Gameplay.Match.MatchModeSelector
+  isTwoVsTwo: 1
 --- !u!1 &315225749
 GameObject:
   m_ObjectHideFlags: 0

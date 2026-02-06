@@ -10,29 +10,18 @@ namespace Gameplay.Match
         public int ScoreTeamA => scoreTeamA;
         public int ScoreTeamB => scoreTeamB;
 
-        private void Start()
-        {
-            if (GoalDetector.Instance == null)
-            {
-                Debug.LogError("[ScoreManager] GoalDetector.Instance es null.", this);
-                return;
-            }
-
-            GoalDetector.Instance.OnGoalScored += HandleGoal;
-        }
-
-        private void OnDisable()
-        {
-            if (GoalDetector.Instance != null)
-                GoalDetector.Instance.OnGoalScored -= HandleGoal;
-        }
-
-        private void HandleGoal(Team team)
+        public void RegisterGoal(Team team)
         {
             if (team == Team.TeamA) scoreTeamA++;
             else scoreTeamB++;
 
-            Debug.Log($"[ScoreManager] Marcador -> A: {scoreTeamA} | B: {scoreTeamB}");
+            Debug.Log($"[ScoreManager] A: {scoreTeamA} | B: {scoreTeamB}");
+        }
+
+        public void ResetScore()
+        {
+            scoreTeamA = 0;
+            scoreTeamB = 0;
         }
     }
 }

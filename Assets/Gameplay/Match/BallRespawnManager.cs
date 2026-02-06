@@ -12,7 +12,6 @@ namespace Gameplay.Match
         [SerializeField] private Transform spawns2v2Root;
 
         [Header("Settings")]
-        [SerializeField] private float respawnDelay = 0f;
         [SerializeField] private bool avoidImmediateRepeat = true;
 
         private Transform[] spawns;
@@ -21,27 +20,9 @@ namespace Gameplay.Match
         private void Start()
         {
             CacheSpawnsForMode(MatchRuntime.Mode);
-            Subscribe();
         }
 
-        private void Subscribe()
-        {
-            if (GoalDetector.Instance == null)
-            {
-                Debug.LogError("[BallRespawnManager] GoalDetector.Instance es null.", this);
-                return;
-            }
-
-            GoalDetector.Instance.OnGoalScored += OnGoalScored;
-        }
-
-        private void OnDisable()
-        {
-            if (GoalDetector.Instance != null)
-                GoalDetector.Instance.OnGoalScored -= OnGoalScored;
-        }
-
-        private void CacheSpawnsForMode(MatchMode mode)
+        public void CacheSpawnsForMode(MatchMode mode)
         {
             Transform root = (mode == MatchMode.TwoVsTwo) ? spawns2v2Root : spawns1v1Root;
 
@@ -60,10 +41,9 @@ namespace Gameplay.Match
             Debug.Log($"[BallRespawnManager] Spawns cacheados ({mode}): {count}", this);
         }
 
-        private void OnGoalScored(Team _)
+        public void RespawnNow()
         {
-            if (respawnDelay > 0f) Invoke(nameof(DoRespawn), respawnDelay);
-            else DoRespawn();
+            DoRespawn();
         }
 
         private void DoRespawn()
@@ -80,8 +60,6 @@ namespace Gameplay.Match
             ballRb.linearVelocity = Vector3.zero;
             ballRb.angularVelocity = Vector3.zero;
             ballRb.position = spawns[index].position;
-
-            GoalDetector.Instance.ResetLock();
         }
     }
 }
