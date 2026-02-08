@@ -1,5 +1,6 @@
 using UnityEngine;
-
+// Este script se encarga de configurar una partida local 1 vs 1, instanciando los jugadores y asignándoles sus cámaras para pantalla partida.
+// CONSIGUE REFERENCIAS.
 namespace Gameplay.Match
 {
     public class LocalMatchBootstrap : MonoBehaviour
@@ -11,6 +12,10 @@ namespace Gameplay.Match
         [Header("Player Spawns 1v1")]
         [SerializeField] private Transform teamASpawn;
         [SerializeField] private Transform teamBSpawn;
+
+        //para añadir la pantalla partida para 2 jugadores en modo LOCAL 1 vs 1
+        [SerializeField] private SplitScreenConfigurator splitScreen;
+
 
         private void Start()
         {
@@ -36,6 +41,12 @@ namespace Gameplay.Match
             );
 
             ConfigurePlayer(playerB, Team.TeamB, 0);
+
+            var camA = playerA.GetComponentInChildren<Camera>(true);
+            var camB = playerB.GetComponentInChildren<Camera>(true);
+
+            splitScreen.SetCameras(camA, camB);
+            splitScreen.Apply();
         }
 
         private void ConfigurePlayer(GameObject player, Team team, int slot)
