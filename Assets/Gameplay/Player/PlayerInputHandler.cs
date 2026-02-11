@@ -1,4 +1,4 @@
-using UnityEngine;
+/*using UnityEngine;
 using UnityEngine.InputSystem;
 
 public class PlayerInputHandler : MonoBehaviour
@@ -278,4 +278,253 @@ public class PlayerInputHandler : MonoBehaviour
 
         // Move/Look se mantienen para que otros sistemas los lean cada frame
     }
+}*/
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+public class PlayerInputHandler : MonoBehaviour
+{
+    // --- Dash (double tap) ---
+    [SerializeField] private float doubleTapWindow = 0.28f;
+    [SerializeField] private float tapThreshold = 0.75f;
+    [SerializeField] private float neutralThreshold = 0.2f;
+
+    public bool DashLeftPressed { get; private set; }
+    public bool DashRightPressed { get; private set; }
+
+    private float lastLeftTapTime = -999f;
+    private float lastRightTapTime = -999f;
+    private bool wasNeutral = true;
+
+    // --- BASIC MOVES ---
+    public Vector2 Move { get; private set; }
+    public Vector2 Look { get; private set; }
+    public bool SprintHeld { get; private set; }
+    public bool HitLightPressed { get; private set; }
+    public bool HitStrongPressed { get; private set; }
+    public bool JumpPressed { get; private set; }
+
+    // --- CAMERA MODES ---
+    public bool CamFirstPressed { get; private set; }
+    public bool CamShoulderPressed { get; private set; }
+    public bool CamThirdPressed { get; private set; }
+    public bool CamCyclePressed { get; private set; }
+
+    private PlayerInput playerInput;
+
+    private InputAction moveAction;
+    private InputAction lookAction;
+    private InputAction sprintAction;
+    private InputAction jumpAction;
+    private InputAction hitLightAction;
+    private InputAction hitStrongAction;
+
+    private InputAction camFirstAction;
+    private InputAction camShoulderAction;
+    private InputAction camThirdAction;
+    private InputAction camCycleAction;
+
+    private bool subscribed;
+
+    private void Awake()
+    {
+        playerInput = GetComponent<PlayerInput>();
+    }
+
+    private void OnEnable()
+    {
+        BindActionsAndSubscribe();
+    }
+
+    private void OnDisable()
+    {
+        Unsubscribe();
+    }
+
+    private void BindActionsAndSubscribe()
+    {
+        if (playerInput == null || playerInput.actions == null) return;
+
+        // Evita doble suscripción si Unity re-enables sin pasar por OnDisable en algún edge-case
+        if (subscribed) return;
+
+        // Busca acciones por nombre; ajusta si tu asset usa otros nombres
+        moveAction = playerInput.actions.FindAction("Move", false);
+        lookAction = playerInput.actions.FindAction("Look", false);
+        sprintAction = playerInput.actions.FindAction("Sprint", false);
+        jumpAction = playerInput.actions.FindAction("Jump", false);
+        hitLightAction = playerInput.actions.FindAction("HitLight", false);
+        hitStrongAction = playerInput.actions.FindAction("HitStrong", false);
+
+        camFirstAction = playerInput.actions.FindAction("CamFirst", false);
+        camShoulderAction = playerInput.actions.FindAction("CamShoulder", false);
+        camThirdAction = playerInput.actions.FindAction("CamThird", false);
+        camCycleAction = playerInput.actions.FindAction("CamCycle", false);
+
+        if (moveAction != null)
+        {
+            moveAction.performed += OnMovePerformed;
+            moveAction.canceled += OnMoveCanceled;
+        }
+
+        if (lookAction != null)
+        {
+            lookAction.performed += OnLookPerformed;
+            lookAction.canceled += OnLookCanceled;
+        }
+
+        if (sprintAction != null)
+        {
+            sprintAction.performed += OnSprintPerformed;
+            sprintAction.canceled += OnSprintCanceled;
+        }
+
+        if (jumpAction != null) jumpAction.performed += OnJumpPerformed;
+        if (hitLightAction != null) hitLightAction.performed += OnHitLightPerformed;
+        if (hitStrongAction != null) hitStrongAction.performed += OnHitStrongPerformed;
+
+        if (camFirstAction != null) camFirstAction.performed += OnCamFirstPerformed;
+        if (camShoulderAction != null) camShoulderAction.performed += OnCamShoulderPerformed;
+        if (camThirdAction != null) camThirdAction.performed += OnCamThirdPerformed;
+        if (camCycleAction != null) camCycleAction.performed += OnCamCyclePerformed;
+
+        subscribed = true;
+    }
+
+    private void Unsubscribe()
+    {
+        if (!subscribed) return;
+
+        if (moveAction != null)
+        {
+            moveAction.performed -= OnMovePerformed;
+            moveAction.canceled -= OnMoveCanceled;
+        }
+
+        if (lookAction != null)
+        {
+            lookAction.performed -= OnLookPerformed;
+            lookAction.canceled -= OnLookCanceled;
+        }
+
+        if (sprintAction != null)
+        {
+            sprintAction.performed -= OnSprintPerformed;
+            sprintAction.canceled -= OnSprintCanceled;
+        }
+
+        if (jumpAction != null) jumpAction.performed -= OnJumpPerformed;
+        if (hitLightAction != null) hitLightAction.performed -= OnHitLightPerformed;
+        if (hitStrongAction != null) hitStrongAction.performed -= OnHitStrongPerformed;
+
+        if (camFirstAction != null) camFirstAction.performed -= OnCamFirstPerformed;
+        if (camShoulderAction != null) camShoulderAction.performed -= OnCamShoulderPerformed;
+        if (camThirdAction != null) camThirdAction.performed -= OnCamThirdPerformed;
+        if (camCycleAction != null) camCycleAction.performed -= OnCamCyclePerformed;
+
+        subscribed = false;
+    }
+
+    // ---------------- Dash detection ----------------
+
+    private void DetectDashDoubleTap(float x)
+    {
+        bool isNeutralNow = Mathf.Abs(x) < neutralThreshold;
+
+        if (isNeutralNow)
+        {
+            wasNeutral = true;
+            return;
+        }
+
+        if (!wasNeutral)
+            return;
+
+        float now = Time.time;
+
+        if (x <= -tapThreshold)
+        {
+            if (now - lastLeftTapTime <= doubleTapWindow)
+            {
+                DashLeftPressed = true;
+                lastLeftTapTime = -999f;
+            }
+            else
+            {
+                lastLeftTapTime = now;
+            }
+            wasNeutral = false;
+        }
+        else if (x >= tapThreshold)
+        {
+            if (now - lastRightTapTime <= doubleTapWindow)
+            {
+                DashRightPressed = true;
+                lastRightTapTime = -999f;
+            }
+            else
+            {
+                lastRightTapTime = now;
+            }
+            wasNeutral = false;
+        }
+    }
+
+    // ---------------- InputAction callbacks ----------------
+
+    private void OnMovePerformed(InputAction.CallbackContext ctx)
+    {
+        Move = ctx.ReadValue<Vector2>();
+        DetectDashDoubleTap(Move.x);
+    }
+
+    private void OnMoveCanceled(InputAction.CallbackContext ctx)
+    {
+        Move = Vector2.zero;
+        DetectDashDoubleTap(0f);
+    }
+
+    private void OnLookPerformed(InputAction.CallbackContext ctx) => Look = ctx.ReadValue<Vector2>();
+    private void OnLookCanceled(InputAction.CallbackContext ctx) => Look = Vector2.zero;
+
+    private void OnSprintPerformed(InputAction.CallbackContext ctx) => SprintHeld = ctx.ReadValueAsButton();
+    private void OnSprintCanceled(InputAction.CallbackContext ctx) => SprintHeld = false;
+
+    private void OnJumpPerformed(InputAction.CallbackContext ctx)
+    {
+        if (ctx.ReadValueAsButton())
+            JumpPressed = true;
+    }
+
+    private void OnHitLightPerformed(InputAction.CallbackContext ctx)
+    {
+        if (ctx.ReadValueAsButton())
+            HitLightPressed = true;
+    }
+
+    private void OnHitStrongPerformed(InputAction.CallbackContext ctx)
+    {
+        if (ctx.ReadValueAsButton())
+            HitStrongPressed = true;
+    }
+
+    private void OnCamFirstPerformed(InputAction.CallbackContext ctx) { if (ctx.ReadValueAsButton()) CamFirstPressed = true; }
+    private void OnCamShoulderPerformed(InputAction.CallbackContext ctx) { if (ctx.ReadValueAsButton()) CamShoulderPressed = true; }
+    private void OnCamThirdPerformed(InputAction.CallbackContext ctx) { if (ctx.ReadValueAsButton()) CamThirdPressed = true; }
+    private void OnCamCyclePerformed(InputAction.CallbackContext ctx) { if (ctx.ReadValueAsButton()) CamCyclePressed = true; }
+
+    private void LateUpdate()
+    {
+        HitLightPressed = false;
+        HitStrongPressed = false;
+        JumpPressed = false;
+        DashLeftPressed = false;
+        DashRightPressed = false;
+
+        CamFirstPressed = false;
+        CamShoulderPressed = false;
+        CamThirdPressed = false;
+        CamCyclePressed = false;
+    }
 }
+

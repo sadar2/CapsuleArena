@@ -453,6 +453,7 @@ GameObject:
   - component: {fileID: 118758305}
   - component: {fileID: 118758304}
   - component: {fileID: 118758309}
+  - component: {fileID: 118758310}
   m_Layer: 0
   m_Name: MatchManager
   m_TagString: Untagged
@@ -572,6 +573,22 @@ MonoBehaviour:
   playerPrefabB: {fileID: 3934924118648605163, guid: 44c6f6f0b6917834382fb37b87630005, type: 3}
   teamASpawn: {fileID: 1461472155}
   teamBSpawn: {fileID: 1689014195}
+  splitScreen: {fileID: 118758310}
+--- !u!114 &118758310
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 118758302}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: faec1425913f01b469bc093959875969, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Gameplay.Match.SplitScreenConfigurator
+  playerACamera: {fileID: 0}
+  playerBCamera: {fileID: 0}
+  enableSplitScreen: 1
 --- !u!1 &145620796
 GameObject:
   m_ObjectHideFlags: 0
@@ -2213,6 +2230,37 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1151766463}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1160204975
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1160204976}
+  m_Layer: 0
+  m_Name: MatchConfigReceiver
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1160204976
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1160204975}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 952.8208, y: 476.35922, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1215331290
 GameObject:
   m_ObjectHideFlags: 0
@@ -3151,3 +3199,4 @@ SceneRoots:
   - {fileID: 1541621255}
   - {fileID: 1928911326}
   - {fileID: 32819275}
+  - {fileID: 1160204976}

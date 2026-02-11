@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Users;
 
@@ -21,11 +21,18 @@ namespace Gameplay.Match
         private void Awake()
         {
             playerInput = GetComponent<PlayerInput>();
+
+            // MUY importante: evita que el PlayerInput se auto-cambie al pulsar teclado
+            // (si tu versión no expone este campo, lo dejamos y lo activas en Inspector)
+            playerInput.neverAutoSwitchControlSchemes = true;
         }
 
-        private void OnEnable()
+        // ⛔️ Eliminamos OnEnable para evitar el binding “temprano” al instanciar
+
+        public void SetOwner(InputOwner owner, bool rebindNow = true)
         {
-            BindDevices();
+            inputOwner = owner;
+            if (rebindNow) BindDevices();
         }
 
         public void BindDevices()
@@ -59,7 +66,6 @@ namespace Gameplay.Match
             if (Mouse.current != null)
                 InputUser.PerformPairingWithDevice(Mouse.current, user: playerInput.user);
 
-            // Activa el control scheme correcto
             playerInput.SwitchCurrentControlScheme("KeyboardMouse", Keyboard.current, Mouse.current);
         }
 
@@ -78,4 +84,3 @@ namespace Gameplay.Match
         }
     }
 }
-

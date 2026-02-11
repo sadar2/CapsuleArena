@@ -78,13 +78,12 @@ GameObject:
   - component: {fileID: 4797956638051913324}
   - component: {fileID: 3439872341959010305}
   - component: {fileID: 1977139767479908232}
-  - component: {fileID: 8000973925176917732}
-  - component: {fileID: 4723979952316535154}
-  - component: {fileID: 4688410907049467961}
-  - component: {fileID: 391021447348425073}
   - component: {fileID: 121934279159712627}
-  - component: {fileID: 6898486186389045948}
   - component: {fileID: 2628835920691370335}
+  - component: {fileID: 8830026438612265765}
+  - component: {fileID: 7982507654821776549}
+  - component: {fileID: 6034005166099915877}
+  - component: {fileID: 5767144064071681283}
   m_Layer: 0
   m_Name: PlayerBody
   m_TagString: Untagged
@@ -218,7 +217,7 @@ Rigidbody:
   m_Interpolate: 0
   m_Constraints: 80
   m_CollisionDetection: 0
---- !u!114 &8000973925176917732
+--- !u!114 &121934279159712627
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -227,18 +226,78 @@ MonoBehaviour:
   m_GameObject: {fileID: 1131412769255465080}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ae47425eb6152df45a53d8cbea1e685f, type: 3}
+  m_Script: {fileID: 11500000, guid: 62899f850307741f2a39c98a8b639597, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PlayerCombatAvanzado
-  input: {fileID: 6898486186389045948}
-  cameraTransform: {fileID: 8669173546210377490}
-  hitboxLight: {fileID: 3625555054526746173}
-  hitboxStrong: {fileID: 8549442243025247877}
-  lightWindow: 0.14
-  strongWindow: 0.08
-  inputBuffer: 0.1
-  debugLogs: 0
---- !u!114 &4723979952316535154
+  m_EditorClassIdentifier: Unity.InputSystem::UnityEngine.InputSystem.PlayerInput
+  m_Actions: {fileID: -944628639613478452, guid: f8dc8134ed49dc0498884f962a22219e, type: 3}
+  m_NotificationBehavior: 3
+  m_UIInputModule: {fileID: 0}
+  m_DeviceLostEvent:
+    m_PersistentCalls:
+      m_Calls: []
+  m_DeviceRegainedEvent:
+    m_PersistentCalls:
+      m_Calls: []
+  m_ControlsChangedEvent:
+    m_PersistentCalls:
+      m_Calls: []
+  m_ActionEvents: []
+  m_NeverAutoSwitchControlSchemes: 1
+  m_DefaultControlScheme: KeyboardMouse
+  m_DefaultActionMap: Gameplay
+  m_SplitScreenIndex: -1
+  m_Camera: {fileID: 0}
+--- !u!114 &2628835920691370335
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1131412769255465080}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0e78029af12bcad499644de9a4cd23c9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Gameplay.Match.PlayerInputBinder
+  inputOwner: 0
+--- !u!114 &8830026438612265765
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1131412769255465080}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 94866098ec0e5844a9d3c99363d0a8d6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerInputHandler
+  doubleTapWindow: 0.28
+  tapThreshold: 0.75
+  neutralThreshold: 0.2
+--- !u!114 &7982507654821776549
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1131412769255465080}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f36f3d30f94bba7448b693e40985f26b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerMotor
+  moveSpeed: 6
+  sprintMultiplier: 1.5
+  turnSpeed: 10
+  acceleration: 30
+  cameraTransform: {fileID: 8779572569296750144}
+  dashSpeed: 12
+  dashDuration: 0.35
+  dashCooldown: 0.6
+  dashOnlyOnGround: 1
+  dashGivesDodgeWindow: 1
+--- !u!114 &6034005166099915877
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -264,7 +323,7 @@ MonoBehaviour:
   castUpOffset: 0.05
   groundedStableHold: 0.05
   debugLogs: 0
---- !u!114 &4688410907049467961
+--- !u!114 &5767144064071681283
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -273,92 +332,17 @@ MonoBehaviour:
   m_GameObject: {fileID: 1131412769255465080}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f36f3d30f94bba7448b693e40985f26b, type: 3}
+  m_Script: {fileID: 11500000, guid: ae47425eb6152df45a53d8cbea1e685f, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PlayerMotor
-  moveSpeed: 6
-  sprintMultiplier: 1.5
-  turnSpeed: 10
-  acceleration: 30
-  cameraTransform: {fileID: 8779572569296750144}
-  dashSpeed: 12
-  dashDuration: 0.35
-  dashCooldown: 0.6
-  dashOnlyOnGround: 1
-  dashGivesDodgeWindow: 1
---- !u!114 &391021447348425073
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1131412769255465080}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f985be11e0e3bd74c9dad81ffc781f71, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PlayerCombat
-  input: {fileID: 6898486186389045948}
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerCombatAvanzado
+  input: {fileID: 8830026438612265765}
   cameraTransform: {fileID: 8669173546210377490}
+  hitboxLight: {fileID: 3625555054526746173}
+  hitboxStrong: {fileID: 8549442243025247877}
+  lightWindow: 0.14
+  strongWindow: 0.08
+  inputBuffer: 0.1
   debugLogs: 0
---- !u!114 &121934279159712627
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1131412769255465080}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 62899f850307741f2a39c98a8b639597, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Unity.InputSystem::UnityEngine.InputSystem.PlayerInput
-  m_Actions: {fileID: -944628639613478452, guid: f8dc8134ed49dc0498884f962a22219e, type: 3}
-  m_NotificationBehavior: 0
-  m_UIInputModule: {fileID: 0}
-  m_DeviceLostEvent:
-    m_PersistentCalls:
-      m_Calls: []
-  m_DeviceRegainedEvent:
-    m_PersistentCalls:
-      m_Calls: []
-  m_ControlsChangedEvent:
-    m_PersistentCalls:
-      m_Calls: []
-  m_ActionEvents: []
-  m_NeverAutoSwitchControlSchemes: 1
-  m_DefaultControlScheme: 
-  m_DefaultActionMap: Gameplay
-  m_SplitScreenIndex: -1
-  m_Camera: {fileID: 0}
---- !u!114 &6898486186389045948
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1131412769255465080}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 94866098ec0e5844a9d3c99363d0a8d6, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PlayerInputHandler
-  doubleTapWindow: 0.28
-  tapThreshold: 0.75
-  neutralThreshold: 0.2
---- !u!114 &2628835920691370335
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1131412769255465080}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0e78029af12bcad499644de9a4cd23c9, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Gameplay.Match.PlayerInputBinder
-  inputOwner: 0
 --- !u!1 &1486405552882588100
 GameObject:
   m_ObjectHideFlags: 0
@@ -448,9 +432,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Gameplay.Match.GameplayPauseApplier
   behavioursToDisable:
-  - {fileID: 4688410907049467961}
-  - {fileID: 4723979952316535154}
-  - {fileID: 8000973925176917732}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
   zeroVelocitiesOnPause: 1
 --- !u!1 &3719886664377213660
 GameObject:
@@ -635,7 +619,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0268448330a52784a891a762c14ec79a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CameraModeController
-  input: {fileID: 6898486186389045948}
+  input: {fileID: 0}
   rig: {fileID: 8779572569296750144}
   firstTarget: {fileID: 7797848905157213056}
   shoulderTarget: {fileID: 8458911848339582677}
@@ -671,7 +655,6 @@ GameObject:
   m_Component:
   - component: {fileID: 1671602790616548532}
   - component: {fileID: 3482784910913607452}
-  - component: {fileID: 461561579577297491}
   - component: {fileID: 3625555054526746173}
   m_Layer: 0
   m_Name: Hitbox_Light
@@ -718,29 +701,6 @@ CapsuleCollider:
   m_Height: 2
   m_Direction: 1
   m_Center: {x: 0, y: 0, z: 0}
---- !u!114 &461561579577297491
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4898788700651982548}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: eca6c8f8340bb7d4089af30a8fbdca0e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PlayerHitboxLegacy
-  type: 0
-  ballMask:
-    serializedVersion: 2
-    m_Bits: 64
-  requireBallRigidbody: 1
-  lightSpeed: 12
-  strongSpeed: 18
-  lightDamage: 10
-  strongDamage: 25
-  strongDispersionDeg: 8
-  debugLogs: 1
 --- !u!114 &3625555054526746173
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -865,7 +825,6 @@ GameObject:
   m_Component:
   - component: {fileID: 7568687523815027378}
   - component: {fileID: 7557774053760849192}
-  - component: {fileID: 2717566135672284006}
   - component: {fileID: 8549442243025247877}
   m_Layer: 0
   m_Name: HItbox_Strong
@@ -912,29 +871,6 @@ CapsuleCollider:
   m_Height: 2
   m_Direction: 1
   m_Center: {x: -0.004185796, y: 0, z: 0}
---- !u!114 &2717566135672284006
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8348123965340324363}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: eca6c8f8340bb7d4089af30a8fbdca0e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PlayerHitboxLegacy
-  type: 1
-  ballMask:
-    serializedVersion: 2
-    m_Bits: 64
-  requireBallRigidbody: 1
-  lightSpeed: 12
-  strongSpeed: 18
-  lightDamage: 10
-  strongDamage: 25
-  strongDispersionDeg: 8
-  debugLogs: 1
 --- !u!114 &8549442243025247877
 MonoBehaviour:
   m_ObjectHideFlags: 0
