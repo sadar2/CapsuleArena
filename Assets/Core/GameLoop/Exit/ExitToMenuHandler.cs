@@ -1,5 +1,7 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using System;
+
 using CapsuleArena.Core.GameLoop.Pause;
 
 public sealed class ExitToMenuHandler : MonoBehaviour
@@ -9,7 +11,7 @@ public sealed class ExitToMenuHandler : MonoBehaviour
 
     [Header("Scene")]
     [SerializeField] private string mainMenuSceneName = "Scene_MainMenu";
-
+    public static event Action OnExitRequested;
     private void Awake()
     {
         if (pauseController == null)
@@ -18,6 +20,7 @@ public sealed class ExitToMenuHandler : MonoBehaviour
 
     public void ExitToMenu()
     {
+        OnExitRequested?.Invoke();
         // Seguridad: restaurar tiempo si estaba pausado
         if (pauseController != null && pauseController.IsPaused)
             pauseController.Resume();

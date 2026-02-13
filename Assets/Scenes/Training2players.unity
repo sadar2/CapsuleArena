@@ -447,8 +447,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 118758303}
-  - component: {fileID: 118758308}
   - component: {fileID: 118758307}
+  - component: {fileID: 118758308}
   - component: {fileID: 118758306}
   - component: {fileID: 118758305}
   - component: {fileID: 118758304}
@@ -1297,6 +1297,7 @@ GameObject:
   - component: {fileID: 452096359}
   - component: {fileID: 452096360}
   - component: {fileID: 452096361}
+  - component: {fileID: 452096362}
   m_Layer: 0
   m_Name: MatchSystems
   m_TagString: Untagged
@@ -1421,6 +1422,24 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ExitToMenuHandler
   pauseController: {fileID: 452096359}
   mainMenuSceneName: Scene_MainMenu
+--- !u!114 &452096362
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 452096353}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cb2670152b1258841a7e0000a842afe7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CapsuleArena.Core.Match.Results.Runtime.MatchEndCoordinator
+  timerRunner: {fileID: 452096355}
+  scoreManager: {fileID: 118758307}
+  teamAScoreMemberName: 
+  teamBScoreMemberName: 
+  saveOnTimeExpired: 1
+  saveOnExitToMenu: 1
 --- !u!1 &463460473
 GameObject:
   m_ObjectHideFlags: 0
@@ -2960,6 +2979,7 @@ MonoBehaviour:
   btnContinue: {fileID: 1915847487}
   btnExit: {fileID: 2015984411}
   btnSettings: {fileID: 1159730279}
+  exitHandler: {fileID: 0}
 --- !u!1 &1215331290
 GameObject:
   m_ObjectHideFlags: 0
