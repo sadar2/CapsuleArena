@@ -84,17 +84,39 @@ namespace Gameplay.Match
 
             flowRoutine = null;
         }
-
         private void SetState(MatchState newState)
         {
             state = newState;
-            Debug.Log($"[GameStateManager] State -> {state}");
 
             bool paused = state != MatchState.Playing;
+
+            Debug.Log($"[GameStateManager] State -> {state}");
+            Debug.Log($"[GameStateManager] Invoking pause event: {paused}");
+
             OnGameplayPauseChanged?.Invoke(paused);
         }
 
 
         public MatchState CurrentState => state;
+
+
+        public void EndMatch()
+        {
+            // Detiene cualquier flujo en curso (goal flow)
+            if (flowRoutine != null)
+            {
+                StopCoroutine(flowRoutine);
+                flowRoutine = null;
+            }
+
+            // Evita que entren más goles durante cierre (opcional pero recomendable)
+            if (GoalDetector.Instance != null)
+                GoalDetector.Instance.ResetLock();
+
+            SetState(MatchState.PostMatch);
+        }
+
     }
+
+
 }

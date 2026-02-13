@@ -4,6 +4,7 @@ namespace Gameplay.Match
     {
         Playing,
         GoalPause,
-        Kickoff
+        Kickoff,
+        PostMatch
     }
 }
