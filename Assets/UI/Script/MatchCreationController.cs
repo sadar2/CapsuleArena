@@ -1,5 +1,7 @@
-using UnityEngine;
+ï»¿using UnityEngine;
 using UnityEngine.UI;
+using CapsuleArena.Core.Networking.Models;
+using CapsuleArena.UI.Networking;
 
 public class MatchCreationController : MonoBehaviour
 {
@@ -36,6 +38,11 @@ public class MatchCreationController : MonoBehaviour
 
     [Header("Tint")]
     [SerializeField] private Color disabledTint = new Color(0.5f, 0.5f, 0.5f, 1f);
+
+    // âœ… NUEVO: Online Room Panel
+    [Header("Online Room Panel")]
+    [SerializeField] private OnlineRoomPanelController onlineRoomPanelController;
+    [SerializeField] private string panelOnlineRoomName = "PanelOnlineRoom";
 
     // Containers
     private GameObject creationContent;
@@ -77,6 +84,14 @@ public class MatchCreationController : MonoBehaviour
         panelLocal = FindGO(panelLocalName, errorIfMissing: true);
         panelOnline = FindGO(panelOnlineName, errorIfMissing: true);
 
+        // âœ… NUEVO: localizar OnlineRoomPanelController si no estÃ¡ asignado
+        if (onlineRoomPanelController == null)
+        {
+            var panelOnlineRoomGO = FindGO(panelOnlineRoomName, errorIfMissing: false);
+            if (panelOnlineRoomGO != null)
+                onlineRoomPanelController = panelOnlineRoomGO.GetComponent<OnlineRoomPanelController>();
+        }
+
         // Creation button (must have Button)
         var creationGO = FindGO(creationButtonName, errorIfMissing: true);
         if (creationGO != null)
@@ -85,7 +100,7 @@ public class MatchCreationController : MonoBehaviour
             creationButtonImage = creationGO.GetComponent<Image>();
 
             if (creationButton == null)
-                Debug.LogError($"[MatchCreationController] '{creationButtonName}' NO tiene Button. Añádelo en el Inspector.");
+                Debug.LogError($"[MatchCreationController] '{creationButtonName}' NO tiene Button. AÃ±Ã¡delo en el Inspector.");
             if (creationButtonImage == null)
                 Debug.LogError($"[MatchCreationController] '{creationButtonName}' no tiene Image.");
 
@@ -120,11 +135,10 @@ public class MatchCreationController : MonoBehaviour
         }
         else
         {
-            Debug.LogWarning($"[MatchCreationController] No se encontró '{returnInputButtonName}'.");
+            Debug.LogWarning($"[MatchCreationController] No se encontrÃ³ '{returnInputButtonName}'.");
         }
 
-
-        // Mode options (Image click -> ModeOptionClick)
+        // Mode options
         opt1vComputer = CreateOption(img1vComputerName, MatchMode.Local_1vComputer);
         optLocal1v1 = CreateOption(imgLocal1v1Name, MatchMode.Local_1v1);
         optOnline1v1 = CreateOption(imgOnline1v1Name, MatchMode.Online_1v1);
@@ -147,6 +161,10 @@ public class MatchCreationController : MonoBehaviour
         if (panelInputSelection != null) panelInputSelection.SetActive(false);
         if (blocker != null) blocker.SetActive(false);
         if (creationContent != null) creationContent.SetActive(true);
+
+        // âœ… NUEVO: asegurar OnlineRoom cerrado al resetear
+        if (onlineRoomPanelController != null && onlineRoomPanelController.gameObject.activeSelf)
+            onlineRoomPanelController.gameObject.SetActive(false);
 
         SetCreationEnabled(false);
     }
@@ -176,22 +194,39 @@ public class MatchCreationController : MonoBehaviour
                 break;
 
             case MatchMode.Local_1vComputer:
-                Debug.LogWarning("[MatchCreationController] 1vsComputer aún no implementado.");
+                Debug.LogWarning("[MatchCreationController] 1vsComputer aÃºn no implementado.");
                 break;
 
             case MatchMode.Online_1v1:
-                Debug.LogWarning("[MatchCreationController] Online 1v1 aún no implementado.");
+                OpenOnlineRoom(OnlineQueueMode.OneVsOne);
                 break;
 
             case MatchMode.Online_2v2:
-                Debug.LogWarning("[MatchCreationController] Online 2v2 aún no implementado.");
+                OpenOnlineRoom(OnlineQueueMode.TwoVsTwo);
                 break;
         }
     }
 
+    private void OpenOnlineRoom(OnlineQueueMode mode)
+    {
+        if (onlineRoomPanelController == null)
+        {
+            Debug.LogError("[MatchCreationController] OnlineRoomPanelController no asignado/no encontrado.");
+            return;
+        }
+
+        // Ocultar este contenido (para evitar pantallas mezcladas)
+        if (creationContent != null) creationContent.SetActive(false);
+        if (blocker != null) blocker.SetActive(false);
+        if (panelInputSelection != null) panelInputSelection.SetActive(false);
+
+        // Abrir el panel online en el modo correcto
+        onlineRoomPanelController.Open(mode);
+    }
+
     private void OpenInputSelectionPanel()
     {
-        if (creationContent != null) creationContent.SetActive(true); // sigue visible pero bloqueado
+        if (creationContent != null) creationContent.SetActive(true);
         if (blocker != null) blocker.SetActive(true);
         if (panelInputSelection != null) panelInputSelection.SetActive(true);
     }
@@ -200,9 +235,6 @@ public class MatchCreationController : MonoBehaviour
     {
         if (panelInputSelection != null) panelInputSelection.SetActive(false);
         if (blocker != null) blocker.SetActive(false);
-
-        // El usuario vuelve al panel anterior con su selección aún hecha
-        // Si quieres resetear al volver, cambia esto por ResetState();
         if (creationContent != null) creationContent.SetActive(true);
     }
 
@@ -241,7 +273,7 @@ public class MatchCreationController : MonoBehaviour
         if (t == null)
         {
             if (errorIfMissing)
-                Debug.LogError($"[MatchCreationController] No se encontró '{name}' dentro de '{uiRoot.name}'.");
+                Debug.LogError($"[MatchCreationController] No se encontrÃ³ '{name}' dentro de '{uiRoot.name}'.");
             return null;
         }
         return t.gameObject;

@@ -21,9 +21,13 @@ MonoBehaviour:
   m_OverrideGlobalSceneList: 1
   m_Scenes:
   - m_enabled: 1
+    m_path: Assets/Scenes/Scene_Login.unity
+  - m_enabled: 1
     m_path: Assets/Scenes/Scene_MainMenu.unity
   - m_enabled: 1
     m_path: Assets/Scenes/Training2players.unity
+  - m_enabled: 1
+    m_path: Assets/Scenes/SceneOnlineMatch.unity
   m_HasScriptingDefines: 0
   m_ScriptingDefines: []
   m_PlayerSettingsYaml:
