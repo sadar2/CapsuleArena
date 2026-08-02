@@ -130,26 +130,38 @@ namespace CapsuleArena.Core.Networking.Runtime
 
             if (!PortUtility.TryFindFreeUdpPort(7777, 50, out var freePort))
             {
-                Fail("No free UDP ports found.");
+                Fail("No free UDP ports found in range 7777-7826.");
                 return false;
             }
 
-            bool ok = NetworkSessionManager.Instance.StartHostWithPassword(password ?? "", freePort);
-            if (!ok)
-            {
-                Fail($"Failed to start host (port {freePort} may be in use).");
-                return false;
-            }
+            const string hostAddress = "127.0.0.1";
+            string trimmedName = matchName.Trim();
+            string hostPassword = password ?? "";
 
             if (_directory is SharedFileRoomDirectory shared)
             {
-                currentRoom = shared.CreateRoom(matchName.Trim(), mode, password ?? "", "127.0.0.1", freePort);
+                currentRoom = shared.CreateRoom(trimmedName, mode, hostPassword, hostAddress, freePort);
             }
             else
             {
-                currentRoom = _directory.CreateRoom(matchName.Trim(), mode, password ?? "");
-                currentRoom.address = "127.0.0.1";
+                currentRoom = _directory.CreateRoom(trimmedName, mode, hostPassword);
+                currentRoom.address = hostAddress;
                 currentRoom.port = freePort;
+            }
+
+            string roomId = currentRoom.roomId;
+
+            bool ok = NetworkSessionManager.Instance.StartHostWithPassword(hostPassword, freePort);
+            if (!ok)
+            {
+                _directory.DeleteRoom(roomId);
+                currentRoom = null;
+
+                Fail(
+                    $"Failed to start host on {hostAddress}:{freePort}. " +
+                    "The port may already be in use or Netcode failed to initialize the transport. " +
+                    "The room entry was rolled back.");
+                return false;
             }
 
             Debug.Log($"[OnlineLobbyService2] Host room published. needed={currentRoom.maxPlayers} port={currentRoom.port}");

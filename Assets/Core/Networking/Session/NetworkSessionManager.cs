@@ -68,8 +68,7 @@ namespace CapsuleArena.Core.Networking.Session
             }
         }
 
-        // ✅ Nuevo: Host con puerto
-        public bool StartHostWithPassword(string password, ushort port)
+        public bool StartHostWithPassword(string password, ushort port = 7777)
         {
             if (networkManager == null)
             {
@@ -100,12 +99,6 @@ namespace CapsuleArena.Core.Networking.Session
 
             if (ok) SetState(SessionState.Hosting);
             return ok;
-        }
-
-        // Mantengo tu firma anterior para no romper llamadas existentes (si aún quedan)
-        public bool StartHostWithPassword(string password)
-        {
-            return StartHostWithPassword(password, 7777);
         }
 
         // ✅ Nuevo: Client con address/port

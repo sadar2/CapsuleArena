@@ -200,6 +200,10 @@ namespace CapsuleArena.UI.Networking
                 SetStatus("Lobby created. Waiting for players...");
                 // ✅ No refrescamos automáticamente: tu decisión era refresco solo manual en Join.
             }
+            else if (!string.IsNullOrEmpty(svc.LastError))
+            {
+                SetError(svc.LastError);
+            }
         }
 
         private void OnCancelCreateClicked()
