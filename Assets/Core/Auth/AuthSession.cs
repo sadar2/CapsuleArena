@@ -28,6 +28,17 @@ namespace CapsuleArena.Core.Auth
 
         public event Action<AuthState> OnAuthStateChanged;
 
+        /// <summary>
+        /// Actualiza el displayName en sesiï¿½n (lo llama UserDataManager tras cargar/guardar perfil).
+        /// No persiste aquï¿½: la fuente de verdad del nombre es el JSON de perfil.
+        /// </summary>
+        public void SetDisplayName(string newDisplayName)
+        {
+            displayName = string.IsNullOrWhiteSpace(newDisplayName)
+                ? displayName
+                : newDisplayName.Trim();
+        }
+
         private void Awake()
         {
             if (Instance != null)
@@ -50,13 +61,13 @@ namespace CapsuleArena.Core.Auth
 
             if (email.Length < 4 || !email.Contains("@"))
             {
-                error = "Email inválido.";
+                error = "Email invï¿½lido.";
                 return false;
             }
 
             if (password.Length < 4)
             {
-                error = "Contraseña demasiado corta.";
+                error = "Contraseï¿½a demasiado corta.";
                 return false;
             }
 

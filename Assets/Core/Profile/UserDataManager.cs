@@ -1,0 +1,418 @@
+using System;
+using System.IO;
+using UnityEngine;
+using CapsuleArena.Core.Auth;
+using CapsuleArena.Core.Profile.Models;
+
+namespace CapsuleArena.Core.Profile
+{
+    /// <summary>
+    /// Gestor central del perfil de usuario (armario + displayName).
+    ///
+    /// RESPONSABILIDADES:
+    /// - Cargar / crear / guardar UserProfile en JSON local.
+    /// - Mantener en memoria el perfil del usuario autenticado.
+    /// - Exponer API limpia para la UI (ClosetPanelController) y para gameplay/red.
+    ///
+    /// RUTA DE GUARDADO:
+    ///   Application.persistentDataPath/profiles/{userId}.json
+    ///
+    /// CICLO DE VIDA:
+    /// 1) AuthSession hace SignIn / restaura sesión.
+    /// 2) UserDataManager.LoadOrCreateForCurrentUser() carga (o crea) el JSON.
+    /// 3) ClosetPanelController lee/escribe displayName y activeSlotIndex.
+    /// 4) Cada cambio válido se guarda a disco con Save().
+    ///
+    /// Este objeto es DontDestroyOnLoad para sobrevivir cambios de escena.
+    /// </summary>
+    public sealed class UserDataManager : MonoBehaviour
+    {
+        public static UserDataManager Instance { get; private set; }
+
+        private const string ProfilesFolderName = "profiles";
+
+        /// <summary>
+        /// Garantiza que exista un UserDataManager en runtime.
+        /// Si no hay ninguno en la escena (AuthSystems), crea uno DontDestroyOnLoad.
+        /// Llámalo desde Login o Closet si hace falta.
+        /// </summary>
+        public static UserDataManager EnsureInstance()
+        {
+            if (Instance != null)
+                return Instance;
+
+            var go = new GameObject("UserDataManager");
+            var mgr = go.AddComponent<UserDataManager>();
+            // Awake del componente acaba de asignar Instance + DontDestroyOnLoad
+            return mgr;
+        }
+
+        [Header("Runtime (solo lectura en Inspector)")]
+        [SerializeField] private UserProfile currentProfile;
+        [SerializeField] private bool isLoaded;
+
+        /// <summary>Perfil cargado del usuario actual (null si aún no hay).</summary>
+        public UserProfile CurrentProfile => currentProfile;
+
+        /// <summary>True si hay un perfil válido en memoria.</summary>
+        public bool IsLoaded => isLoaded && currentProfile != null;
+
+        /// <summary>Atajo: displayName del perfil (o vacío).</summary>
+        public string DisplayName => currentProfile != null ? currentProfile.displayName : "";
+
+        /// <summary>Atajo: índice de cápsula activa (0..3, o 0 por defecto).</summary>
+        public int ActiveSlotIndex =>
+            currentProfile != null ? currentProfile.activeSlotIndex : UserProfile.DefaultActiveSlotIndex;
+
+        /// <summary>Atajo: modelId de la cápsula activa.</summary>
+        public string ActiveModelId =>
+            currentProfile != null ? currentProfile.GetActiveModelId() : UserProfile.DefaultModelId;
+
+        /// <summary>
+        /// Se dispara cada vez que el perfil cambia y se guarda
+        /// (útil para refrescar UI, HUD, etc.).
+        /// </summary>
+        public event Action<UserProfile> OnProfileChanged;
+
+        private static string ProfilesDir
+            => Path.Combine(Application.persistentDataPath, ProfilesFolderName);
+
+        private void Awake()
+        {
+            if (Instance != null)
+            {
+                Destroy(gameObject);
+                return;
+            }
+
+            Instance = this;
+            DontDestroyOnLoad(gameObject);
+
+            // Si AuthSession ya restauró sesión en Awake, cargamos perfil ya.
+            // Si el login ocurre después, Login/Closet llamarán LoadOrCreate explícitamente.
+            TryLoadAfterAuth();
+        }
+
+        private void OnEnable()
+        {
+            if (AuthSession.Instance != null)
+                AuthSession.Instance.OnAuthStateChanged += HandleAuthStateChanged;
+        }
+
+        private void OnDisable()
+        {
+            if (AuthSession.Instance != null)
+                AuthSession.Instance.OnAuthStateChanged -= HandleAuthStateChanged;
+        }
+
+        private void HandleAuthStateChanged(AuthState state)
+        {
+            if (state == AuthState.Authenticated)
+                LoadOrCreateForCurrentUser();
+            else
+                ClearRuntimeProfile();
+        }
+
+        /// <summary>
+        /// Intenta cargar el perfil si ya hay sesión autenticada.
+        /// </summary>
+        public void TryLoadAfterAuth()
+        {
+            if (AuthSession.Instance != null && AuthSession.Instance.IsAuthenticated)
+                LoadOrCreateForCurrentUser();
+        }
+
+        /// <summary>
+        /// Carga el JSON del usuario autenticado.
+        /// Si no existe archivo → crea perfil nuevo con displayName del AuthSession
+        /// (normalmente el prefijo del email) y lo guarda.
+        /// </summary>
+        public bool LoadOrCreateForCurrentUser()
+        {
+            if (AuthSession.Instance == null || !AuthSession.Instance.IsAuthenticated)
+            {
+                Debug.LogWarning("[UserDataManager] No hay AuthSession autenticada. No se puede cargar perfil.");
+                ClearRuntimeProfile();
+                return false;
+            }
+
+            string userId = AuthSession.Instance.UserId;
+            string fallbackName = AuthSession.Instance.DisplayName;
+
+            return LoadOrCreate(userId, fallbackName);
+        }
+
+        /// <summary>
+        /// Carga o crea el perfil de un userId concreto.
+        /// </summary>
+        public bool LoadOrCreate(string userId, string fallbackDisplayName)
+        {
+            if (string.IsNullOrWhiteSpace(userId))
+            {
+                Debug.LogError("[UserDataManager] userId vacío.");
+                return false;
+            }
+
+            EnsureProfilesDir();
+
+            string path = GetProfilePath(userId);
+
+            if (File.Exists(path))
+            {
+                try
+                {
+                    string json = File.ReadAllText(path);
+                    var loaded = JsonUtility.FromJson<UserProfile>(json);
+
+                    if (loaded == null)
+                    {
+                        Debug.LogWarning($"[UserDataManager] JSON inválido en {path}. Se crea perfil nuevo.");
+                        currentProfile = UserProfile.CreateNew(userId, fallbackDisplayName);
+                    }
+                    else
+                    {
+                        currentProfile = loaded;
+                        currentProfile.userId = userId; // por si el fichero venía incompleto
+                        currentProfile.EnsureSlotsValid();
+
+                        if (string.IsNullOrWhiteSpace(currentProfile.displayName))
+                            currentProfile.displayName = string.IsNullOrWhiteSpace(fallbackDisplayName)
+                                ? "Player"
+                                : fallbackDisplayName.Trim();
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Debug.LogWarning($"[UserDataManager] Fallo al leer {path}: {ex.Message}. Se crea perfil nuevo.");
+                    currentProfile = UserProfile.CreateNew(userId, fallbackDisplayName);
+                }
+            }
+            else
+            {
+                // Primera vez que este usuario entra → perfil nuevo con 4 slots Standard
+                currentProfile = UserProfile.CreateNew(userId, fallbackDisplayName);
+                Debug.Log($"[UserDataManager] Perfil nuevo creado para userId={userId}");
+            }
+
+            isLoaded = true;
+
+            // Sincroniza el displayName hacia AuthSession (fuente visible en el resto del juego)
+            SyncDisplayNameToAuth();
+
+            // Persistimos por si acabamos de crear / reparar datos
+            Save();
+
+            OnProfileChanged?.Invoke(currentProfile);
+            Debug.Log($"[UserDataManager] Perfil listo. userId={currentProfile.userId} displayName='{currentProfile.displayName}' activeSlot={currentProfile.activeSlotIndex} path={path}");
+            return true;
+        }
+
+        /// <summary>
+        /// Guarda el perfil actual en disco (JSON pretty-print).
+        /// </summary>
+        public bool Save()
+        {
+            if (currentProfile == null)
+            {
+                Debug.LogWarning("[UserDataManager] Save() sin perfil en memoria.");
+                return false;
+            }
+
+            currentProfile.EnsureSlotsValid();
+            EnsureProfilesDir();
+
+            string path = GetProfilePath(currentProfile.userId);
+
+            try
+            {
+                string json = JsonUtility.ToJson(currentProfile, prettyPrint: true);
+                File.WriteAllText(path, json);
+                Debug.Log($"[UserDataManager] Save OK → {path}");
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Debug.LogError($"[UserDataManager] Save failed: {ex.Message}");
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Cambia el displayName de la cuenta (único para todas las cápsulas).
+        /// Valida formato y unicidad local (otros perfiles en el mismo PC).
+        /// </summary>
+        public bool TrySetDisplayName(string newName, out string error)
+        {
+            error = null;
+
+            if (!IsLoaded)
+            {
+                error = "Perfil no cargado.";
+                return false;
+            }
+
+            if (!ValidateDisplayNameFormat(newName, out error))
+                return false;
+
+            string trimmed = newName.Trim();
+
+            // Unicidad LOCAL (misma máquina / carpeta profiles).
+            // Más adelante, con backend real, se validará en servidor.
+            if (!IsDisplayNameAvailableLocally(trimmed, currentProfile.userId))
+            {
+                error = "Ese nombre ya está en uso.";
+                return false;
+            }
+
+            currentProfile.displayName = trimmed;
+            SyncDisplayNameToAuth();
+            Save();
+            OnProfileChanged?.Invoke(currentProfile);
+            return true;
+        }
+
+        /// <summary>
+        /// Selecciona qué cápsula del armario queda activa (0..3).
+        /// Si el índice es inválido → fuerza slot 0 (Standard).
+        /// </summary>
+        public bool TrySetActiveSlot(int slotIndex, out string error)
+        {
+            error = null;
+
+            if (!IsLoaded)
+            {
+                error = "Perfil no cargado.";
+                return false;
+            }
+
+            if (slotIndex < 0 || slotIndex >= UserProfile.SlotCount)
+            {
+                // Regla de negocio: si no hay selección válida → Standard (0)
+                slotIndex = UserProfile.DefaultActiveSlotIndex;
+            }
+
+            currentProfile.activeSlotIndex = slotIndex;
+            currentProfile.EnsureSlotsValid();
+            Save();
+            OnProfileChanged?.Invoke(currentProfile);
+            return true;
+        }
+
+        /// <summary>
+        /// Valida formato del displayName (longitud y caracteres).
+        /// No comprueba unicidad (eso es IsDisplayNameAvailableLocally).
+        /// </summary>
+        public static bool ValidateDisplayNameFormat(string name, out string error)
+        {
+            error = null;
+
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                error = "El nombre no puede estar vacío.";
+                return false;
+            }
+
+            string trimmed = name.Trim();
+
+            // Límites razonables para UI/chat/marcadores
+            const int minLen = 3;
+            const int maxLen = 16;
+
+            if (trimmed.Length < minLen || trimmed.Length > maxLen)
+            {
+                error = $"El nombre debe tener entre {minLen} y {maxLen} caracteres.";
+                return false;
+            }
+
+            // Letras, números, espacios y _ -
+            foreach (char c in trimmed)
+            {
+                if (!(char.IsLetterOrDigit(c) || c == ' ' || c == '_' || c == '-'))
+                {
+                    error = "Solo letras, números, espacios, _ y -.";
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// Comprueba si el displayName está libre entre los JSON locales de profiles/.
+        /// Ignora el propio userId (permite guardar el mismo nombre que ya tienes).
+        /// </summary>
+        public bool IsDisplayNameAvailableLocally(string displayName, string exceptUserId)
+        {
+            EnsureProfilesDir();
+
+            string wanted = (displayName ?? "").Trim();
+            if (wanted.Length == 0) return false;
+
+            string[] files;
+            try
+            {
+                files = Directory.GetFiles(ProfilesDir, "*.json", SearchOption.TopDirectoryOnly);
+            }
+            catch
+            {
+                return true; // si no podemos listar, no bloqueamos
+            }
+
+            foreach (string file in files)
+            {
+                try
+                {
+                    string json = File.ReadAllText(file);
+                    var other = JsonUtility.FromJson<UserProfile>(json);
+                    if (other == null) continue;
+
+                    if (!string.IsNullOrEmpty(exceptUserId) &&
+                        string.Equals(other.userId, exceptUserId, StringComparison.Ordinal))
+                        continue;
+
+                    if (string.Equals((other.displayName ?? "").Trim(), wanted, StringComparison.OrdinalIgnoreCase))
+                        return false;
+                }
+                catch
+                {
+                    // Ignora ficheros corruptos
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// Limpia el perfil en memoria (logout).
+        /// </summary>
+        public void ClearRuntimeProfile()
+        {
+            currentProfile = null;
+            isLoaded = false;
+        }
+
+        private void SyncDisplayNameToAuth()
+        {
+            if (AuthSession.Instance == null || currentProfile == null)
+                return;
+
+            AuthSession.Instance.SetDisplayName(currentProfile.displayName);
+        }
+
+        private static void EnsureProfilesDir()
+        {
+            if (!Directory.Exists(ProfilesDir))
+                Directory.CreateDirectory(ProfilesDir);
+        }
+
+        private static string GetProfilePath(string userId)
+        {
+            // Sanitiza caracteres raros del userId para nombre de fichero
+            string safe = userId ?? "unknown";
+            foreach (char c in Path.GetInvalidFileNameChars())
+                safe = safe.Replace(c, '_');
+
+            return Path.Combine(ProfilesDir, safe + ".json");
+        }
+    }
+}

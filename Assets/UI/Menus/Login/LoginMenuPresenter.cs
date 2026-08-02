@@ -3,6 +3,7 @@ using UnityEngine.SceneManagement;
 using TMPro;
 using UnityEngine.UI;
 using CapsuleArena.Core.Auth;
+using CapsuleArena.Core.Profile;
 
 namespace CapsuleArena.UI.Menus.Login
 {
@@ -30,13 +31,13 @@ namespace CapsuleArena.UI.Menus.Login
             registerButton.onClick.AddListener(() =>
             {
                 Debug.Log("[Login] Register clicked (placeholder).");
-                errorText.text = "Registro no implementado aún.";
+                errorText.text = "Registro no implementado aun.";
             });
 
             forgotPasswordButton.onClick.AddListener(() =>
             {
                 Debug.Log("[Login] Forgot password clicked (placeholder).");
-                errorText.text = "Recuperación no implementada aún.";
+                errorText.text = "Recuperacion no implementada aun.";
             });
         }
 
@@ -59,6 +60,10 @@ namespace CapsuleArena.UI.Menus.Login
                 errorText.text = error;
                 return;
             }
+
+            // Tras el login: asegura UserDataManager y carga (o crea) el perfil JSON del armario.
+            var data = UserDataManager.EnsureInstance();
+            data.LoadOrCreateForCurrentUser();
 
             Debug.Log($"[Login] Authenticated as {AuthSession.Instance.DisplayName}");
 
