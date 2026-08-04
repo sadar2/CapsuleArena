@@ -5,8 +5,8 @@ using CapsuleArena.Core.GameLoop.Pause;
 namespace CapsuleArena.Core.Input.Session
 {
     /// <summary>
-    /// Session-level pause input (not player-level). Local only.
-    /// Uses New Input System via an InputActionReference.
+    /// Input de pausa a nivel de sesión (Escape / Start).
+    /// Local: congela. Online: solo menú (ver LocalPauseController).
     /// </summary>
     public sealed class SessionPauseInputHandler : MonoBehaviour
     {
@@ -14,26 +14,24 @@ namespace CapsuleArena.Core.Input.Session
         [SerializeField] private LocalPauseController pauseController;
 
         [Header("Input")]
-        [Tooltip("InputActionReference that triggers pause (e.g., ESC / Gamepad Start).")]
+        [Tooltip("Opcional. Si falta, usa Escape / Gamepad Start por defecto.")]
         [SerializeField] private InputActionReference pauseAction;
 
         private void Awake()
         {
             if (pauseController == null)
                 pauseController = GetComponent<LocalPauseController>();
+            if (pauseController == null)
+                pauseController = FindFirstObjectByType<LocalPauseController>();
         }
 
         private void OnEnable()
         {
-            if (pauseAction == null || pauseAction.action == null)
+            if (pauseAction != null && pauseAction.action != null)
             {
-                Debug.LogError("[SessionPauseInputHandler] pauseAction is not assigned.", this);
-                enabled = false;
-                return;
+                pauseAction.action.performed += OnPausePerformed;
+                pauseAction.action.Enable();
             }
-
-            pauseAction.action.performed += OnPausePerformed;
-            pauseAction.action.Enable();
         }
 
         private void OnDisable()
@@ -45,9 +43,24 @@ namespace CapsuleArena.Core.Input.Session
             }
         }
 
+        private void Update()
+        {
+            // Fallback si no hay InputActionReference cableada (p.ej. SceneOnlineMatch)
+            if (pauseAction != null && pauseAction.action != null)
+                return;
+
+            bool pressed = false;
+            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+                pressed = true;
+            if (Gamepad.current != null && Gamepad.current.startButton.wasPressedThisFrame)
+                pressed = true;
+
+            if (pressed)
+                pauseController?.TogglePause();
+        }
+
         private void OnPausePerformed(InputAction.CallbackContext ctx)
         {
-            // Local policy: toggle freeze pause.
             pauseController?.TogglePause();
         }
     }

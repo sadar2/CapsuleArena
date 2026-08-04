@@ -212,12 +212,12 @@ namespace CapsuleArena.UI.Networking
 
         private void OnLeaveClicked()
         {
-            // Dejamos LeaveLobby al lobby service si existe
             Close();
-            OnlinePreMatchService.EnsureInstance().EndPreMatchLocal();
-
+            // Fase 7.5: host DeleteRoom / guest notifica abandono → menú
             if (CapsuleArena.Core.Networking.Runtime.OnlineLobbyService2.Instance != null)
-                CapsuleArena.Core.Networking.Runtime.OnlineLobbyService2.Instance.LeaveLobby();
+                CapsuleArena.Core.Networking.Runtime.OnlineLobbyService2.Instance.RequestLeave();
+            else
+                OnlinePreMatchService.EnsureInstance().EndPreMatchLocal();
         }
 
         // =====================================================================

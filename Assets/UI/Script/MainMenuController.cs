@@ -178,6 +178,10 @@ public class MainMenuController : MonoBehaviour
 
     private void Awake()
     {
+        // Tras partida online el cursor puede quedar Locked; el menú siempre necesita ratón.
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+
         ResolveUiRoot();
 
         

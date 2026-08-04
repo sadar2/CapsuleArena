@@ -2,6 +2,7 @@
 using CapsuleArena.Core.Networking.Runtime.PreMatch;
 using CapsuleArena.Core.Profile;
 using CapsuleArena.Core.Profile.Models;
+using CapsuleArena.Core.GameLoop.Pause;
 using System.Collections;
 using System.Collections.Generic;
 using Unity.Collections;
@@ -70,11 +71,23 @@ namespace CapsuleArena.Core.Networking.Runtime
         {
             Instance = this;
             SetupBallSync();
+            EnsureOnlinePauseMenu();
 
             if (!IsServer) return;
 
             Debug.Log("[NetworkMatchBootstrapOnline] OnNetworkSpawn (SERVER). Spawning players...");
             StartCoroutine(SpawnAfterOneFrame());
+        }
+
+        private static void EnsureOnlinePauseMenu()
+        {
+            if (Object.FindFirstObjectByType<LocalPauseController>() != null)
+                return;
+            if (Object.FindFirstObjectByType<OnlineMatchPauseBootstrap>() != null)
+                return;
+
+            var go = new GameObject("OnlineMatchPauseBootstrap");
+            go.AddComponent<OnlineMatchPauseBootstrap>();
         }
 
         public override void OnNetworkDespawn()

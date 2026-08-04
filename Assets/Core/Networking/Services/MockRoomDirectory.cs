@@ -62,5 +62,10 @@ namespace CapsuleArena.Core.Networking.Services
         {
             _rooms.Remove(roomId);
         }
+
+        public void TouchRoom(string roomId)
+        {
+            // In-memory mock: no stale cleanup needed.
+        }
     }
 }

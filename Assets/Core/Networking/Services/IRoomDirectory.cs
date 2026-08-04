@@ -12,5 +12,8 @@ namespace CapsuleArena.Core.Networking.Services
 
         void LeaveRoom(string roomId);
         void DeleteRoom(string roomId);
+
+        /// <summary>Heartbeat del host: actualiza lastSeen para evitar CleanupStale.</summary>
+        void TouchRoom(string roomId);
     }
 }

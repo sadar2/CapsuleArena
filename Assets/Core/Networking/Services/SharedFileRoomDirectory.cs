@@ -18,8 +18,8 @@ namespace CapsuleArena.Core.Networking.Services
         private const string FileName = "capsulearena_rooms_mock.json";
 
         // Si una sala no se "toca" en este tiempo, se considera stale y se limpia.
-        // Corto a propósito: en pruebas Editor+exe quedan muchas salas fantasma.
-        private static readonly TimeSpan StaleTimeout = TimeSpan.FromMinutes(2);
+        // Fase 7.5: 60 s sin heartbeat del host.
+        private static readonly TimeSpan StaleTimeout = TimeSpan.FromSeconds(60);
 
         private string FilePath => Path.Combine(Application.persistentDataPath, FileName);
 
@@ -153,6 +153,20 @@ namespace CapsuleArena.Core.Networking.Services
 
             file.rooms.RemoveAll(r => r.roomId == roomId);
             SaveFile(file);
+            Debug.Log($"[SharedFileRoomDirectory] DeleteRoom id={roomId}");
+        }
+
+        public void TouchRoom(string roomId)
+        {
+            if (string.IsNullOrWhiteSpace(roomId))
+                return;
+
+            var file = LoadFile();
+            var r = file.rooms.FirstOrDefault(x => x.roomId == roomId);
+            if (r == null) return;
+
+            r.lastSeenUtcTicks = DateTime.UtcNow.Ticks;
+            SaveFile(file, quiet: true);
         }
 
         // -------------------- Internals --------------------
@@ -185,7 +199,7 @@ namespace CapsuleArena.Core.Networking.Services
             }
         }
 
-        private void SaveFile(RoomFile file)
+        private void SaveFile(RoomFile file, bool quiet = false)
         {
             try
             {
@@ -195,7 +209,6 @@ namespace CapsuleArena.Core.Networking.Services
 
                 var json = JsonUtility.ToJson(file, true);
 
-                // Escribir "lo más atómico posible" para windows sin locks raros
                 var tmp = FilePath + ".tmp";
                 File.WriteAllText(tmp, json, Encoding.UTF8);
 
@@ -204,13 +217,13 @@ namespace CapsuleArena.Core.Networking.Services
                 else
                     File.Move(tmp, FilePath);
 
-                Debug.Log($"[SharedFileRoomDirectory] Save OK -> {FilePath} (rooms={file.rooms.Count})");
+                if (!quiet)
+                    Debug.Log($"[SharedFileRoomDirectory] Save OK -> {FilePath} (rooms={file.rooms.Count})");
             }
             catch (Exception ex)
             {
                 Debug.LogWarning($"[SharedFileRoomDirectory] Save failed: {ex.Message}");
             }
-            Debug.Log($"[SharedFileRoomDirectory] SAVING to FilePath={FilePath}");
         }
 
         private void CleanupStale(RoomFile file)

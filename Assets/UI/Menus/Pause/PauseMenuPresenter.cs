@@ -5,9 +5,8 @@ using CapsuleArena.Core.GameLoop.Pause;
 namespace CapsuleArena.UI.Menus.Pause
 {
     /// <summary>
-    /// Pure UI presenter for pause menu.
-    /// Listens to LocalPauseController and shows/hides canvas.
-    /// Does NOT control game state directly.
+    /// UI del menú de pausa. No decide si se congela el mundo
+    /// (eso lo hace LocalPauseController: local sí / online no).
     /// </summary>
     public sealed class PauseMenuPresenter : MonoBehaviour
     {
@@ -20,6 +19,7 @@ namespace CapsuleArena.UI.Menus.Pause
         [SerializeField] private Button btnSettings;
 
         [SerializeField] private ExitToMenuHandler exitHandler;
+
         private void Awake()
         {
             if (pauseController == null)
@@ -32,30 +32,68 @@ namespace CapsuleArena.UI.Menus.Pause
                 exitHandler = FindFirstObjectByType<ExitToMenuHandler>();
         }
 
+        /// <summary>Usado por OnlineMatchPauseBootstrap (UI creada en runtime).</summary>
+        public void WireRuntime(
+            LocalPauseController pause,
+            GameObject canvas,
+            Button continueBtn,
+            Button exitBtn,
+            ExitToMenuHandler exit)
+        {
+            pauseController = pause;
+            rootCanvas = canvas;
+            btnContinue = continueBtn;
+            btnExit = exitBtn;
+            exitHandler = exit;
+
+            if (rootCanvas != null)
+                rootCanvas.SetActive(false);
+
+            Subscribe();
+        }
+
         private void OnEnable()
         {
-            Debug.Log("[PauseMenuPresenter] OnEnable() - wiring buttons");
-            Debug.Log($"[PauseMenuPresenter] Listeners wired. Continue={(btnContinue != null)} Exit={(btnExit != null)} Settings={(btnSettings != null)}");
-
-            if (btnSettings != null)
-                btnSettings.interactable = false;
-
-            pauseController.OnPaused += HandlePaused;
-            pauseController.OnResumed += HandleResumed;
-
-            btnContinue.onClick.AddListener(OnContinueClicked);
-            btnExit.onClick.AddListener(OnExitClicked);
-            btnSettings.onClick.AddListener(OnSettingsClicked);
+            Subscribe();
         }
 
         private void OnDisable()
         {
-            pauseController.OnPaused -= HandlePaused;
-            pauseController.OnResumed -= HandleResumed;
+            Unsubscribe();
+        }
 
-            btnContinue.onClick.RemoveAllListeners();
-            btnExit.onClick.RemoveAllListeners();
-            btnSettings.onClick.RemoveAllListeners();
+        private void Subscribe()
+        {
+            Unsubscribe();
+
+            if (pauseController != null)
+            {
+                pauseController.OnPaused += HandlePaused;
+                pauseController.OnResumed += HandleResumed;
+            }
+
+            if (btnContinue != null)
+                btnContinue.onClick.AddListener(OnContinueClicked);
+            if (btnExit != null)
+                btnExit.onClick.AddListener(OnExitClicked);
+            if (btnSettings != null)
+            {
+                btnSettings.interactable = false;
+                btnSettings.onClick.AddListener(OnSettingsClicked);
+            }
+        }
+
+        private void Unsubscribe()
+        {
+            if (pauseController != null)
+            {
+                pauseController.OnPaused -= HandlePaused;
+                pauseController.OnResumed -= HandleResumed;
+            }
+
+            if (btnContinue != null) btnContinue.onClick.RemoveListener(OnContinueClicked);
+            if (btnExit != null) btnExit.onClick.RemoveListener(OnExitClicked);
+            if (btnSettings != null) btnSettings.onClick.RemoveListener(OnSettingsClicked);
         }
 
         private void HandlePaused()
@@ -72,23 +110,23 @@ namespace CapsuleArena.UI.Menus.Pause
 
         private void OnContinueClicked()
         {
-
-            Debug.Log("[PauseMenuPresenter] Continue clicked");
-            pauseController.Resume();
+            pauseController?.Resume();
         }
 
         private void OnExitClicked()
         {
-            // Solo UI por ahora.
-            Debug.Log("[PauseMenuPresenter] Exit clicked");
-            Debug.Log("[PauseMenu] Exit requested (logic in next step)");
+            Debug.Log("[PauseMenuPresenter] Exit / Abandonar");
+            // En online RequestLeave vía ExitToMenuHandler; no hace falta Resume previo
+            // (el teardown restaura timeScale). En local sí conviene reanudar.
+            if (pauseController != null && pauseController.IsWorldFrozen)
+                pauseController.Resume();
+
             exitHandler?.ExitToMenu();
         }
 
         private void OnSettingsClicked()
         {
-            Debug.Log("[PauseMenuPresenter] Settings clicked");
-            Debug.Log("[PauseMenu] Settings (not implemented yet)");
+            Debug.Log("[PauseMenuPresenter] Settings (not implemented yet)");
         }
     }
 }
