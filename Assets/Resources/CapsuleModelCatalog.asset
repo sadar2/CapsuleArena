@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c4a81e2f9b7d4e6a8f0c1d2e3a4b5c6d, type: 3}
+  m_Name: CapsuleModelCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::CapsuleArena.Core.Profile.CapsuleModelCatalog
+  entries:
+  - modelId: capsule_default
+    displayName: Standard
+    previewColor: {r: 0.85, g: 0.85, b: 0.9, a: 1}
+    previewSprite: {fileID: 21300000, guid: 15e51f31c87fb844ea1246888a654379, type: 3}
+    networkPlayerPrefab: {fileID: 1486405552882588100, guid: b0332fcaa7fa1b64fbf82cf3d0d23e46, type: 3}
+  - modelId: capsule_red
+    displayName: Red
+    previewColor: {r: 0.9, g: 0.25, b: 0.25, a: 1}
+    previewSprite: {fileID: 21300000, guid: 26d8f2631210fd042a9632e7fc33324e, type: 3}
+    networkPlayerPrefab: {fileID: 1486405552882588100, guid: e62a94f19445ebe4daff59f42c939a2c, type: 3}
+  - modelId: capsule_blue
+    displayName: Blue
+    previewColor: {r: 0.25, g: 0.45, b: 0.95, a: 1}
+    previewSprite: {fileID: 21300000, guid: a5b743da562b8a14ab108c69a5034b94, type: 3}
+    networkPlayerPrefab: {fileID: 1486405552882588100, guid: a37333fc8be8ad94aaee53b0e8b10fca, type: 3}
+  - modelId: capsule_green
+    displayName: Green
+    previewColor: {r: 0.25, g: 0.85, b: 0.35, a: 1}
+    previewSprite: {fileID: 21300000, guid: 6fedd273fec18354997c8af333dccb96, type: 3}
+    networkPlayerPrefab: {fileID: 1486405552882588100, guid: a38c835234283654daa20edec30bde2e, type: 3}
+  fallbackNetworkPrefab: {fileID: 1486405552882588100, guid: b0332fcaa7fa1b64fbf82cf3d0d23e46, type: 3}

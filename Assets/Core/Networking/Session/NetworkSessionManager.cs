@@ -117,6 +117,14 @@ namespace CapsuleArena.Core.Networking.Session
                 return false;
             }
 
+            // Ya somos cliente conectado: NO hacer Shutdown (eso rompía el Join al pulsar dos veces)
+            if (networkManager.IsClient && networkManager.IsConnectedClient)
+            {
+                Debug.Log("[NetworkSessionManager] StartClientWithPassword ignored: already connected as client.");
+                SetState(SessionState.Client);
+                return true;
+            }
+
             if (networkManager.IsListening)
                 networkManager.Shutdown();
 

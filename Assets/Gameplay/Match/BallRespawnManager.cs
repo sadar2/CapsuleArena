@@ -1,4 +1,5 @@
 using UnityEngine;
+using Unity.Netcode;
 
 namespace Gameplay.Match
 {
@@ -43,6 +44,11 @@ namespace Gameplay.Match
 
         public void RespawnNow()
         {
+            var nm = NetworkManager.Singleton;
+            // En online solo el server mueve la pelota real; clientes la reciben por sync.
+            if (nm != null && nm.IsListening && !nm.IsServer)
+                return;
+
             DoRespawn();
         }
 
@@ -57,9 +63,17 @@ namespace Gameplay.Match
 
             lastIndex = index;
 
-            ballRb.linearVelocity = Vector3.zero;
-            ballRb.angularVelocity = Vector3.zero;
+            if (!ballRb.isKinematic)
+            {
+                ballRb.linearVelocity = Vector3.zero;
+                ballRb.angularVelocity = Vector3.zero;
+            }
+
             ballRb.position = spawns[index].position;
+            ballRb.rotation = spawns[index].rotation;
+
+            if (CapsuleArena.Core.Networking.Runtime.NetworkMatchBootstrapOnline.Instance != null)
+                CapsuleArena.Core.Networking.Runtime.NetworkMatchBootstrapOnline.Instance.ForcePublishBallState();
         }
     }
 }

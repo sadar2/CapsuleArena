@@ -4,12 +4,12 @@ namespace Gameplay.Match
 {
     /// <summary>
     /// Aplica pausa de gameplay a un Player (deshabilita scripts de movimiento/combate).
-    /// No toca la cámara salvo que tú lo incluyas en la lista.
+    /// No toca la cï¿½mara salvo que tï¿½ lo incluyas en la lista.
     /// </summary>
     public class GameplayPauseApplier : MonoBehaviour
     {
         [Header("Disable on Pause")]
-        [Tooltip("Arrastra aquí PlayerMotor, PlayerJump, PlayerCombat/Avanzado, etc.")]
+        [Tooltip("Arrastra aquï¿½ PlayerMotor, PlayerJump, PlayerCombat/Avanzado, etc.")]
         [SerializeField] private Behaviour[] behavioursToDisable;
 
         [Header("Optional Physics Reset")]
@@ -19,8 +19,11 @@ namespace Gameplay.Match
 
         private void Awake()
         {
-            // Si tu RB está en PlayerBody, esto lo encuentra igualmente.
-            cachedRb = GetComponentInChildren<Rigidbody>();
+            var body = transform.Find("PlayerBody");
+            if (body != null)
+                cachedRb = body.GetComponent<Rigidbody>();
+            if (cachedRb == null)
+                cachedRb = GetComponentInChildren<Rigidbody>();
         }
 
         private void OnEnable()
@@ -43,7 +46,7 @@ namespace Gameplay.Match
                 }
             }
 
-            if (paused && zeroVelocitiesOnPause && cachedRb != null)
+            if (paused && zeroVelocitiesOnPause && cachedRb != null && !cachedRb.isKinematic)
             {
                 cachedRb.linearVelocity = Vector3.zero;   // Unity 6.x
                 cachedRb.angularVelocity = Vector3.zero;

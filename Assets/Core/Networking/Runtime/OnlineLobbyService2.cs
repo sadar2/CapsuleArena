@@ -1,5 +1,6 @@
 ﻿using CapsuleArena.Core.Networking.Models;
 using CapsuleArena.Core.Networking.Runtime.Utils; // PortUtility
+using CapsuleArena.Core.Networking.Runtime.PreMatch;
 using CapsuleArena.Core.Networking.Services;
 using CapsuleArena.Core.Networking.Session;
 using Unity.Netcode;
@@ -16,6 +17,7 @@ namespace CapsuleArena.Core.Networking.Runtime
         Hosting,
         Joining,
         InLobby,
+        PreMatch,
         Error
     }
 
@@ -44,7 +46,12 @@ namespace CapsuleArena.Core.Networking.Runtime
         [Header("Match Scene")]
         [SerializeField] private string onlineMatchSceneName = "SceneOnlineMatch";
 
+        [Header("Pre-Match (Fase C)")]
+        [Tooltip("Si esta ON, al llenarse la sala se abre la sala de espera en vez de cargar la partida al instante.")]
+        [SerializeField] private bool usePreMatchRoom = true;
+
         private bool _hooked;
+        private bool _preMatchStarted;
 
         private void Awake()
         {
@@ -127,6 +134,7 @@ namespace CapsuleArena.Core.Networking.Runtime
             }
 
             SetState(OnlineLobbyState2.Hosting);
+            _preMatchStarted = false;
 
             if (!PortUtility.TryFindFreeUdpPort(7777, 50, out var freePort))
             {
@@ -164,6 +172,9 @@ namespace CapsuleArena.Core.Networking.Runtime
                 return false;
             }
 
+            // IMPORTANTE: registrar handlers ANTES de que llegue cualquier MsgEnter
+            OnlinePreMatchService.EnsureInstance().PrepareForNetworkSession();
+
             Debug.Log($"[OnlineLobbyService2] Host room published. needed={currentRoom.maxPlayers} port={currentRoom.port}");
             SetState(OnlineLobbyState2.InLobby);
             return true;
@@ -184,6 +195,19 @@ namespace CapsuleArena.Core.Networking.Runtime
                 return false;
             }
 
+            // Ya estamos conectados como cliente: no reintentar Join
+            var nm = NetworkManager.Singleton;
+            if (nm != null && nm.IsClient && (nm.IsConnectedClient || nm.IsListening))
+            {
+                Debug.Log("[OnlineLobbyService2] Join ignored: already connected as client.");
+                if (State == OnlineLobbyState2.Joining || State == OnlineLobbyState2.Error || State == OnlineLobbyState2.Idle)
+                    SetState(OnlineLobbyState2.InLobby);
+
+                // Por si el host ya está en PreMatch y perdimos el Enter
+                OnlinePreMatchService.EnsureInstance().NotifyLocalClientConnected();
+                return true;
+            }
+
             if (room.requiresPassword && string.IsNullOrWhiteSpace(password))
             {
                 Fail("Password required for this room.");
@@ -191,11 +215,12 @@ namespace CapsuleArena.Core.Networking.Runtime
             }
 
             SetState(OnlineLobbyState2.Joining);
+            _preMatchStarted = false;
 
             bool dirOk = _directory.JoinRoom(room.roomId, password ?? "");
             if (!dirOk)
             {
-                Fail("Failed to join room (full / closed).");
+                Fail("Failed to join room (full / closed). If you see ghost rooms, Refresh again or recreate the host room.");
                 return false;
             }
 
@@ -210,6 +235,10 @@ namespace CapsuleArena.Core.Networking.Runtime
                 return false;
             }
 
+            // Hooks DESPUÉS de StartClient (CustomMessaging ya está listo)
+            OnlinePreMatchService.EnsureInstance().PrepareForNetworkSession();
+            OnlinePreMatchService.EnsureInstance().NotifyLocalClientConnected();
+
             SetState(OnlineLobbyState2.InLobby);
             return true;
         }
@@ -222,6 +251,9 @@ namespace CapsuleArena.Core.Networking.Runtime
                 currentRoom = null;
             }
 
+            OnlinePreMatchService.Instance?.EndPreMatchLocal();
+            _preMatchStarted = false;
+
             NetworkSessionManager.Instance?.Shutdown();
             SetState(OnlineLobbyState2.Idle);
         }
@@ -233,8 +265,14 @@ namespace CapsuleArena.Core.Networking.Runtime
 
             Debug.Log($"[OnlineLobbyService2] ClientConnected id={clientId} IsServer={nm.IsServer} Connected={nm.ConnectedClients.Count} scene={SceneManager.GetActiveScene().name}");
 
-            if (!nm.IsServer) return;                  // solo host decide
-            if (State != OnlineLobbyState2.InLobby) return;
+            // Cliente: al conectar, pedir Enter al host (por si se perdió el broadcast)
+            if (!nm.IsServer)
+            {
+                OnlinePreMatchService.EnsureInstance().NotifyLocalClientConnected();
+                return;
+            }
+
+            if (State != OnlineLobbyState2.InLobby && State != OnlineLobbyState2.PreMatch) return;
             if (CurrentRoom == null) return;
 
             int needed = CurrentRoom.maxPlayers;       // 2 o 4
@@ -242,7 +280,28 @@ namespace CapsuleArena.Core.Networking.Runtime
 
             Debug.Log($"[OnlineLobbyService2] Connected={connected}/{needed} (room={CurrentRoom.roomId})");
 
-            if (connected >= needed)
+            if (connected < needed)
+                return;
+
+            // Sala llena
+            if (usePreMatchRoom)
+            {
+                var pre = OnlinePreMatchService.EnsureInstance();
+
+                if (_preMatchStarted)
+                {
+                    // Cliente que llega cuando PreMatch ya empezó (o se perdió el Enter)
+                    pre.InviteClientToPreMatch(clientId);
+                    return;
+                }
+
+                _preMatchStarted = true;
+
+                Debug.Log($"[OnlineLobbyService2] Lobby full -> entering PreMatch (scene later={onlineMatchSceneName})");
+                SetState(OnlineLobbyState2.PreMatch);
+                pre.BeginPreMatchAsHost(onlineMatchSceneName);
+            }
+            else
             {
                 Debug.Log($"[OnlineLobbyService2] Starting match -> Netcode LoadScene({onlineMatchSceneName})");
                 nm.SceneManager.LoadScene(onlineMatchSceneName, LoadSceneMode.Single);

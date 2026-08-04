@@ -1,4 +1,6 @@
 using UnityEngine;
+using Unity.Netcode;
+using CapsuleArena.Core.Networking.Runtime;
 
 namespace Gameplay.Match
 {
@@ -24,13 +26,25 @@ namespace Gameplay.Match
 
         private void OnTriggerEnter(Collider other)
         {
-            // Filtrado por layer (rápido y coherente con físicas)
             if (other.gameObject.layer != ballLayer) return;
 
             Rigidbody ballRb = other.attachedRigidbody;
             if (ballRb == null) return;
 
-            GoalDetector.Instance.TryRegisterGoal(goalForTeam, ballRb);
+            var nm = NetworkManager.Singleton;
+            bool online = nm != null && nm.IsListening;
+
+            // En online solo el server registra el gol (evita dobles / desync).
+            if (online && !nm.IsServer)
+                return;
+
+            if (GoalDetector.Instance == null) return;
+
+            if (!GoalDetector.Instance.TryRegisterGoal(goalForTeam, ballRb))
+                return;
+
+            if (online && NetworkMatchBootstrapOnline.Instance != null)
+                NetworkMatchBootstrapOnline.Instance.BroadcastGoal(goalForTeam);
         }
     }
 }

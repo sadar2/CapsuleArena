@@ -168,12 +168,15 @@ namespace CapsuleArena.Core.Profile
                     {
                         Debug.LogWarning($"[UserDataManager] JSON inválido en {path}. Se crea perfil nuevo.");
                         currentProfile = UserProfile.CreateNew(userId, fallbackDisplayName);
+                        ApplyCatalogModelsIfNeeded(currentProfile, force: true);
                     }
                     else
                     {
                         currentProfile = loaded;
                         currentProfile.userId = userId; // por si el fichero venía incompleto
                         currentProfile.EnsureSlotsValid();
+                        // Siempre alinea modelIds de slots con el catálogo (evita JSON viejos con todo default)
+                        ApplyCatalogModelsIfNeeded(currentProfile, force: true);
 
                         if (string.IsNullOrWhiteSpace(currentProfile.displayName))
                             currentProfile.displayName = string.IsNullOrWhiteSpace(fallbackDisplayName)
@@ -185,12 +188,14 @@ namespace CapsuleArena.Core.Profile
                 {
                     Debug.LogWarning($"[UserDataManager] Fallo al leer {path}: {ex.Message}. Se crea perfil nuevo.");
                     currentProfile = UserProfile.CreateNew(userId, fallbackDisplayName);
+                    ApplyCatalogModelsIfNeeded(currentProfile, force: true);
                 }
             }
             else
             {
-                // Primera vez que este usuario entra → perfil nuevo con 4 slots Standard
+                // Primera vez que este usuario entra → perfil nuevo con 4 slots del catálogo
                 currentProfile = UserProfile.CreateNew(userId, fallbackDisplayName);
+                ApplyCatalogModelsIfNeeded(currentProfile, force: true);
                 Debug.Log($"[UserDataManager] Perfil nuevo creado para userId={userId}");
             }
 
@@ -203,7 +208,7 @@ namespace CapsuleArena.Core.Profile
             Save();
 
             OnProfileChanged?.Invoke(currentProfile);
-            Debug.Log($"[UserDataManager] Perfil listo. userId={currentProfile.userId} displayName='{currentProfile.displayName}' activeSlot={currentProfile.activeSlotIndex} path={path}");
+            Debug.Log($"[UserDataManager] Perfil listo. userId={currentProfile.userId} displayName='{currentProfile.displayName}' activeSlot={currentProfile.activeSlotIndex} ActiveModelId='{ActiveModelId}' slots=[{DescribeSlots(currentProfile)}] path={path}");
             return true;
         }
 
@@ -293,8 +298,11 @@ namespace CapsuleArena.Core.Profile
 
             currentProfile.activeSlotIndex = slotIndex;
             currentProfile.EnsureSlotsValid();
+            ApplyCatalogModelsIfNeeded(currentProfile, force: true);
             Save();
             OnProfileChanged?.Invoke(currentProfile);
+            Debug.Log($"[UserDataManager] ActiveSlot={slotIndex} ActiveModelId='{ActiveModelId}' " +
+                      $"slots=[{DescribeSlots(currentProfile)}]");
             return true;
         }
 
@@ -397,6 +405,34 @@ namespace CapsuleArena.Core.Profile
                 return;
 
             AuthSession.Instance.SetDisplayName(currentProfile.displayName);
+        }
+
+        /// <summary>
+        /// Sincroniza modelIds de cada slot con el catálogo (0=default, 1=red, 2=blue, 3=green).
+        /// </summary>
+        private static void ApplyCatalogModelsIfNeeded(UserProfile profile, bool force = true)
+        {
+            if (profile == null) return;
+
+            var catalog = CapsuleModelCatalog.LoadDefault();
+            if (catalog == null)
+            {
+                Debug.LogWarning("[UserDataManager] CapsuleModelCatalog no encontrado en Resources.");
+                return;
+            }
+
+            catalog.ApplyStarterModelsToProfile(profile, force: force);
+        }
+
+        private static string DescribeSlots(UserProfile profile)
+        {
+            if (profile?.slots == null) return "";
+            var parts = new string[UserProfile.SlotCount];
+            for (int i = 0; i < UserProfile.SlotCount; i++)
+            {
+                parts[i] = profile.slots[i] != null ? profile.slots[i].modelId : "?";
+            }
+            return string.Join(",", parts);
         }
 
         private static void EnsureProfilesDir()

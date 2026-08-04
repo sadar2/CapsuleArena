@@ -1,6 +1,10 @@
 ﻿using CapsuleArena.Core.Networking.Models;
+using CapsuleArena.Core.Networking.Runtime.PreMatch;
+using CapsuleArena.Core.Profile;
+using CapsuleArena.Core.Profile.Models;
 using System.Collections;
 using System.Collections.Generic;
+using Unity.Collections;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -8,9 +12,15 @@ namespace CapsuleArena.Core.Networking.Runtime
 {
     public sealed class NetworkMatchBootstrapOnline : NetworkBehaviour
     {
+        public static NetworkMatchBootstrapOnline Instance { get; private set; }
+
         [Header("Player Prefab (optional override)")]
-        [Tooltip("Si lo dejas vacío, se usa NetworkManager.NetworkConfig.PlayerPrefab.")]
+        [Tooltip("Si lo dejas vacio, se usa catálogo modelId o NetworkManager.PlayerPrefab.")]
         [SerializeField] private GameObject playerPrefabOverride;
+
+        [Header("Model catalog (Fase D)")]
+        [Tooltip("Si vacío, carga Resources/CapsuleModelCatalog.")]
+        [SerializeField] private CapsuleModelCatalog modelCatalog;
 
         [Header("Spawns (1v1)")]
         [SerializeField] private Transform teamA_1v1;
@@ -27,17 +37,207 @@ namespace CapsuleArena.Core.Networking.Runtime
         [Header("Arena Config (optional)")]
         [SerializeField] private Gameplay.Match.ArenaConfigurator arenaConfigurator;
 
+        [Header("Ball sync")]
+        [SerializeField] private float ballSendInterval = 0.05f;
+        [SerializeField] private float ballInterpolateSpeed = 20f;
+
+        private readonly NetworkVariable<Vector3> _ballPos = new(
+            Vector3.zero,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Server);
+
+        private readonly NetworkVariable<Quaternion> _ballRot = new(
+            Quaternion.identity,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Server);
+
+        private readonly NetworkVariable<Vector3> _ballVel = new(
+            Vector3.zero,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Server);
+
+        private readonly NetworkVariable<Vector3> _ballAngVel = new(
+            Vector3.zero,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Server);
+
+        private Rigidbody _ballRb;
+        private BallController _ballController;
+        private float _ballSendTimer;
+        private bool _ballHasPose;
+
         public override void OnNetworkSpawn()
         {
+            Instance = this;
+            SetupBallSync();
+
             if (!IsServer) return;
 
             Debug.Log("[NetworkMatchBootstrapOnline] OnNetworkSpawn (SERVER). Spawning players...");
             StartCoroutine(SpawnAfterOneFrame());
         }
 
+        public override void OnNetworkDespawn()
+        {
+            if (Instance == this)
+                Instance = null;
+        }
+
+        private void SetupBallSync()
+        {
+            _ballController = FindFirstObjectByType<BallController>();
+            if (_ballController != null)
+                _ballRb = _ballController.GetComponent<Rigidbody>();
+
+            if (_ballRb == null)
+            {
+                var ballGo = GameObject.Find("Ball");
+                if (ballGo != null)
+                    _ballRb = ballGo.GetComponentInChildren<Rigidbody>();
+            }
+
+            if (_ballRb == null)
+            {
+                Debug.LogError("[NetworkMatchBootstrapOnline] Ball Rigidbody not found.");
+                return;
+            }
+
+            if (IsServer)
+            {
+                if (_ballController != null)
+                    _ballController.SetNetworkSimulationAuthority(true);
+                _ballRb.isKinematic = false;
+                PublishBallState(force: true);
+                Debug.Log("[NetworkMatchBootstrapOnline] Ball server authority ON");
+            }
+            else
+            {
+                if (_ballController != null)
+                    _ballController.SetNetworkSimulationAuthority(false);
+                _ballRb.isKinematic = true;
+                _ballRb.interpolation = RigidbodyInterpolation.Interpolate;
+                _ballRb.detectCollisions = true;
+                _ballHasPose = true;
+                ApplyBallState(instant: true);
+                Debug.Log("[NetworkMatchBootstrapOnline] Ball client proxy ON");
+            }
+        }
+
+        private void FixedUpdate()
+        {
+            if (!IsSpawned || _ballRb == null) return;
+
+            if (IsServer)
+            {
+                _ballSendTimer += Time.fixedDeltaTime;
+                if (_ballSendTimer >= ballSendInterval)
+                {
+                    _ballSendTimer = 0f;
+                    PublishBallState(force: false);
+                }
+                return;
+            }
+
+            if (!_ballHasPose) return;
+            ApplyBallState(instant: false);
+        }
+
+        private void PublishBallState(bool force)
+        {
+            Vector3 p = _ballRb.position;
+            Quaternion r = _ballRb.rotation;
+            Vector3 v = _ballRb.linearVelocity;
+            Vector3 w = _ballRb.angularVelocity;
+
+            if (!force
+                && (p - _ballPos.Value).sqrMagnitude < 0.0001f
+                && (v - _ballVel.Value).sqrMagnitude < 0.0001f)
+                return;
+
+            _ballPos.Value = p;
+            _ballRot.Value = r;
+            _ballVel.Value = v;
+            _ballAngVel.Value = w;
+            _ballHasPose = true;
+        }
+
+        private void ApplyBallState(bool instant)
+        {
+            Vector3 targetPos = _ballPos.Value;
+            Quaternion targetRot = _ballRot.Value;
+
+            // Evitar teleport a origen antes del primer snapshot del server.
+            if (targetPos == Vector3.zero && _ballVel.Value == Vector3.zero)
+                return;
+
+            _ballHasPose = true;
+
+            if (instant)
+            {
+                _ballRb.position = targetPos;
+                _ballRb.rotation = targetRot;
+                return;
+            }
+
+            float t = 1f - Mathf.Exp(-ballInterpolateSpeed * Time.fixedDeltaTime);
+            _ballRb.MovePosition(Vector3.Lerp(_ballRb.position, targetPos, t));
+            _ballRb.MoveRotation(Quaternion.Slerp(_ballRb.rotation, targetRot, t));
+        }
+
+        public void ForcePublishBallState()
+        {
+            if (!IsServer || _ballRb == null) return;
+            PublishBallState(force: true);
+        }
+
+        public void RequestBallHit(Vector3 direction, float speed, float damage)
+        {
+            if (!IsSpawned) return;
+
+            if (IsServer)
+                ApplyBallHitServer(direction, speed, damage);
+            else
+                SubmitBallHitServerRpc(direction, speed, damage);
+        }
+
+        [ServerRpc(RequireOwnership = false)]
+        private void SubmitBallHitServerRpc(Vector3 direction, float speed, float damage)
+        {
+            ApplyBallHitServer(direction, speed, damage);
+        }
+
+        private void ApplyBallHitServer(Vector3 direction, float speed, float damage)
+        {
+            if (_ballController != null)
+                _ballController.ApplyHitLocal(direction, speed, damage);
+            else if (_ballRb != null)
+            {
+                direction.y = 0f;
+                if (direction.sqrMagnitude < 0.0001f) direction = Vector3.forward;
+                direction.Normalize();
+                Vector3 v = _ballRb.linearVelocity;
+                _ballRb.linearVelocity = new Vector3(direction.x * speed, v.y, direction.z * speed);
+            }
+
+            PublishBallState(force: true);
+        }
+
+        public void BroadcastGoal(Gameplay.Match.Team team)
+        {
+            if (!IsServer) return;
+            NotifyGoalClientRpc((byte)team);
+        }
+
+        [ClientRpc]
+        private void NotifyGoalClientRpc(byte teamByte)
+        {
+            if (IsServer) return;
+            if (GoalDetector.Instance == null) return;
+            GoalDetector.Instance.TryRegisterGoal((Gameplay.Match.Team)teamByte, _ballRb);
+        }
+
         private IEnumerator SpawnAfterOneFrame()
         {
-            // Espera 1 frame para asegurar que la escena está lista
             yield return null;
 
             var nm = NetworkManager.Singleton;
@@ -47,8 +247,6 @@ namespace CapsuleArena.Core.Networking.Runtime
                 yield break;
             }
 
-            // --- 1) Determinar modo ---
-            // Preferimos leerlo del lobby (si está vivo como DontDestroy)
             var mode = OnlineQueueMode.OneVsOne;
             var lobby = OnlineLobbyService2.Instance;
             if (lobby != null && lobby.CurrentRoom != null)
@@ -56,38 +254,24 @@ namespace CapsuleArena.Core.Networking.Runtime
 
             Debug.Log($"[NetworkMatchBootstrapOnline] Mode={mode}");
 
-            // Configurar arena (paredes/goals) si existe
+            Gameplay.Match.MatchRuntime.Mode = (mode == OnlineQueueMode.TwoVsTwo)
+                ? Gameplay.Match.MatchMode.TwoVsTwo
+                : Gameplay.Match.MatchMode.OneVsOne;
+
             if (arenaConfigurator != null)
-            {
-                // Ojo: tu ArenaConfigurator usa MatchMode, aquí usamos OnlineQueueMode.
-                // Ajusta según tu enum real; ejemplo típico:
-                var matchMode = (mode == OnlineQueueMode.TwoVsTwo)
-                    ? Gameplay.Match.MatchMode.TwoVsTwo
-                    : Gameplay.Match.MatchMode.OneVsOne;
+                arenaConfigurator.Apply(Gameplay.Match.MatchRuntime.Mode);
 
-                arenaConfigurator.Apply(matchMode);
-            }
-
-            // --- 2) Resolver prefab ---
-            GameObject prefabGO = playerPrefabOverride != null
+            var catalog = modelCatalog != null ? modelCatalog : CapsuleModelCatalog.LoadDefault();
+            GameObject fallbackPrefab = playerPrefabOverride != null
                 ? playerPrefabOverride
                 : nm.NetworkConfig.PlayerPrefab;
 
-            if (prefabGO == null)
+            if (fallbackPrefab == null && (catalog == null || !catalog.TryResolve(UserProfile.DefaultModelId, out fallbackPrefab)))
             {
-                Debug.LogError("[NetworkMatchBootstrapOnline] Player prefab is NULL. Assign playerPrefabOverride OR set NetworkManager Default Player Prefab.");
+                Debug.LogError("[NetworkMatchBootstrapOnline] No hay prefab de jugador (override / NetworkConfig / catálogo).");
                 yield break;
             }
 
-            var prefabNO = prefabGO.GetComponent<NetworkObject>();
-            if (prefabNO == null)
-            {
-                Debug.LogError("[NetworkMatchBootstrapOnline] Player prefab does NOT have NetworkObject component.");
-                yield break;
-            }
-
-            // --- 3) Spawnear players para cada cliente conectado ---
-            // Importante: en Host hay 2 clientIds conectados: 0 (host) y el client remoto (ej 1).
             List<ulong> ids = new List<ulong>(nm.ConnectedClientsIds);
             ids.Sort();
 
@@ -97,42 +281,69 @@ namespace CapsuleArena.Core.Networking.Runtime
             if (ids.Count > maxPlayers)
                 Debug.LogWarning($"[NetworkMatchBootstrapOnline] More clients than maxPlayers: {ids.Count}>{maxPlayers}");
 
+            var preMatch = OnlinePreMatchService.Instance;
+
             for (int i = 0; i < ids.Count && i < maxPlayers; i++)
             {
                 ulong clientId = ids[i];
-
-                // Decide team/slot según orden (simple para empezar)
-                // 1v1: i=0 TeamA slot0 ; i=1 TeamB slot0
-                // 2v2: i=0 TeamA slot0 ; i=1 TeamA slot1 ; i=2 TeamB slot0 ; i=3 TeamB slot1
                 var (spawn, team, slot) = ResolveSpawn(mode, i);
 
                 if (spawn == null)
                 {
-                    Debug.LogError($"[NetworkMatchBootstrapOnline] Spawn is NULL for index={i}. Revisa referencias en inspector.");
+                    Debug.LogError($"[NetworkMatchBootstrapOnline] Spawn is NULL for index={i}.");
                     continue;
                 }
 
-                // Instanciar
-                GameObject go = Instantiate(prefabGO, spawn.position, spawn.rotation);
-                var no = go.GetComponent<NetworkObject>();
+                string modelId = UserProfile.DefaultModelId;
+                if (preMatch != null)
+                    preMatch.TryGetModelIdForMatch(clientId, out modelId);
+                if (string.IsNullOrWhiteSpace(modelId))
+                    modelId = UserProfile.DefaultModelId;
 
+                GameObject prefabGO = fallbackPrefab;
+                if (catalog != null && catalog.TryResolve(modelId, out var resolved) && resolved != null)
+                    prefabGO = resolved;
+
+                if (prefabGO.GetComponent<NetworkObject>() == null)
+                {
+                    Debug.LogError($"[NetworkMatchBootstrapOnline] Prefab for modelId='{modelId}' has no NetworkObject. Using fallback.");
+                    prefabGO = fallbackPrefab;
+                }
+
+                GameObject go = Instantiate(prefabGO, spawn.position, spawn.rotation);
+
+                foreach (var pi in go.GetComponentsInChildren<UnityEngine.InputSystem.PlayerInput>(true))
+                {
+                    if (pi == null) continue;
+                    if (pi.inputIsActive) pi.DeactivateInput();
+                    pi.enabled = false;
+                }
+
+                var no = go.GetComponent<NetworkObject>();
                 if (no == null)
                 {
-                    Debug.LogError("[NetworkMatchBootstrapOnline] Instantiated player has no NetworkObject (should be impossible).");
+                    Debug.LogError("[NetworkMatchBootstrapOnline] Instantiated player has no NetworkObject.");
                     Destroy(go);
                     continue;
                 }
 
-                // IMPORTANTE: como tienes CreatePlayerObject=false en approval,
-                // debes usar SpawnAsPlayerObject para asignar ownership.
                 no.SpawnAsPlayerObject(clientId, true);
 
-                // Si tu prefab trae PlayerTeam, inicialízalo (server-side)
                 var playerTeam = go.GetComponentInChildren<Gameplay.Match.PlayerTeam>(true);
                 if (playerTeam != null)
                     playerTeam.Initialize(team, slot);
 
-                Debug.Log($"[NetworkMatchBootstrapOnline] Spawned clientId={clientId} -> team={team} slot={slot} spawn={spawn.name}");
+                // Critico: sin esto el cliente ve ambos como TeamA y el respawn
+                // los teletransporta al mismo spawn (camara "rara").
+                var identity = go.GetComponent<NetworkPlayerIdentity>();
+                if (identity != null)
+                {
+                    identity.TeamValue.Value = (int)team;
+                    identity.SlotValue.Value = slot;
+                    identity.ModelIdValue.Value = new FixedString64Bytes(modelId);
+                }
+
+                Debug.Log($"[NetworkMatchBootstrapOnline] Spawned clientId={clientId} modelId={modelId} prefab={prefabGO.name} -> team={team} slot={slot} spawn={spawn.name}");
             }
 
             Debug.Log("[NetworkMatchBootstrapOnline] Server ready.");
@@ -142,7 +353,6 @@ namespace CapsuleArena.Core.Networking.Runtime
         {
             if (mode == OnlineQueueMode.TwoVsTwo)
             {
-                // i:0 A0, i:1 A1, i:2 B0, i:3 B1
                 switch (i)
                 {
                     case 0: return (teamA_2v2_0, Gameplay.Match.Team.TeamA, 0);
@@ -153,7 +363,6 @@ namespace CapsuleArena.Core.Networking.Runtime
                 }
             }
 
-            // OneVsOne
             if (i == 0) return (teamA_1v1, Gameplay.Match.Team.TeamA, 0);
             return (teamB_1v1, Gameplay.Match.Team.TeamB, 0);
         }

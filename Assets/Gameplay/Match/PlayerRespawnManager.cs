@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Unity.Netcode;
 using UnityEngine;
 
 namespace Gameplay.Match
@@ -11,7 +12,7 @@ namespace Gameplay.Match
 
         [Header("Auto-discovery")]
         [SerializeField] private bool autoFindPlayers = true;
-        [SerializeField] private bool refreshPlayersOnRespawn = false;
+        [SerializeField] private bool refreshPlayersOnRespawn = true;
 
         [Header("Debug")]
         [SerializeField] private bool debugLogs = false;
@@ -35,7 +36,7 @@ namespace Gameplay.Match
             teamAPlayers.Clear();
             teamBPlayers.Clear();
 
-            var found = FindObjectsOfType<PlayerTeam>(true);
+            var found = Object.FindObjectsByType<PlayerTeam>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
             foreach (var pt in found)
             {
                 if (pt == null || !pt.gameObject.activeInHierarchy) continue;
@@ -50,7 +51,9 @@ namespace Gameplay.Match
 
         public void RespawnAllPlayers(MatchMode mode)
         {
-            if (refreshPlayersOnRespawn && autoFindPlayers)
+            // Siempre re-descubrir: en online los players spawnean tarde y el team
+            // puede llegar por NetworkVariable un frame despues.
+            if (autoFindPlayers)
                 RefreshPlayers();
 
             Transform root = (mode == MatchMode.TwoVsTwo) ? playerSpawns2v2Root : playerSpawns1v1Root;
@@ -61,7 +64,7 @@ namespace Gameplay.Match
             }
 
             if (debugLogs)
-                Debug.Log($"[PlayerRespawnManager] RespawnAllPlayers mode={mode} root={root.name}", this);
+                Debug.Log($"[PlayerRespawnManager] RespawnAllPlayers mode={mode} root={root.name} A={teamAPlayers.Count} B={teamBPlayers.Count}", this);
 
             RespawnTeam(teamAPlayers, root, mode);
             RespawnTeam(teamBPlayers, root, mode);
@@ -73,6 +76,16 @@ namespace Gameplay.Match
             {
                 if (pt == null) continue;
 
+                // Online: cada peer solo teletransporta SU jugador (owner).
+                // Los remotos llegan por sync de pose; teletransportarlos localmente
+                // pelea con el NetworkPlayerInputGate y rompe la camara.
+                if (IsOnlineSession())
+                {
+                    var no = pt.GetComponentInParent<NetworkObject>();
+                    if (no != null && !no.IsOwner)
+                        continue;
+                }
+
                 Transform spawn = FindSpawn(root, pt.Team, pt.SlotIndex, mode);
                 if (spawn == null) continue;
 
@@ -80,21 +93,34 @@ namespace Gameplay.Match
             }
         }
 
+        private static bool IsOnlineSession()
+        {
+            var nm = NetworkManager.Singleton;
+            return nm != null && nm.IsListening;
+        }
+
         private Transform FindSpawn(Transform root, Team team, int slotIndex, MatchMode mode)
         {
             if (mode == MatchMode.OneVsOne)
             {
-                string name = $"{team}_Spawn";
-                Transform t = root.Find(name);
+                // Mismo punto que el bootstrap (TeamX_Spawn/TeamX_Spawn_0), no el padre.
+                string path = $"{team}_Spawn/{team}_Spawn_0";
+                Transform t = root.Find(path);
+
+                if (t == null)
+                {
+                    // Fallback por si alguna escena solo tiene el padre
+                    t = root.Find($"{team}_Spawn");
+                }
 
                 if (t == null)
                 {
                     if (debugLogs)
-                        Debug.LogError($"[PlayerRespawnManager] NO spawn 1v1 '{root.name}/{name}'", root);
+                        Debug.LogError($"[PlayerRespawnManager] NO spawn 1v1 '{root.name}/{path}'", root);
                 }
                 else if (debugLogs)
                 {
-                    Debug.Log($"[PlayerRespawnManager] Spawn 1v1 -> {root.name}/{name}", t);
+                    Debug.Log($"[PlayerRespawnManager] Spawn 1v1 -> {root.name}/{t.name}", t);
                 }
 
                 return t;
@@ -132,23 +158,59 @@ namespace Gameplay.Match
             if (rb == null)
             {
                 if (debugLogs)
-                    Debug.LogError("[PlayerRespawnManager] No se encontró Rigidbody para teletransportar.", playerTeam);
+                    Debug.LogError("[PlayerRespawnManager] No se encontro Rigidbody para teletransportar.", playerTeam);
 
                 playerTeam.transform.SetPositionAndRotation(spawn.position, spawn.rotation);
+                NotifyLocalCameraReset(playerTeam, spawn);
                 return;
             }
 
-            if (resetRigidbodyVelocities)
+            if (resetRigidbodyVelocities && !rb.isKinematic)
             {
                 rb.linearVelocity = Vector3.zero;
                 rb.angularVelocity = Vector3.zero;
             }
 
-            rb.position = spawn.position;
-            rb.rotation = spawn.rotation;
+            if (rb.isKinematic)
+            {
+                rb.MovePosition(spawn.position);
+                rb.MoveRotation(spawn.rotation);
+            }
+            else
+            {
+                rb.position = spawn.position;
+                rb.rotation = spawn.rotation;
+            }
+
+            // Tambien alinear el root NetworkObject (camara cuelga de PlayerBody)
+            playerTeam.transform.SetPositionAndRotation(spawn.position, spawn.rotation);
+
+            NotifyLocalCameraReset(playerTeam, spawn);
+
+            // Forzar publish inmediato del pose de red
+            var gate = playerTeam.GetComponentInParent<NetworkPlayerInputGate>();
+            if (gate != null)
+                gate.ForcePublishPose();
 
             if (debugLogs)
-                Debug.Log($"[PlayerRespawnManager] Teleport OK -> {playerTeam.name} a {spawn.name}", playerTeam);
+                Debug.Log($"[PlayerRespawnManager] Teleport OK -> {playerTeam.name} team={playerTeam.Team} a {spawn.name}", playerTeam);
+        }
+
+        private static void NotifyLocalCameraReset(PlayerTeam playerTeam, Transform spawn)
+        {
+            var cams = playerTeam.GetComponentsInChildren<CameraController>(true);
+            foreach (var cam in cams)
+            {
+                if (cam != null && cam.isActiveAndEnabled)
+                    cam.ResetLookToSpawn(spawn.rotation);
+            }
+
+            var modes = playerTeam.GetComponentsInChildren<CameraModeController>(true);
+            foreach (var mode in modes)
+            {
+                if (mode != null && mode.isActiveAndEnabled)
+                    mode.SnapToCurrentTarget();
+            }
         }
     }
 }

@@ -37,15 +37,27 @@ public class CameraModeController : MonoBehaviour
     }
 
     private void Start() {
-        rig.position = CurrentTarget.position;
-        rig.rotation = CurrentTarget.rotation;
+        SnapToCurrentTarget();
+    }
+
+    private void OnEnable()
+    {
+        SnapToCurrentTarget();
+    }
+
+    public void SnapToCurrentTarget()
+    {
+        var target = CurrentTarget;
+        if (target == null || rig == null) return;
+        rig.position = target.position;
+        // No pisar yaw del CameraController: solo posicion del follow.
     }
 
     private void Update()
     {
         if (input == null) return;
 
-        // Selección directa por teclado
+        // Selecciï¿½n directa por teclado
         if (input.CamFirstPressed) currentMode = CamMode.First;
         if (input.CamShoulderPressed) currentMode = CamMode.Shoulder;
         if (input.CamThirdPressed) currentMode = CamMode.Third;
@@ -65,6 +77,6 @@ public class CameraModeController : MonoBehaviour
         float posT = 1f - Mathf.Exp(-positionSmooth * Time.deltaTime);
         rig.position = Vector3.Lerp(rig.position, target.position, posT);
 
-        // NO tocar rotación aquí, la lleva CameraController
+        // NO tocar rotaciï¿½n aquï¿½, la lleva CameraController
     }
 }

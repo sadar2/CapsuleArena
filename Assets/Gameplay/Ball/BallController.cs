@@ -1,5 +1,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using Unity.Netcode;
+using CapsuleArena.Core.Networking.Runtime;
 
 [RequireComponent(typeof(Rigidbody))]
 public sealed class BallController : MonoBehaviour
@@ -19,8 +21,10 @@ public sealed class BallController : MonoBehaviour
     [SerializeField] private float stopTimeToConsiderResting = 1.0f;
 
     [Header("Runtime (read-only)")]
-    [SerializeField] private float currentDamage; // placeholder para tu sistema de daño
+    [SerializeField] private float currentDamage;
     [SerializeField] private float timeBelowStopThreshold;
+
+    private bool _simulatePhysics = true;
 
     public float CurrentDamage => currentDamage;
 
@@ -33,53 +37,74 @@ public sealed class BallController : MonoBehaviour
     {
         if (!rb) rb = GetComponent<Rigidbody>();
 
-        // Recomendaciones típicas (no fuerzo por código si prefieres setear en Inspector)
-        // rb.interpolation = RigidbodyInterpolation.Interpolate;
-        // rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+        // Antes de que spawne el NetworkObject: si ya estamos online como cliente,
+        // no simular fisica local (evita desync los primeros frames).
+        var nm = NetworkManager.Singleton;
+        if (nm != null && nm.IsListening && !nm.IsServer)
+            SetNetworkSimulationAuthority(false);
     }
+
+    public void SetNetworkSimulationAuthority(bool isAuthority)
+    {
+        _simulatePhysics = isAuthority;
+        if (!isAuthority && rb != null)
+        {
+            rb.isKinematic = true;
+            rb.interpolation = RigidbodyInterpolation.Interpolate;
+        }
+    }
+
     private void Update()
     {
+        if (!_simulatePhysics) return;
         if (Keyboard.current != null && Keyboard.current.hKey.wasPressedThisFrame)
             ApplyHit(Vector3.forward, 12f, 10f);
     }
 
     private void FixedUpdate()
     {
+        if (!_simulatePhysics || rb == null) return;
+
         ClampVelocity();
         UpdateRestState(Time.fixedDeltaTime);
-        if (Time.frameCount % 60 == 0)                                      //testeador para ver que la bola cambia de velocidad 
+
+        if (Time.frameCount % 60 == 0)
             Debug.Log($"[Ball] speed={rb.linearVelocity.magnitude:F2}");
-
-
     }
 
-    /// <summary>
-    /// Aplica un golpe a la pelota: define su velocidad en XZ hacia "direction" y actualiza daño.
-    /// - direction: dirección deseada (normalizada o no; se normaliza)
-    /// - speed: magnitud de la velocidad en XZ
-    /// - damage: daño asociado a esta "pelota" tras el golpe (por ahora solo se guarda)
-    /// </summary>
     public void ApplyHit(Vector3 direction, float speed, float damage)
+    {
+        var nm = NetworkManager.Singleton;
+        bool online = nm != null && nm.IsListening;
+
+        if (online)
+        {
+            if (NetworkMatchBootstrapOnline.Instance != null)
+            {
+                NetworkMatchBootstrapOnline.Instance.RequestBallHit(direction, speed, damage);
+                return;
+            }
+
+            if (!nm.IsServer) return;
+        }
+
+        ApplyHitLocal(direction, speed, damage);
+    }
+
+    public void ApplyHitLocal(Vector3 direction, float speed, float damage)
     {
         if (rb == null) return;
 
-        // Dirección de gameplay: por defecto en plano XZ (tipo tenis/fútbol)
         direction.y = 0f;
         if (direction.sqrMagnitude < 0.0001f)
             direction = transform.forward;
 
         direction.Normalize();
-
-        // Guarda “estado” de daño actual (luego lo usas en colisiones/vida)
         currentDamage = damage;
 
-        // Set de velocidad determinista (competitivo): pisamos XZ
         Vector3 v = rb.linearVelocity;
         Vector3 newXZ = direction * speed;
-
         rb.linearVelocity = new Vector3(newXZ.x, v.y, newXZ.z);
-
-        // Resetea estado de reposo (acabamos de golpearla)
         timeBelowStopThreshold = 0f;
     }
 
@@ -104,18 +129,12 @@ public sealed class BallController : MonoBehaviour
         {
             float mag = v.magnitude;
             if (mag > maxSpeed)
-            {
                 rb.linearVelocity = v / mag * maxSpeed;
-            }
         }
     }
 
     private void UpdateRestState(float dt)
     {
-        // Esto no hace nada todavía, pero te deja preparado para:
-        // - despawn si se para
-        // - reset/respawn
-        // - triggers de “rally ended”
         float speed = rb.linearVelocity.magnitude;
 
         if (speed < stopSpeedThreshold)
@@ -124,9 +143,6 @@ public sealed class BallController : MonoBehaviour
             timeBelowStopThreshold = 0f;
     }
 
-    /// <summary>
-    /// True si la pelota se considera "parada" de forma estable (útil para despawn/respawn).
-    /// </summary>
     public bool IsResting()
     {
         return timeBelowStopThreshold >= stopTimeToConsiderResting;

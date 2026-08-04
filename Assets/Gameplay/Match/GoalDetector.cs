@@ -15,13 +15,14 @@ public class GoalDetector : MonoBehaviour
         Instance = this;
     }
 
-    public void TryRegisterGoal(Team team, Rigidbody ballRb)
+    public bool TryRegisterGoal(Team team, Rigidbody ballRb)
     {
         Debug.Log($"GOAL DETECTADO: {team}");
-        if (goalLocked) return;
+        if (goalLocked) return false;
 
         goalLocked = true;
         OnGoalScored?.Invoke(team);
+        return true;
     }
 
     public void ResetLock()

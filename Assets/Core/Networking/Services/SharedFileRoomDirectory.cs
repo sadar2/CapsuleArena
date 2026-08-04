@@ -18,7 +18,8 @@ namespace CapsuleArena.Core.Networking.Services
         private const string FileName = "capsulearena_rooms_mock.json";
 
         // Si una sala no se "toca" en este tiempo, se considera stale y se limpia.
-        private static readonly TimeSpan StaleTimeout = TimeSpan.FromMinutes(5);
+        // Corto a propósito: en pruebas Editor+exe quedan muchas salas fantasma.
+        private static readonly TimeSpan StaleTimeout = TimeSpan.FromMinutes(2);
 
         private string FilePath => Path.Combine(Application.persistentDataPath, FileName);
 
@@ -70,6 +71,14 @@ namespace CapsuleArena.Core.Networking.Services
             var file = LoadFile();
             CleanupStale(file);
 
+            // Evita salas fantasma en el mismo address:port (host anterior colgado / reinicio)
+            int removed = file.rooms.RemoveAll(r =>
+                string.Equals(r.address ?? "127.0.0.1", address ?? "127.0.0.1", StringComparison.OrdinalIgnoreCase)
+                && r.port == port);
+
+            if (removed > 0)
+                Debug.Log($"[SharedFileRoomDirectory] Removed {removed} ghost room(s) on {address}:{port}");
+
             file.rooms.Add(record);
             SaveFile(file);
 
@@ -106,9 +115,12 @@ namespace CapsuleArena.Core.Networking.Services
             Debug.Log($"[SharedFileRoomDirectory] GetOpenRooms -> FilePath={FilePath}");
 
             var file = LoadFile();
-
-            // Limpieza: OJO, SOLO en memoria. NO escribimos aquí.
+            int before = file.rooms.Count;
             CleanupStale(file);
+
+            // Persistir limpieza para que Editor y Build vean la misma lista limpia
+            if (file.rooms.Count != before)
+                SaveFile(file);
 
             return file.rooms
                 .Where(r => !r.inProgress && r.currentPlayers < r.maxPlayers)
@@ -171,8 +183,6 @@ namespace CapsuleArena.Core.Networking.Services
                 Debug.LogWarning($"[SharedFileRoomDirectory] Load failed: {ex.Message}");
                 return new RoomFile();
             }
-            Debug.Log($"[SharedFileRoomDirectory] persistentDataPath={Application.persistentDataPath}");
-            Debug.Log($"[SharedFileRoomDirectory] FilePath={FilePath}");
         }
 
         private void SaveFile(RoomFile file)

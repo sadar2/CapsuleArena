@@ -2,15 +2,15 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 // Mouse look compatible con el nuevo Input System.
-// Añade este script al pivot de la cámara (objeto que rota en yaw) y asigna la MainCamera a cameraTransform.
+// Aï¿½ade este script al pivot de la cï¿½mara (objeto que rota en yaw) y asigna la MainCamera a cameraTransform.
 public class CameraController : MonoBehaviour
 {
-    [SerializeField] private Transform cameraTransform; // la cámara real (MainCamera)
+    [SerializeField] private Transform cameraTransform; // la cï¿½mara real (MainCamera)
     [SerializeField] private float mouseSensitivity = 2f;
     [SerializeField] private float pitchMin = -60f;
     [SerializeField] private float pitchMax = 80f;
     [SerializeField]
-    [Tooltip("Suavizado aplicado a la entrada de cámara; valores pequeños = más reactivo")]
+    [Tooltip("Suavizado aplicado a la entrada de cï¿½mara; valores pequeï¿½os = mï¿½s reactivo")]
     private float smoothing = 8f;
     [SerializeField] private bool invertY = false;
 
@@ -28,7 +28,36 @@ public class CameraController : MonoBehaviour
 
     private void Start()
     {
-        Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false;
+        Cursor.lockState = CursorLockMode.Locked;
+        Cursor.visible = false;
+        SyncYawPitchFromTransforms();
+        inputHandler = GetComponentInParent<PlayerInputHandler>();
+    }
+
+    private void OnEnable()
+    {
+        // Cuando la camara se activa tras el spawn de red, alinear yaw al cuerpo.
+        var body = GetComponentInParent<PlayerMotor>();
+        if (body != null)
+            ResetLookToSpawn(body.transform.rotation);
+        else
+            SyncYawPitchFromTransforms();
+    }
+
+    public void ResetLookToSpawn(Quaternion spawnRotation)
+    {
+        yaw = spawnRotation.eulerAngles.y;
+        pitch = 0f;
+        smoothDelta = Vector2.zero;
+        lookInput = Vector2.zero;
+
+        transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+        if (cameraTransform != null)
+            cameraTransform.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+    }
+
+    private void SyncYawPitchFromTransforms()
+    {
         Vector3 angles = transform.eulerAngles;
         yaw = angles.y;
         if (cameraTransform != null)
@@ -36,11 +65,6 @@ public class CameraController : MonoBehaviour
             pitch = cameraTransform.localEulerAngles.x;
             if (pitch > 180f) pitch -= 360f;
         }
-
-        inputHandler = GetComponentInParent<PlayerInputHandler>();
-        // Opcional: bloquear cursor
-        // Cursor.lockState = CursorLockMode.Locked;
-        // Cursor.visible = false;
     }
 
     private void Update()
@@ -61,10 +85,10 @@ public class CameraController : MonoBehaviour
             raw = Vector2.zero;
         }
 
-        // Detectar si proviene del ratón (valores de delta suelen ser mayores que 1)
+        // Detectar si proviene del ratï¿½n (valores de delta suelen ser mayores que 1)
         bool isMouseDelta = Mathf.Abs(raw.x) > 1f || Mathf.Abs(raw.y) > 1f;
 
-        // Ajuste de escala: los valores de mouse.delta del Input System suelen ser grandes (píxels/frame)
+        // Ajuste de escala: los valores de mouse.delta del Input System suelen ser grandes (pï¿½xels/frame)
         float deltaScale = isMouseDelta ? 0.02f : 1f;
 
         float my = invertY ? raw.y : raw.y;
@@ -79,11 +103,11 @@ public class CameraController : MonoBehaviour
         if (cameraTransform != null)
             cameraTransform.localRotation = Quaternion.Euler(pitch, 0f, 0f);
 
-        // Limpiar la entrada puntual recibida por OnLook para evitar acumulación
+        // Limpiar la entrada puntual recibida por OnLook para evitar acumulaciï¿½n
         lookInput = Vector2.zero;
     }
 
-    // Handler para el nuevo Input System si enlazas la acción Look al GameObject con este componente
+    // Handler para el nuevo Input System si enlazas la acciï¿½n Look al GameObject con este componente
     public void OnLook(InputValue value)
     {
         lookInput = value.Get<Vector2>();

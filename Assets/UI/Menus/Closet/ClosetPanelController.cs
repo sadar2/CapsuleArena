@@ -75,17 +75,18 @@ namespace CapsuleArena.UI.Menus.Closet
         [SerializeField] private TMP_Text statusText;
         [SerializeField] private TMP_Text errorText;
 
-        [Header("Labels por defecto (si no asignas capsuleLabels)")]
+        [Header("Labels por defecto (si el catálogo no tiene displayName)")]
         [SerializeField] private string[] defaultSlotNames =
         {
             "Standard",
-            "Capsule 2",
-            "Capsule 3",
-            "Capsule 4"
+            "Red",
+            "Blue",
+            "Green"
         };
 
         // Selección temporal en UI (aún no guardada hasta Apply / TrySetActiveSlot)
         private int _pendingSlotIndex = UserProfile.DefaultActiveSlotIndex;
+        private CapsuleModelCatalog _catalog;
 
         private void Awake()
         {
@@ -100,7 +101,15 @@ namespace CapsuleArena.UI.Menus.Closet
                     "Arrastra PanelCloset aquí. Sin eso, Open/Close no pueden mostrar/ocultar el panel.");
             }
 
-            // Enlaza clics sobre Images (añade Button en runtime si hace falta)
+            _catalog = CapsuleModelCatalog.LoadDefault();
+
+            // Enlaza clics sobre Images (añade Button en runtime si hace falta).
+            // Quita EventTriggers heredados (OpenCreation / ExitGame) antes de cablear.
+            if (openImage != null) StripConflictingTriggers(openImage.gameObject);
+            if (closeImage != null) StripConflictingTriggers(closeImage.gameObject);
+            if (saveNameImage != null) StripConflictingTriggers(saveNameImage.gameObject);
+            if (applyImage != null) StripConflictingTriggers(applyImage.gameObject);
+
             WireImageClick(openImage, Open);
             WireImageClick(closeImage, Close);
             WireImageClick(saveNameImage, OnSaveNameClicked);
@@ -110,8 +119,12 @@ namespace CapsuleArena.UI.Menus.Closet
             for (int i = 0; i < UserProfile.SlotCount; i++)
             {
                 int captured = i; // captura local para el lambda
-                if (capsuleImages != null && i < capsuleImages.Length)
+                if (capsuleImages != null && i < capsuleImages.Length && capsuleImages[i] != null)
+                {
+                    // Quita EventTriggers viejos (p.ej. OpenCreation al duplicar botones del menú)
+                    StripConflictingTriggers(capsuleImages[i].gameObject);
                     WireImageClick(capsuleImages[i], () => OnCapsuleClicked(captured));
+                }
             }
 
             // Estado inicial: panel cerrado (el Main Menu queda visible debajo)
@@ -119,7 +132,8 @@ namespace CapsuleArena.UI.Menus.Closet
                 panelRoot.SetActive(false);
 
             ClearMessages();
-            RefreshSlotLabels();
+            RefreshSlotVisuals();
+            PaintSelectionEmphasis();
         }
 
         private void OnEnable()
@@ -164,6 +178,8 @@ namespace CapsuleArena.UI.Menus.Closet
                 displayNameInput.text = data.DisplayName ?? "";
 
             PaintSelectionHighlights();
+            RefreshSlotVisuals();
+            PaintSelectionEmphasis();
             SetStatus("Elige tu capsula activa y tu nombre publico.");
 
             if (panelRoot == null)
@@ -208,9 +224,12 @@ namespace CapsuleArena.UI.Menus.Closet
 
             _pendingSlotIndex = slotIndex;
             PaintSelectionHighlights();
+            PaintSelectionEmphasis();
 
             string label = GetSlotLabel(slotIndex);
-            SetStatus($"Seleccionada: {label} (slot {slotIndex}). Pulsa Aplicar para guardar.");
+            string modelId = GetSlotModelId(slotIndex);
+            SetStatus($"Seleccionada: {label} ({modelId}). Pulsa Aplicar para guardar.");
+            Debug.Log($"[ClosetPanelController] Capsula seleccionada: slot={slotIndex} label={label} modelId={modelId}");
         }
 
         private void OnSaveNameClicked()
@@ -245,6 +264,12 @@ namespace CapsuleArena.UI.Menus.Closet
                 return;
             }
 
+            // Capturar ANTES de TrySetDisplayName: ese Save dispara OnProfileChanged
+            // y antes pisaba _pendingSlotIndex con el activeSlot antiguo (siempre 0).
+            int slot = _pendingSlotIndex;
+            if (slot < 0 || slot >= UserProfile.SlotCount)
+                slot = UserProfile.DefaultActiveSlotIndex;
+
             string name = displayNameInput != null ? displayNameInput.text : "";
             if (!data.TrySetDisplayName(name, out string nameError))
             {
@@ -252,17 +277,13 @@ namespace CapsuleArena.UI.Menus.Closet
                 return;
             }
 
-            int slot = _pendingSlotIndex;
-            if (slot < 0 || slot >= UserProfile.SlotCount)
-                slot = UserProfile.DefaultActiveSlotIndex;
-
             if (!data.TrySetActiveSlot(slot, out string slotError))
             {
                 SetError(slotError);
                 return;
             }
 
-            SetStatus($"Guardado. Nombre={data.DisplayName} | Capsula={GetSlotLabel(data.ActiveSlotIndex)}");
+            SetStatus($"Guardado. Nombre={data.DisplayName} | Capsula={GetSlotLabel(data.ActiveSlotIndex)} ({GetSlotModelId(data.ActiveSlotIndex)})");
             Close();
         }
 
@@ -271,11 +292,13 @@ namespace CapsuleArena.UI.Menus.Closet
             if (!IsOpen || profile == null)
                 return;
 
-            _pendingSlotIndex = profile.activeSlotIndex;
+            // No tocar _pendingSlotIndex: la selección en UI puede no estar guardada aún.
             if (displayNameInput != null && !displayNameInput.isFocused)
                 displayNameInput.text = profile.displayName ?? "";
 
             PaintSelectionHighlights();
+            RefreshSlotVisuals();
+            PaintSelectionEmphasis();
         }
 
         // =====================================================================
@@ -315,6 +338,17 @@ namespace CapsuleArena.UI.Menus.Closet
             button.onClick.AddListener(onClick);
         }
 
+        private static void StripConflictingTriggers(GameObject go)
+        {
+            if (go == null) return;
+
+            var trigger = go.GetComponent<UnityEngine.EventSystems.EventTrigger>();
+            if (trigger == null) return;
+
+            trigger.triggers.Clear();
+            Debug.Log($"[ClosetPanelController] EventTrigger limpiado en '{go.name}' (evita OpenCreation u otros).");
+        }
+
         // =====================================================================
         // PINTADO / HELPERS
         // =====================================================================
@@ -331,20 +365,55 @@ namespace CapsuleArena.UI.Menus.Closet
             }
         }
 
-        private void RefreshSlotLabels()
+        /// <summary>
+        /// Feedback visual sin Highlights: la elegida a escala normal, el resto atenuada.
+        /// </summary>
+        private void PaintSelectionEmphasis()
         {
-            if (capsuleLabels == null)
-                return;
+            if (capsuleImages == null) return;
 
-            for (int i = 0; i < capsuleLabels.Length && i < UserProfile.SlotCount; i++)
+            for (int i = 0; i < capsuleImages.Length && i < UserProfile.SlotCount; i++)
             {
-                if (capsuleLabels[i] != null)
-                    capsuleLabels[i].text = GetSlotLabel(i);
+                var img = capsuleImages[i];
+                if (img == null) continue;
+
+                bool selected = i == _pendingSlotIndex;
+                img.color = selected ? Color.white : new Color(0.55f, 0.55f, 0.55f, 1f);
+                img.rectTransform.localScale = selected ? Vector3.one * 1.08f : Vector3.one;
             }
+        }
+
+        private void RefreshSlotVisuals()
+        {
+            // No pisamos capsuleLabels ni el color de las capturas:
+            // las imágenes/nombres los pones tú en el Editor (Amarilli, Rogelio...).
         }
 
         private string GetSlotLabel(int slotIndex)
         {
+            // Prioridad: texto que pusiste en Capsule Labels (Amarilli, Rogelio...)
+            if (capsuleLabels != null &&
+                slotIndex >= 0 &&
+                slotIndex < capsuleLabels.Length &&
+                capsuleLabels[slotIndex] != null &&
+                !string.IsNullOrWhiteSpace(capsuleLabels[slotIndex].text))
+            {
+                return capsuleLabels[slotIndex].text.Trim();
+            }
+
+            if (_catalog != null && _catalog.TryGetEntryForSlot(slotIndex, out var entry) &&
+                !string.IsNullOrWhiteSpace(entry.displayName))
+            {
+                return entry.displayName;
+            }
+
+            string modelId = GetSlotModelId(slotIndex);
+            if (_catalog != null && _catalog.TryGetEntry(modelId, out var byId) &&
+                !string.IsNullOrWhiteSpace(byId.displayName))
+            {
+                return byId.displayName;
+            }
+
             if (defaultSlotNames != null &&
                 slotIndex >= 0 &&
                 slotIndex < defaultSlotNames.Length &&
@@ -356,24 +425,57 @@ namespace CapsuleArena.UI.Menus.Closet
             return slotIndex == 0 ? "Standard" : $"Capsule {slotIndex + 1}";
         }
 
+        private string GetSlotModelId(int slotIndex)
+        {
+            var profile = UserDataManager.Instance != null ? UserDataManager.Instance.CurrentProfile : null;
+            if (profile != null && profile.slots != null &&
+                slotIndex >= 0 && slotIndex < profile.slots.Length &&
+                profile.slots[slotIndex] != null &&
+                !string.IsNullOrWhiteSpace(profile.slots[slotIndex].modelId))
+            {
+                return profile.slots[slotIndex].modelId;
+            }
+
+            if (_catalog != null && _catalog.TryGetEntryForSlot(slotIndex, out var entry))
+                return entry.modelId;
+
+            return slotIndex == 0 ? UserProfile.DefaultModelId : $"slot_{slotIndex}";
+        }
+
         private void SetStatus(string msg)
         {
-            if (statusText != null)
-                statusText.text = msg ?? "";
+            WriteTmpOrInput(statusText, msg);
         }
 
         private void SetError(string msg)
         {
-            if (errorText != null)
-                errorText.text = msg ?? "";
-
+            WriteTmpOrInput(errorText, msg);
             Debug.LogWarning($"[ClosetPanelController] {msg}");
         }
 
         private void ClearMessages()
         {
-            if (statusText != null) statusText.text = "";
-            if (errorText != null) errorText.text = "";
+            WriteTmpOrInput(statusText, "");
+            WriteTmpOrInput(errorText, "");
+        }
+
+        /// <summary>
+        /// Si Status Text apunta al Text hijo de un TMP_InputField, hay que escribir
+        /// en el InputField; si no, el placeholder ("Enter text...") tapa el mensaje.
+        /// </summary>
+        private static void WriteTmpOrInput(TMP_Text tmp, string msg)
+        {
+            if (tmp == null) return;
+
+            string value = msg ?? "";
+            var input = tmp.GetComponentInParent<TMP_InputField>();
+            if (input != null && input.textComponent == tmp)
+            {
+                input.text = value;
+                return;
+            }
+
+            tmp.text = value;
         }
     }
 }
