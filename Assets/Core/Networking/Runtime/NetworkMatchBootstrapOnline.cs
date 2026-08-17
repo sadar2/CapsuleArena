@@ -507,7 +507,7 @@ namespace CapsuleArena.Core.Networking.Runtime
                 SubmitBallHitServerRpc(direction, speed, damage);
         }
 
-        [ServerRpc(RequireOwnership = false)]
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
         private void SubmitBallHitServerRpc(Vector3 direction, float speed, float damage)
         {
             ApplyBallHitServer(direction, speed, damage);

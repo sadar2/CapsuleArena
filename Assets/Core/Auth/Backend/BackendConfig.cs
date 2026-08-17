@@ -1,25 +1,11 @@
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace CapsuleArena.Core.Auth
 {
     /// <summary>
-    /// Configuración central del backend CapsuleArena-Server (Fase 8.3).
-    ///
-    /// PARA QUÉ SIRVE
-    /// - Un único sitio para cambiar IP de la VM, puerto, WebSocket y timeout.
-    /// - HTTP y WebSocket se construyen a partir de Host + Puerto (no hay que
-    ///   copiar la IP en dos URLs distintas).
-    ///
-    /// CÓMO CAMBIARLO
-    /// - Unity → Assets/Resources/BackendConfig
-    /// - Inspector: Host, Port, Web Socket Path, Http Timeout Seconds
-    ///
-    /// QUIÉN LO USA (a partir de 8.3.2)
-    /// - AccountApiClient (REST)
-    /// - Cliente WebSocket de sesión (/ws)
-    ///
-    /// CÓMO SE CARGA
-    /// - Resources.Load. El asset debe llamarse BackendConfig y estar en Resources.
+    /// Configuración central del backend CapsuleArena-Server (Fase 8.3+).
+    /// Host + puertos HTTP/HTTPS editables; UseTls elige el esquema activo.
     /// </summary>
     [CreateAssetMenu(
         fileName = "BackendConfig",
@@ -32,13 +18,17 @@ namespace CapsuleArena.Core.Auth
         [Tooltip("IP o hostname de la VM. Ejemplo: 192.168.1.73")]
         [SerializeField] private string host = "192.168.1.73";
 
-        [Tooltip("Puerto publicado por Docker Compose (API + WebSocket).")]
-        [SerializeField] private int port = 3000;
+        [Tooltip("Puerto HTTP (API directa Node). Ejemplo dev: 3000")]
+        [FormerlySerializedAs("port")]
+        [SerializeField] private int httpPort = 3000;
+
+        [Tooltip("Puerto HTTPS (Nginx TLS en el host). Ejemplo: 8443 si Apache ocupa 443")]
+        [SerializeField] private int httpsPort = 8443;
 
         [Tooltip("Ruta WebSocket de sesión única (Fase 8.2).")]
         [SerializeField] private string webSocketPath = "/ws";
 
-        [Tooltip("Si está marcado usa https/wss. Dejarlo desmarcado en Fase 8 (API local HTTP). HTTPS se hará después de cerrar la fase.")]
+        [Tooltip("Si está marcado usa https/wss con HTTPS Port. Si no, http/ws con HTTP Port.")]
         [SerializeField] private bool useTls;
 
         [Header("Tiempos")]
@@ -46,7 +36,7 @@ namespace CapsuleArena.Core.Auth
         [SerializeField] private int httpTimeoutSeconds = 30;
 
         [Header("Override opcional")]
-        [Tooltip("Si está marcado, ignora Host/Puerto y usa las URLs de abajo.")]
+        [Tooltip("Si está marcado, ignora Host/Puertos y usa las URLs de abajo.")]
         [SerializeField] private bool useCustomUrls;
 
         [SerializeField] private string customHttpBaseUrl = "";
@@ -55,12 +45,19 @@ namespace CapsuleArena.Core.Auth
         private static BackendConfig _cached;
 
         public string Host => string.IsNullOrWhiteSpace(host) ? "" : host.Trim();
-        public int Port => port < 1 ? 3000 : port;
+        public int HttpPort => httpPort < 1 ? 3000 : httpPort;
+        public int HttpsPort => httpsPort < 1 ? 8443 : httpsPort;
         public bool UseTls => useTls;
+
+        /// <summary>Puerto activo según UseTls (compatibilidad con código que leía Port).</summary>
+        public int Port => ActivePort;
+
+        /// <summary>Puerto usado para construir URLs cuando no hay custom override.</summary>
+        public int ActivePort => useTls ? HttpsPort : HttpPort;
 
         public int HttpTimeoutSeconds => httpTimeoutSeconds < 5 ? 5 : httpTimeoutSeconds;
 
-        /// <summary>Ejemplo: http://192.168.1.73:3000</summary>
+        /// <summary>Ejemplo: http://192.168.1.73:3000 o https://192.168.1.73:8443</summary>
         public string HttpBaseUrl
         {
             get
@@ -72,7 +69,7 @@ namespace CapsuleArena.Core.Auth
             }
         }
 
-        /// <summary>Ejemplo: ws://192.168.1.73:3000/ws</summary>
+        /// <summary>Ejemplo: ws://192.168.1.73:3000/ws o wss://192.168.1.73:8443/ws</summary>
         public string WebSocketUrl
         {
             get
@@ -85,7 +82,7 @@ namespace CapsuleArena.Core.Auth
                     path = "/" + path;
 
                 string scheme = useTls ? "wss" : "ws";
-                return $"{scheme}://{Host}:{Port}{path}";
+                return $"{scheme}://{Host}:{ActivePort}{path}";
             }
         }
 
@@ -95,6 +92,8 @@ namespace CapsuleArena.Core.Auth
         public string MeUrl => Combine(HttpBaseUrl, "/me");
         public string MeProfileUrl => Combine(HttpBaseUrl, "/me/profile");
         public string LogoutUrl => Combine(HttpBaseUrl, "/auth/logout");
+        public string ForgotPasswordUrl => Combine(HttpBaseUrl, "/auth/forgot-password");
+        public string ResetPasswordUrl => Combine(HttpBaseUrl, "/auth/reset-password");
         public string RoomsUrl => Combine(HttpBaseUrl, "/rooms");
         public string MatchReportUrl => Combine(HttpBaseUrl, "/matches/report");
         public string RankingsInternationalUrl => Combine(HttpBaseUrl, "/rankings/international");
@@ -119,14 +118,12 @@ namespace CapsuleArena.Core.Auth
             }
 
             AuthTrace.Info(
-                $"Config cargada → Host={_cached.Host} Port={_cached.Port} TLS={_cached.UseTls} " +
-                $"timeout={_cached.HttpTimeoutSeconds}s HTTP={_cached.HttpBaseUrl} WS={_cached.WebSocketUrl}");
+                $"Config cargada → Host={_cached.Host} HTTP={_cached.HttpPort} HTTPS={_cached.HttpsPort} " +
+                $"TLS={_cached.UseTls} activePort={_cached.ActivePort} " +
+                $"timeout={_cached.HttpTimeoutSeconds}s REST={_cached.HttpBaseUrl} WS={_cached.WebSocketUrl}");
             return _cached;
         }
 
-        /// <summary>
-        /// Invalida la caché (útil si en el futuro se recarga el asset en runtime).
-        /// </summary>
         public static void ClearCache()
         {
             _cached = null;
@@ -135,7 +132,7 @@ namespace CapsuleArena.Core.Auth
         private string BuildHttpBase()
         {
             string scheme = useTls ? "https" : "http";
-            return $"{scheme}://{Host}:{Port}";
+            return $"{scheme}://{Host}:{ActivePort}";
         }
 
         private static string Combine(string baseUrl, string path)
@@ -154,8 +151,11 @@ namespace CapsuleArena.Core.Auth
 
         private void OnValidate()
         {
-            if (port < 1)
-                port = 3000;
+            if (httpPort < 1)
+                httpPort = 3000;
+
+            if (httpsPort < 1)
+                httpsPort = 8443;
 
             if (httpTimeoutSeconds < 5)
                 httpTimeoutSeconds = 5;

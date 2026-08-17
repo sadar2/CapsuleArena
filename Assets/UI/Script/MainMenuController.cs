@@ -152,6 +152,7 @@ public class MainMenuController : MonoBehaviour
     }
 }*/
 using UnityEngine;
+using CapsuleArena.UI.Menus.Rankings;
 
 public class MainMenuController : MonoBehaviour
 {
@@ -239,6 +240,33 @@ public class MainMenuController : MonoBehaviour
         if (panelCreationPanel != null) panelCreationPanel.SetActive(true);
 
         matchCreationController?.ResetState();
+    }
+
+    public void OpenRankings()
+    {
+        if (panelConfirmExit != null && panelConfirmExit.activeSelf)
+            return;
+
+        var rankings = GetComponent<RankingsPanelController>();
+        if (rankings == null)
+            rankings = FindFirstObjectByType<RankingsPanelController>(FindObjectsInactive.Include);
+
+        if (rankings != null)
+        {
+            rankings.Open();
+            return;
+        }
+
+        var panel = FindGOInChildrenSafe(uiRoot, "PanelRankings");
+        if (panel != null)
+        {
+            if (panelMainMenu != null) panelMainMenu.SetActive(false);
+            panel.SetActive(true);
+        }
+        else
+        {
+            Debug.LogError("[MainMenuController] OpenRankings: no hay RankingsPanelController ni PanelRankings.");
+        }
     }
 
     public void ReturnToMainMenu()

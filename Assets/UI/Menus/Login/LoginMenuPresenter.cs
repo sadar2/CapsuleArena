@@ -61,10 +61,7 @@ namespace CapsuleArena.UI.Menus.Login
             acceptButton.onClick.AddListener(OnAccept);
             quitButton.onClick.AddListener(OnQuit);
             registerButton.onClick.AddListener(OnToggleRegister);
-            forgotPasswordButton.onClick.AddListener(() =>
-            {
-                errorText.text = "Recuperación de contraseña no está en esta fase.";
-            });
+            forgotPasswordButton.onClick.AddListener(OnForgotPassword);
 
             SetMode(Mode.Login);
             ShowPendingFeedback();
@@ -74,6 +71,11 @@ namespace CapsuleArena.UI.Menus.Login
         {
             ShowPendingFeedback();
             TryRestoreStoredSession();
+        }
+
+        private void OnEnable()
+        {
+            ShowPendingFeedback();
         }
 
         private void TryRestoreStoredSession()
@@ -283,6 +285,21 @@ namespace CapsuleArena.UI.Menus.Login
         private void OnQuit()
         {
             Application.Quit();
+        }
+
+        private void OnForgotPassword()
+        {
+            if (_busy)
+                return;
+
+            var recovery = PasswordRecoveryPanelController.EnsureInstance();
+            if (recovery == null)
+            {
+                errorText.text = "No está disponible el panel de recuperación.";
+                return;
+            }
+
+            recovery.Open();
         }
 
         private void SetMode(Mode mode)

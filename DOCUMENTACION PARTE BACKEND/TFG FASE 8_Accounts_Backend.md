@@ -29,7 +29,7 @@
 | 3 | **Stack:** Node.js (TypeScript) + PostgreSQL. Cliente Unity en C# con HTTP/WebSocket. |
 | 4 | **Abandono:** quien se va → derrota + `disconnects++`. El otro **no** gana victoria. |
 | 5 | **Sin mocks:** salas y auth en servidor real. |
-| 6 | UI de rankings, HTTPS, recuperar contraseña, audio/FX → **Fase 9+**. |
+| 6 | UI de rankings, HTTPS, recuperar contraseña → **Fase 9** (completa; 9.4 y SMTP aplazados). |
 
 ---
 
@@ -75,7 +75,7 @@ Esquema refactorizado respecto al borrador inicial:
 
 **WebSocket `/ws`:** sesión única (desafío accept/deny, kick `SESSION_REPLACED`).
 
-> **Nota:** endpoints de rankings existen en API + cliente HTTP Unity; la **pantalla de rankings** se aplazó a **Fase 9**.
+> **Nota:** endpoints de rankings existen desde Fase 8. La **pantalla de rankings**, HTTPS y recuperar contraseña están en **Fase 9**.
 
 ---
 
@@ -99,7 +99,7 @@ Esquema refactorizado respecto al borrador inicial:
 3. Unity: `http://<IP_VM>:3000` vía `BackendConfig` (HTTP en desarrollo).
 4. Firewall Mint: permitir puerto 3000 desde la red del host.
 
-HTTPS de producción → **Fase 9**.
+HTTPS de producción / rankings UI / recuperar password → **Fase 9** (ver `TFG FASE 9_HTTPS_Rankings_Auth.md`).
 
 ---
 
@@ -113,4 +113,4 @@ HTTPS de producción → **Fase 9**.
 ## Relación con fases
 
 - **7.3–7.5:** se reemplazó mock de auth y salas; se mantiene Netcode host/client.
-- **Fase 9:** UI rankings, HTTPS, recuperar password (ver `TFG FASE 9_HTTPS_Rankings_Auth.md`).
+- **Fase 9:** UI rankings, HTTPS, recuperar password (completa; ver `TFG FASE 9_HTTPS_Rankings_Auth.md`). SMTP real aplazado.

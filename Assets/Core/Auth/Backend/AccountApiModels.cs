@@ -46,6 +46,20 @@ namespace CapsuleArena.Core.Auth
     }
 
     [Serializable]
+    public sealed class ForgotPasswordRequestDto
+    {
+        public string email;
+    }
+
+    [Serializable]
+    public sealed class ResetPasswordRequestDto
+    {
+        public string email;
+        public string code;
+        public string newPassword;
+    }
+
+    [Serializable]
     public sealed class RegisterResponseDto
     {
         public AuthUserDto user;
@@ -257,6 +271,8 @@ namespace CapsuleArena.Core.Auth
                     return "Ese nombre ya está en uso.";
                 case "INVALID_CREDENTIALS":
                     return "Email o contraseña incorrectos.";
+                case "INVALID_RESET_CODE":
+                    return "Código o email incorrectos.";
                 case "UNAUTHORIZED":
                     return "La sesión no es válida o ha caducado.";
                 case "SESSION_CONNECTING":

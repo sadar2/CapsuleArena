@@ -13,9 +13,10 @@ MonoBehaviour:
   m_Name: BackendConfig
   m_EditorClassIdentifier: Assembly-CSharp::CapsuleArena.Core.Auth.BackendConfig
   host: 192.168.1.73
-  port: 3000
+  httpPort: 3000
+  httpsPort: 8443
   webSocketPath: /ws
-  useTls: 0
+  useTls: 1
   httpTimeoutSeconds: 30
   useCustomUrls: 0
   customHttpBaseUrl: 

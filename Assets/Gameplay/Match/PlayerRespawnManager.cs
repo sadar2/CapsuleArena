@@ -12,7 +12,6 @@ namespace Gameplay.Match
 
         [Header("Auto-discovery")]
         [SerializeField] private bool autoFindPlayers = true;
-        [SerializeField] private bool refreshPlayersOnRespawn = true;
 
         [Header("Debug")]
         [SerializeField] private bool debugLogs = false;

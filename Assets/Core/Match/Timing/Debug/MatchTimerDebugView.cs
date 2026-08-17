@@ -18,6 +18,9 @@ namespace CapsuleArena.Core.Match.Timing.Debugging
         [SerializeField] private float remainingSeconds;
         [SerializeField] private int remainingWholeSeconds;
 
+        public bool ClockRunning => clockRunning;
+        public bool ClockPaused => clockPaused;
+
         [Header("Formatting")]
         [SerializeField] private string remainingMMSS;
 

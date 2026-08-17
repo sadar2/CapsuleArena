@@ -26,7 +26,7 @@ namespace CapsuleArena.Core.Auth
     /// - Red / timeout → códigos NETWORK o TIMEOUT, no UNAUTHORIZED.
     /// - 4xx/5xx → lee { "error": "..." } y lo traduce a mensaje de UI.
     ///
-    /// URLs: BackendConfig (Host, Port, Timeout).
+    /// URLs: BackendConfig (Host, HTTP/HTTPS ports, Timeout).
     /// </summary>
     public sealed class AccountApiClient : MonoBehaviour
     {
@@ -88,6 +88,18 @@ namespace CapsuleArena.Core.Auth
         {
             AuthTrace.Info($"HTTP logout token={AuthTrace.MaskToken(token)}");
             StartCoroutine(LogoutRoutine(token, onDone));
+        }
+
+        public void ForgotPassword(string email, Action<AccountApiResult<LogoutResponseDto>> onDone)
+        {
+            AuthTrace.Info($"HTTP POST /auth/forgot-password email={email}");
+            StartCoroutine(ForgotPasswordRoutine(email, onDone));
+        }
+
+        public void ResetPassword(string email, string code, string newPassword, Action<AccountApiResult<LogoutResponseDto>> onDone)
+        {
+            AuthTrace.Info($"HTTP POST /auth/reset-password email={email}");
+            StartCoroutine(ResetPasswordRoutine(email, code, newPassword, onDone));
         }
 
         public void UpdateProfile(
@@ -618,6 +630,66 @@ namespace CapsuleArena.Core.Auth
                 });
         }
 
+        private IEnumerator ForgotPasswordRoutine(string email, Action<AccountApiResult<LogoutResponseDto>> onDone)
+        {
+            if (!TryGetConfig(out var fail))
+            {
+                onDone?.Invoke(AccountApiResult<LogoutResponseDto>.Fail(0, fail.errorCode, fail.userMessage));
+                yield break;
+            }
+
+            var body = new ForgotPasswordRequestDto { email = email ?? "" };
+            yield return SendJson(
+                "POST",
+                _config.ForgotPasswordUrl,
+                JsonUtility.ToJson(body),
+                bearerToken: null,
+                expectedSuccess: 200,
+                onDone: (status, json, result) =>
+                {
+                    if (!result.ok)
+                    {
+                        onDone?.Invoke(AccountApiResult<LogoutResponseDto>.Fail(status, result.errorCode, result.userMessage));
+                        return;
+                    }
+
+                    onDone?.Invoke(AccountApiResult<LogoutResponseDto>.Success(status, new LogoutResponseDto { status = "ok" }));
+                });
+        }
+
+        private IEnumerator ResetPasswordRoutine(string email, string code, string newPassword, Action<AccountApiResult<LogoutResponseDto>> onDone)
+        {
+            if (!TryGetConfig(out var fail))
+            {
+                onDone?.Invoke(AccountApiResult<LogoutResponseDto>.Fail(0, fail.errorCode, fail.userMessage));
+                yield break;
+            }
+
+            var body = new ResetPasswordRequestDto
+            {
+                email = email ?? "",
+                code = code ?? "",
+                newPassword = newPassword ?? ""
+            };
+
+            yield return SendJson(
+                "POST",
+                _config.ResetPasswordUrl,
+                JsonUtility.ToJson(body),
+                bearerToken: null,
+                expectedSuccess: 200,
+                onDone: (status, json, result) =>
+                {
+                    if (!result.ok)
+                    {
+                        onDone?.Invoke(AccountApiResult<LogoutResponseDto>.Fail(status, result.errorCode, result.userMessage));
+                        return;
+                    }
+
+                    onDone?.Invoke(AccountApiResult<LogoutResponseDto>.Success(status, new LogoutResponseDto { status = "ok" }));
+                });
+        }
+
         private bool TryGetConfig(out AccountApiResult<object> fail)
         {
             if (_config == null)
@@ -662,7 +734,8 @@ namespace CapsuleArena.Core.Auth
 
                 AuthTrace.Info(
                     $"HTTP → {method} {url} timeout={_config.HttpTimeoutSeconds}s " +
-                    $"host={_config.Host}:{_config.Port} body={AuthTrace.RedactJson(jsonBody)} " +
+                    $"host={_config.Host} port={_config.ActivePort} tls={_config.UseTls} " +
+                    $"body={AuthTrace.RedactJson(jsonBody)} " +
                     $"auth={(string.IsNullOrEmpty(bearerToken) ? "no" : "Bearer " + AuthTrace.MaskToken(bearerToken))}");
                 yield return req.SendWebRequest();
 

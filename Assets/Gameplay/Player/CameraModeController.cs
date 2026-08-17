@@ -13,7 +13,6 @@ public class CameraModeController : MonoBehaviour
 
     [Header("Smoothing")]
     [SerializeField] private float positionSmooth = 12f;
-    [SerializeField] private float rotationSmooth = 12f;
 
     [Header("Mode")]
     [SerializeField] private CamMode currentMode = CamMode.Third;

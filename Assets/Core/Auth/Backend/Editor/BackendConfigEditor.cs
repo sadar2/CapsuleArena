@@ -21,9 +21,17 @@ namespace CapsuleArena.Core.Auth.Editor
             EditorGUILayout.LabelField("URLs resultantes (solo lectura)", EditorStyles.boldLabel);
 
             EditorGUI.BeginDisabledGroup(true);
-            EditorGUILayout.TextField("HTTP", config.HttpBaseUrl);
-            EditorGUILayout.TextField("WebSocket", config.WebSocketUrl);
+            EditorGUILayout.TextField("REST (activo)", config.HttpBaseUrl);
+            EditorGUILayout.TextField("WebSocket (activo)", config.WebSocketUrl);
             EditorGUILayout.TextField("Health", config.HealthUrl);
+            EditorGUI.EndDisabledGroup();
+
+            EditorGUILayout.Space(4);
+            EditorGUILayout.LabelField("Puertos configurados", EditorStyles.miniLabel);
+            EditorGUI.BeginDisabledGroup(true);
+            EditorGUILayout.IntField("HTTP Port", config.HttpPort);
+            EditorGUILayout.IntField("HTTPS Port", config.HttpsPort);
+            EditorGUILayout.Toggle("Use TLS (HTTPS/WSS)", config.UseTls);
             EditorGUI.EndDisabledGroup();
 
             EditorGUILayout.Space(6);
@@ -31,8 +39,9 @@ namespace CapsuleArena.Core.Auth.Editor
                 PingHealth(config);
 
             EditorGUILayout.HelpBox(
-                "Cambia Host, Port o Timeout arriba. HTTP y WebSocket se recalculan solos.\n" +
-                "Marca Use Custom Urls solo si necesitas direcciones distintas a Host:Port.",
+                "HTTP Port → http/ws (Editor / dev). HTTPS Port → https/wss (Nginx TLS).\n" +
+                "Marca Use TLS para usar HTTPS Port. Ajusta puertos si el servidor Linux usa otros.\n" +
+                "Use Custom Urls solo si necesitas URLs distintas a Host + puertos.",
                 MessageType.Info);
         }
 
