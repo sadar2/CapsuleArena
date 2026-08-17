@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using UnityEngine.UI;
 using CapsuleArena.Core.Networking.Models;
 using CapsuleArena.UI.Networking;
@@ -179,6 +179,18 @@ public class MatchCreationController : MonoBehaviour
         optOnline2v2?.SetSelected(mode == MatchMode.Online_2v2);
 
         SetCreationEnabled(true);
+
+        // Misma UX que Image1vs1Online (EventTrigger): un clic abre el siguiente panel.
+        if (mode == MatchMode.Local_1v1)
+            OpenInputSelectionPanel();
+    }
+
+    /// <summary>
+    /// Entry point para EventTrigger de Image1vs1 (PanelCreationLocal).
+    /// </summary>
+    public void OpenLocal1v1()
+    {
+        NotifySelected(MatchMode.Local_1v1);
     }
 
     // ---------------- Flow ----------------

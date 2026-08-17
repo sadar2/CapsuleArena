@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Text;
 using UnityEngine;
 using Unity.Netcode;
@@ -91,11 +91,13 @@ namespace CapsuleArena.Core.Networking.Session
             // Important: host should not carry previous client payload
             networkManager.NetworkConfig.ConnectionData = Array.Empty<byte>();
 
-            // ✅ Configurar listen port (y address de test local)
-            utp.SetConnectionData("127.0.0.1", port);
+            // Escuchar en todas las interfaces: el directorio publica la IP LAN
+            // (p.ej. 192.168.x.x). Si bind es solo 127.0.0.1, Join desde otro
+            // cliente (u otra máquina) nunca completa la conexión Netcode.
+            utp.SetConnectionData("0.0.0.0", port);
 
             bool ok = networkManager.StartHost();
-            Debug.Log($"[NetworkSessionManager] StartHostWithPassword -> {ok} (pw='{_hostPassword}', port={port})");
+            Debug.Log($"[NetworkSessionManager] StartHostWithPassword -> {ok} (pw='{_hostPassword}', listen=0.0.0.0:{port})");
 
             if (ok) SetState(SessionState.Hosting);
             return ok;

@@ -275,6 +275,7 @@ namespace CapsuleArena.Core.Networking.Runtime.PreMatch
             }, sendToHost: true);
 
             OnMatchStarting?.Invoke();
+            CapsuleArena.UI.Networking.OnlineMatchReportEndPanelController.PreservePanelAcrossMatch();
             isActive = false;
 
             nm.SceneManager.LoadScene(_pendingMatchSceneName, UnityEngine.SceneManagement.LoadSceneMode.Single);
@@ -634,6 +635,7 @@ namespace CapsuleArena.Core.Networking.Runtime.PreMatch
             Debug.Log($"[OnlinePreMatchService] MsgStart scene={sceneName}");
             isActive = false;
             OnMatchStarting?.Invoke();
+            CapsuleArena.UI.Networking.OnlineMatchReportEndPanelController.PreservePanelAcrossMatch();
             // La carga de escena la hace el host con Netcode SceneManager (sincroniza sola).
         }
 

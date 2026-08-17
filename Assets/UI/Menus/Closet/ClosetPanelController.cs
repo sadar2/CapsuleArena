@@ -33,10 +33,10 @@ namespace CapsuleArena.UI.Menus.Closet
     /// - No hace falta cablear OnClick en el Inspector: lo hace Awake().
     ///
     /// COMPORTAMIENTO:
-    /// - Al abrir: carga datos desde UserDataManager (JSON local).
+    /// - Al abrir: carga datos desde UserDataManager (servidor + caché local).
     /// - El jugador elige 1 de 4 cápsulas. Si no elige, queda la 0 (Standard).
     /// - displayName es ÚNICO por cuenta (no por cápsula).
-    /// - Al guardar: escribe en profiles/{userId}.json vía UserDataManager.
+    /// - Al guardar: PUT /me/profile (Postgres). El JSON local es solo caché.
     /// </summary>
     public sealed class ClosetPanelController : MonoBehaviour
     {
@@ -48,8 +48,11 @@ namespace CapsuleArena.UI.Menus.Closet
         [Tooltip("Image del menú principal que abre este panel.")]
         [SerializeField] private Image openImage;
 
-        [Tooltip("Image para cerrar el panel (X / Volver).")]
+        [Tooltip("Image para cerrar el panel (Return / Volver).")]
         [SerializeField] private Image closeImage;
+
+        [Tooltip("Opcional: otra Image que también cierra (Quit / Cancel).")]
+        [SerializeField] private Image cancelImage;
 
         [Header("Display Name (único por cuenta)")]
         [Tooltip("Campo donde el jugador escribe su nombre público (chat, marcadores, etc.).")]
@@ -84,9 +87,10 @@ namespace CapsuleArena.UI.Menus.Closet
             "Green"
         };
 
-        // Selección temporal en UI (aún no guardada hasta Apply / TrySetActiveSlot)
+        // Selección temporal en UI (aún no guardada hasta Apply / SaveClosetToServer)
         private int _pendingSlotIndex = UserProfile.DefaultActiveSlotIndex;
         private CapsuleModelCatalog _catalog;
+        private bool _busy;
 
         private void Awake()
         {
@@ -107,11 +111,13 @@ namespace CapsuleArena.UI.Menus.Closet
             // Quita EventTriggers heredados (OpenCreation / ExitGame) antes de cablear.
             if (openImage != null) StripConflictingTriggers(openImage.gameObject);
             if (closeImage != null) StripConflictingTriggers(closeImage.gameObject);
+            if (cancelImage != null) StripConflictingTriggers(cancelImage.gameObject);
             if (saveNameImage != null) StripConflictingTriggers(saveNameImage.gameObject);
             if (applyImage != null) StripConflictingTriggers(applyImage.gameObject);
 
             WireImageClick(openImage, Open);
             WireImageClick(closeImage, Close);
+            WireImageClick(cancelImage, Close);
             WireImageClick(saveNameImage, OnSaveNameClicked);
             WireImageClick(applyImage, OnApplyClicked);
 
@@ -196,6 +202,7 @@ namespace CapsuleArena.UI.Menus.Closet
         /// </summary>
         public void Close()
         {
+            _busy = false;
             ClearMessages();
 
             if (panelRoot == null)
@@ -234,6 +241,9 @@ namespace CapsuleArena.UI.Menus.Closet
 
         private void OnSaveNameClicked()
         {
+            if (_busy)
+                return;
+
             ClearMessages();
 
             var data = UserDataManager.Instance;
@@ -243,18 +253,14 @@ namespace CapsuleArena.UI.Menus.Closet
                 return;
             }
 
-            string name = displayNameInput != null ? displayNameInput.text : "";
-            if (!data.TrySetDisplayName(name, out string error))
-            {
-                SetError(error);
-                return;
-            }
-
-            SetStatus($"Nombre guardado: {data.DisplayName}");
+            PersistCloset(closeAfterSuccess: false);
         }
 
         private void OnApplyClicked()
         {
+            if (_busy)
+                return;
+
             ClearMessages();
 
             var data = UserDataManager.Instance;
@@ -264,27 +270,41 @@ namespace CapsuleArena.UI.Menus.Closet
                 return;
             }
 
-            // Capturar ANTES de TrySetDisplayName: ese Save dispara OnProfileChanged
-            // y antes pisaba _pendingSlotIndex con el activeSlot antiguo (siempre 0).
+            PersistCloset(closeAfterSuccess: true);
+        }
+
+        private void PersistCloset(bool closeAfterSuccess)
+        {
+            var data = UserDataManager.Instance;
+            if (data == null || !data.IsLoaded)
+            {
+                SetError("Perfil no disponible.");
+                return;
+            }
+
             int slot = _pendingSlotIndex;
             if (slot < 0 || slot >= UserProfile.SlotCount)
                 slot = UserProfile.DefaultActiveSlotIndex;
 
             string name = displayNameInput != null ? displayNameInput.text : "";
-            if (!data.TrySetDisplayName(name, out string nameError))
-            {
-                SetError(nameError);
-                return;
-            }
 
-            if (!data.TrySetActiveSlot(slot, out string slotError))
-            {
-                SetError(slotError);
-                return;
-            }
+            _busy = true;
+            SetStatus("Guardando perfil...");
+            Debug.Log("[ClosetPanelController] Guardando perfil en servidor...");
 
-            SetStatus($"Guardado. Nombre={data.DisplayName} | Capsula={GetSlotLabel(data.ActiveSlotIndex)} ({GetSlotModelId(data.ActiveSlotIndex)})");
-            Close();
+            data.SaveClosetToServer(name, slot, (ok, error) =>
+            {
+                _busy = false;
+                if (!ok)
+                {
+                    SetError(string.IsNullOrEmpty(error) ? "No se pudo guardar el perfil." : error);
+                    return;
+                }
+
+                SetStatus($"Guardado. Nombre={data.DisplayName} | Capsula={GetSlotLabel(data.ActiveSlotIndex)} ({GetSlotModelId(data.ActiveSlotIndex)})");
+                if (closeAfterSuccess)
+                    Close();
+            });
         }
 
         private void HandleProfileChanged(UserProfile profile)

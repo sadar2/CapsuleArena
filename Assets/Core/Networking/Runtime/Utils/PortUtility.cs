@@ -20,6 +20,37 @@ namespace CapsuleArena.Core.Networking.Runtime.Utils
             return false;
         }
 
+        /// <summary>
+        /// IP LAN que el host publica en el directorio (otros PCs de la red).
+        /// 127.0.0.1 solo sirve en la misma máquina.
+        /// </summary>
+        public static string GetAdvertisedLanAddress()
+        {
+            try
+            {
+                var entry = Dns.GetHostEntry(Dns.GetHostName());
+                foreach (var ip in entry.AddressList)
+                {
+                    if (ip.AddressFamily != AddressFamily.InterNetwork)
+                        continue;
+                    if (IPAddress.IsLoopback(ip))
+                        continue;
+
+                    string text = ip.ToString();
+                    if (text.StartsWith("169.254."))
+                        continue;
+
+                    return text;
+                }
+            }
+            catch
+            {
+                // Se usa loopback si no hay LAN.
+            }
+
+            return "127.0.0.1";
+        }
+
         private static bool CanBindUdp(int port)
         {
             try

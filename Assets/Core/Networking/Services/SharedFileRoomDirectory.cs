@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -9,9 +9,9 @@ using UnityEngine;
 namespace CapsuleArena.Core.Networking.Services
 {
     /// <summary>
-    /// Mock "compartido" entre procesos usando un JSON en Application.persistentDataPath.
-    /// Permite que Editor/Builds vean la misma lista de salas en el MISMO PC.
-    /// No es seguro ni válido para producción; es un stub para Fase 7.3.
+    /// Mock "compartido" entre procesos (JSON local). Sustituido en Fase 8.5
+    /// por el directorio HTTP/Postgres. Se deja el archivo por si hace falta
+    /// una prueba offline; OnlineLobbyService2 ya no lo usa.
     /// </summary>
     public sealed class SharedFileRoomDirectory : IRoomDirectory
     {

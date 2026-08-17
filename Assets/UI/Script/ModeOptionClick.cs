@@ -28,6 +28,12 @@ public class ModeOptionClick : MonoBehaviour, IPointerClickHandler
 
     public void OnPointerClick(PointerEventData eventData)
     {
+        if (controller == null)
+        {
+            Debug.LogError($"[ModeOptionClick] Sin MatchCreationController en '{name}'.");
+            return;
+        }
+
         controller.NotifySelected(mode);
     }
 

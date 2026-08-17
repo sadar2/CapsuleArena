@@ -28,3 +28,16 @@ sysinfo.txt
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Local game builds (do not commit)
+ClientA/
+ClientB/
+ClientC/
+CLIENTE EXE*/
+
+# Unity recovery scenes
+Assets/_Recovery/
+
+# Backend lives in separate repository
+CapsuleArena-Server/
+Server/

@@ -1,10 +1,17 @@
-﻿using CapsuleArena.Core.Networking.Models;
+﻿using CapsuleArena.Core.Auth;
+using CapsuleArena.Core.Match.Timing;
+using CapsuleArena.Core.Networking.Models;
+using CapsuleArena.Core.Networking.Runtime.MatchReports;
 using CapsuleArena.Core.Networking.Runtime.PreMatch;
 using CapsuleArena.Core.Profile;
 using CapsuleArena.Core.Profile.Models;
 using CapsuleArena.Core.GameLoop.Pause;
+using CapsuleArena.UI.Networking;
+using Gameplay.Match;
+using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Text;
 using Unity.Collections;
 using Unity.Netcode;
 using UnityEngine;
@@ -42,6 +49,10 @@ namespace CapsuleArena.Core.Networking.Runtime
         [SerializeField] private float ballSendInterval = 0.05f;
         [SerializeField] private float ballInterpolateSpeed = 20f;
 
+        [Header("Match timer (host)")]
+        [Tooltip("0 = usar MatchConfig (por defecto 2 min). >0 fuerza segundos (útil para pruebas).")]
+        [SerializeField] private float durationOverrideSeconds = 0f;
+
         private readonly NetworkVariable<Vector3> _ballPos = new(
             Vector3.zero,
             NetworkVariableReadPermission.Everyone,
@@ -67,23 +78,39 @@ namespace CapsuleArena.Core.Networking.Runtime
         private float _ballSendTimer;
         private bool _ballHasPose;
 
+        private MatchTimerService _matchTimer;
+        private LocalMatchClock _matchClock;
+        private int _durationMinutes = 2;
+        private bool _endBroadcast;
+        private bool _endAppliedLocal;
+
+        private const string MsgMatchEnded = "CA_MatchEnded";
+        private const string MsgPostMatchChat = "CA_PostMatchChat";
+        private const int MaxChatLen = 120;
+
+        /// <summary>Chat del panel de reporte (displayName, message).</summary>
+        public static event Action<string, string> OnPostMatchChat;
+
         public override void OnNetworkSpawn()
         {
             Instance = this;
             SetupBallSync();
             EnsureOnlinePauseMenu();
+            HookMatchEndedMessaging();
 
-            if (!IsServer) return;
-
-            Debug.Log("[NetworkMatchBootstrapOnline] OnNetworkSpawn (SERVER). Spawning players...");
-            StartCoroutine(SpawnAfterOneFrame());
+            if (IsServer)
+            {
+                Debug.Log("[NetworkMatchBootstrapOnline] OnNetworkSpawn (SERVER). Spawning players...");
+                StartCoroutine(SpawnAfterOneFrame());
+                StartCoroutine(StartHostMatchTimerWhenReady());
+            }
         }
 
         private static void EnsureOnlinePauseMenu()
         {
-            if (Object.FindFirstObjectByType<LocalPauseController>() != null)
+            if (UnityEngine.Object.FindFirstObjectByType<LocalPauseController>() != null)
                 return;
-            if (Object.FindFirstObjectByType<OnlineMatchPauseBootstrap>() != null)
+            if (UnityEngine.Object.FindFirstObjectByType<OnlineMatchPauseBootstrap>() != null)
                 return;
 
             var go = new GameObject("OnlineMatchPauseBootstrap");
@@ -92,8 +119,275 @@ namespace CapsuleArena.Core.Networking.Runtime
 
         public override void OnNetworkDespawn()
         {
+            UnhookMatchEndedMessaging();
+            StopHostMatchTimer();
             if (Instance == this)
                 Instance = null;
+        }
+
+        private void HookMatchEndedMessaging()
+        {
+            var nm = NetworkManager.Singleton;
+            if (nm == null || nm.CustomMessagingManager == null)
+                return;
+
+            nm.CustomMessagingManager.RegisterNamedMessageHandler(MsgMatchEnded, HandleMatchEndedMessage);
+            nm.CustomMessagingManager.RegisterNamedMessageHandler(MsgPostMatchChat, HandlePostMatchChatMessage);
+            Debug.Log("[NetworkMatchBootstrapOnline] Handlers CA_MatchEnded + CA_PostMatchChat registrados.");
+        }
+
+        private void UnhookMatchEndedMessaging()
+        {
+            var nm = NetworkManager.Singleton;
+            if (nm == null || nm.CustomMessagingManager == null)
+                return;
+
+            nm.CustomMessagingManager.UnregisterNamedMessageHandler(MsgMatchEnded);
+            nm.CustomMessagingManager.UnregisterNamedMessageHandler(MsgPostMatchChat);
+        }
+
+        public void SendPostMatchChat(string message)
+        {
+            if (string.IsNullOrWhiteSpace(message))
+                return;
+
+            message = message.Trim();
+            if (message.Length > MaxChatLen)
+                message = message.Substring(0, MaxChatLen);
+
+            string displayName = ResolveLocalDisplayName();
+            var nm = NetworkManager.Singleton;
+            if (nm == null || nm.CustomMessagingManager == null)
+                return;
+
+            if (nm.IsServer)
+            {
+                BroadcastPostMatchChat(displayName, message);
+                return;
+            }
+
+            using var writer = new FastBufferWriter(256, Allocator.Temp);
+            WriteUtf8(writer, displayName);
+            WriteUtf8(writer, message);
+            nm.CustomMessagingManager.SendNamedMessage(MsgPostMatchChat, NetworkManager.ServerClientId, writer);
+        }
+
+        private void HandlePostMatchChatMessage(ulong senderClientId, FastBufferReader reader)
+        {
+            string displayName = ReadUtf8(reader);
+            string message = ReadUtf8(reader);
+
+            if (!IsServer)
+            {
+                OnPostMatchChat?.Invoke(displayName, message);
+                return;
+            }
+
+            // Cliente → host: rebroadcast a todos (incluye eco al remitente).
+            if (senderClientId != NetworkManager.ServerClientId)
+                BroadcastPostMatchChat(displayName, message);
+        }
+
+        private void BroadcastPostMatchChat(string displayName, string message)
+        {
+            var nm = NetworkManager.Singleton;
+            if (nm == null || !nm.IsServer || nm.CustomMessagingManager == null)
+                return;
+
+            OnPostMatchChat?.Invoke(displayName, message);
+
+            using var writer = new FastBufferWriter(256, Allocator.Temp);
+            WriteUtf8(writer, displayName);
+            WriteUtf8(writer, message);
+
+            foreach (ulong clientId in nm.ConnectedClientsIds)
+            {
+                if (clientId == NetworkManager.ServerClientId)
+                    continue;
+                nm.CustomMessagingManager.SendNamedMessage(MsgPostMatchChat, clientId, writer);
+            }
+        }
+
+        private static string ResolveLocalDisplayName()
+        {
+            var udm = UserDataManager.Instance;
+            if (udm != null && !string.IsNullOrWhiteSpace(udm.DisplayName))
+                return udm.DisplayName;
+
+            if (AuthSession.Instance != null && !string.IsNullOrWhiteSpace(AuthSession.Instance.DisplayName))
+                return AuthSession.Instance.DisplayName;
+
+            return "Player";
+        }
+
+        private static void WriteUtf8(FastBufferWriter writer, string value)
+        {
+            value ??= "";
+            byte[] bytes = Encoding.UTF8.GetBytes(value);
+            writer.WriteValueSafe(bytes.Length);
+            if (bytes.Length > 0)
+                writer.WriteBytesSafe(bytes);
+        }
+
+        private static string ReadUtf8(FastBufferReader reader)
+        {
+            reader.ReadValueSafe(out int len);
+            if (len <= 0)
+                return "";
+            var bytes = new byte[len];
+            reader.ReadBytesSafe(ref bytes, len);
+            return Encoding.UTF8.GetString(bytes);
+        }
+
+        private IEnumerator StartHostMatchTimerWhenReady()
+        {
+            // Espera a que GameStateManager pase a Playing.
+            float timeout = 5f;
+            GameStateManager gsm = null;
+            while (timeout > 0f)
+            {
+                gsm = FindFirstObjectByType<GameStateManager>();
+                if (gsm != null && gsm.CurrentState == MatchState.Playing)
+                    break;
+                timeout -= Time.unscaledDeltaTime;
+                yield return null;
+            }
+
+            _durationMinutes = ResolveDurationMinutes();
+            float durationSeconds = durationOverrideSeconds > 0f
+                ? durationOverrideSeconds
+                : _durationMinutes * 60f;
+
+            _matchClock = GetComponent<LocalMatchClock>();
+            if (_matchClock == null)
+                _matchClock = gameObject.AddComponent<LocalMatchClock>();
+            _matchClock.UseUnscaledTime = true;
+
+            _matchTimer = new MatchTimerService();
+            _matchTimer.Initialize(_matchClock, durationSeconds);
+            _matchTimer.OnMatchEnded += HandleHostTimeExpired;
+
+            GameStateManager.OnGameplayPauseChanged += HandleGameplayPauseForTimer;
+
+            _matchTimer.Start();
+            Debug.Log(
+                $"[NetworkMatchBootstrapOnline] Timer HOST arrancado. duration={durationSeconds:0}s " +
+                $"(minutes={_durationMinutes}, override={durationOverrideSeconds:0})");
+        }
+
+        private void StopHostMatchTimer()
+        {
+            GameStateManager.OnGameplayPauseChanged -= HandleGameplayPauseForTimer;
+            if (_matchTimer != null)
+            {
+                _matchTimer.OnMatchEnded -= HandleHostTimeExpired;
+                _matchTimer.Dispose();
+                _matchTimer = null;
+            }
+        }
+
+        private void HandleGameplayPauseForTimer(bool paused)
+        {
+            if (!IsServer || _matchTimer == null || _endBroadcast)
+                return;
+
+            if (paused)
+                _matchTimer.Pause();
+            else
+                _matchTimer.Resume();
+        }
+
+        private void HandleHostTimeExpired()
+        {
+            if (!IsServer || _endBroadcast)
+                return;
+
+            _endBroadcast = true;
+
+            int teamA = 0;
+            int teamB = 0;
+            var scores = FindFirstObjectByType<ScoreManager>();
+            if (scores != null)
+            {
+                teamA = scores.ScoreTeamA;
+                teamB = scores.ScoreTeamB;
+            }
+
+            Debug.Log(
+                $"[NetworkMatchBootstrapOnline] Tiempo agotado en HOST. Marcador A={teamA} B={teamB}. " +
+                "Aplico local + NamedMessage a guests.");
+
+            ApplyMatchEndedLocal(teamA, teamB, _durationMinutes);
+            BroadcastMatchEndedToGuests(teamA, teamB, _durationMinutes);
+        }
+
+        private void BroadcastMatchEndedToGuests(int teamAScore, int teamBScore, int durationMinutes)
+        {
+            var nm = NetworkManager.Singleton;
+            if (nm == null || !nm.IsServer || nm.CustomMessagingManager == null)
+                return;
+
+            using var writer = new FastBufferWriter(64, Allocator.Temp);
+            writer.WriteValueSafe(teamAScore);
+            writer.WriteValueSafe(teamBScore);
+            writer.WriteValueSafe(durationMinutes);
+
+            int sent = 0;
+            foreach (ulong clientId in nm.ConnectedClientsIds)
+            {
+                if (clientId == NetworkManager.ServerClientId)
+                    continue;
+
+                nm.CustomMessagingManager.SendNamedMessage(MsgMatchEnded, clientId, writer);
+                sent++;
+            }
+
+            Debug.Log($"[NetworkMatchBootstrapOnline] CA_MatchEnded enviado a {sent} guest(s).");
+        }
+
+        private void HandleMatchEndedMessage(ulong senderClientId, FastBufferReader reader)
+        {
+            reader.ReadValueSafe(out int teamAScore);
+            reader.ReadValueSafe(out int teamBScore);
+            reader.ReadValueSafe(out int durationMinutes);
+
+            Debug.Log(
+                $"[NetworkMatchBootstrapOnline] CA_MatchEnded recibido de {senderClientId}. " +
+                $"score={teamAScore}-{teamBScore}");
+
+            ApplyMatchEndedLocal(teamAScore, teamBScore, durationMinutes);
+        }
+
+        private void ApplyMatchEndedLocal(int teamAScore, int teamBScore, int durationMinutes)
+        {
+            if (_endAppliedLocal)
+                return;
+            _endAppliedLocal = true;
+
+            Debug.Log(
+                $"[NetworkMatchBootstrapOnline] FIN PARTIDA (cliente local). " +
+                $"score={teamAScore}-{teamBScore} duration={durationMinutes}min winner={(teamAScore > teamBScore ? "TeamA" : teamBScore > teamAScore ? "TeamB" : "Draw")}");
+
+            var gsm = FindFirstObjectByType<GameStateManager>();
+            if (gsm != null)
+                gsm.EndMatch();
+
+            OnlineMatchReportBridge.EnsureInstance()
+                .ApplyNetworkTimeExpired(teamAScore, teamBScore, durationMinutes);
+
+            OnlineMatchReportEndPanelController.EnsureInstance()
+                .Show(teamAScore, teamBScore, durationMinutes);
+        }
+
+        private static int ResolveDurationMinutes()
+        {
+            if (MatchConfigStore.HasConfig && MatchConfigStore.Current != null)
+                return Mathf.Clamp(MatchConfigStore.Current.matchDurationMinutes, 2, 15);
+
+            if (MatchConfigReceiver.Instance != null && MatchConfigReceiver.Instance.Config != null)
+                return Mathf.Clamp(MatchConfigReceiver.Instance.Config.matchDurationMinutes, 2, 15);
+
+            return 2;
         }
 
         private void SetupBallSync()

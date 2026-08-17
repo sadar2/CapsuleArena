@@ -25,9 +25,18 @@ namespace CapsuleArena.Core.Match.Timing
         [Tooltip("How often OnTick is fired (seconds). UI typically needs 0.25..1.0.")]
         [SerializeField] private float tickIntervalSeconds = 0.25f;
 
+        [Tooltip("Si true, usa Time.unscaledDeltaTime (recomendado en online).")]
+        [SerializeField] private bool useUnscaledTime;
+
         private float _durationSeconds;
         private float _tickAccumulator;
         private bool _expiredFired;
+
+        public bool UseUnscaledTime
+        {
+            get => useUnscaledTime;
+            set => useUnscaledTime = value;
+        }
 
         public void Initialize(float durationSeconds)
         {
@@ -82,7 +91,7 @@ namespace CapsuleArena.Core.Match.Timing
         {
             if (!IsRunning || IsPaused || _expiredFired) return;
 
-            float dt = Time.deltaTime;
+            float dt = useUnscaledTime ? Time.unscaledDeltaTime : Time.deltaTime;
             ElapsedSeconds += dt;
             RemainingSeconds = Mathf.Max(0f, _durationSeconds - ElapsedSeconds);
 

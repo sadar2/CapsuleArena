@@ -1,4 +1,4 @@
-﻿/*using UnityEngine;
+/*using UnityEngine;
 
 public class MainMenuController : MonoBehaviour
 {
@@ -184,7 +184,6 @@ public class MainMenuController : MonoBehaviour
 
         ResolveUiRoot();
 
-        
         panelMainMenu = FindGOInChildrenSafe(uiRoot, panelMainMenuName);
         panelCreationPanel = FindGOInChildrenSafe(uiRoot, panelCreationName);
         panelConfirmExit = FindGOInChildrenSafe(uiRoot, panelConfirmExitName);
@@ -209,22 +208,26 @@ public class MainMenuController : MonoBehaviour
 
     private void ResolveUiRoot()
     {
-        if (uiRoot != null) return;
+        // Aunque el Inspector tenga un Canvas, puede ser el overlay de logout
+        // (DontDestroyOnLoad). Solo vale un root que contenga PanelMainMenu.
+        if (uiRoot != null && FindTransformDeep(uiRoot, panelMainMenuName) != null)
+            return;
 
-        // Importante: incluir inactivos (tu Canvas puede estar inactivo en ese frame)
-#if UNITY_2023_1_OR_NEWER
-        var canvas = FindAnyObjectByType<Canvas>(FindObjectsInactive.Include);
-#else
-        var canvas = FindObjectOfType<Canvas>(true);
-#endif
-        if (canvas != null)
+        uiRoot = null;
+
+        var canvases = FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        for (int i = 0; i < canvases.Length; i++)
         {
+            var canvas = canvases[i];
+            if (canvas == null) continue;
+            if (FindTransformDeep(canvas.transform, panelMainMenuName) == null)
+                continue;
+
             uiRoot = canvas.transform;
             return;
         }
 
-        // Fallback: al menos no crashear
-        
+        Debug.LogError("[MainMenuController] No hay ningún Canvas con PanelMainMenu.");
     }
 
     public void OpenCreation()

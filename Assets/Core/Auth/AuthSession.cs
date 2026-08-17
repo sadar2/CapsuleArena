@@ -9,6 +9,12 @@ namespace CapsuleArena.Core.Auth
         Authenticated
     }
 
+    /// <summary>
+    /// Sesión de cuenta en memoria (Fase 8.3.3).
+    ///
+    /// Guarda token opaco, caducidad e identidad pública tras POST /auth/login.
+    /// El token se persiste en disco (AuthTokenStore) y se valida con GET /me al arrancar.
+    /// </summary>
     public sealed class AuthSession : MonoBehaviour
     {
         public static AuthSession Instance { get; private set; }
@@ -19,18 +25,24 @@ namespace CapsuleArena.Core.Auth
         [Header("Runtime")]
         [SerializeField] private AuthState state = AuthState.NotAuthenticated;
         [SerializeField] private string userId;
+        [SerializeField] private string email;
         [SerializeField] private string displayName;
+        [SerializeField] private string expiresAt;
+
+        private string _token;
 
         public AuthState State => state;
-        public bool IsAuthenticated => state == AuthState.Authenticated;
+        public bool IsAuthenticated => state == AuthState.Authenticated && !string.IsNullOrEmpty(_token);
         public string UserId => userId;
+        public string Email => email;
         public string DisplayName => displayName;
+        public string ExpiresAt => expiresAt;
+        public string Token => _token;
 
         public event Action<AuthState> OnAuthStateChanged;
 
         /// <summary>
-        /// Actualiza el displayName en sesi�n (lo llama UserDataManager tras cargar/guardar perfil).
-        /// No persiste aqu�: la fuente de verdad del nombre es el JSON de perfil.
+        /// Lo llama UserDataManager si el perfil del servidor cambia el nombre.
         /// </summary>
         public void SetDisplayName(string newDisplayName)
         {
@@ -49,67 +61,85 @@ namespace CapsuleArena.Core.Auth
 
             Instance = this;
             DontDestroyOnLoad(gameObject);
-
-            // Restore mock session (robust against reloads)
-            TryRestoreFromPrefs();
+            ClearLegacyMockPrefs();
+            AuthTrace.Info("AuthSession listo. Restauración de token: LoginMenuPresenter en Start.");
         }
 
-        public bool SignIn(string email, string password, out string error)
+        /// <summary>
+        /// Aplica la respuesta de POST /auth/login. No valida credenciales (eso es el API).
+        /// </summary>
+        public bool ApplyLoginResponse(LoginResponseDto response, out string error)
         {
-            email = (email ?? "").Trim();
-            password = password ?? "";
+            error = null;
 
-            if (email.Length < 4 || !email.Contains("@"))
+            if (response == null || response.user == null || string.IsNullOrWhiteSpace(response.token))
             {
-                error = "Email inv�lido.";
+                error = "La respuesta de login no es válida.";
                 return false;
             }
 
-            if (password.Length < 4)
-            {
-                error = "Contrase�a demasiado corta.";
-                return false;
-            }
-
-            userId = $"mock_{Math.Abs(email.GetHashCode())}";
-            displayName = email.Split('@')[0];
+            _token = response.token.Trim();
+            expiresAt = response.expiresAt;
+            userId = response.user.id;
+            email = response.user.email;
+            displayName = response.user.displayName;
 
             SetState(AuthState.Authenticated);
-
-            // Persist mock auth
-            PlayerPrefs.SetInt(K_AuthFlag, 1);
-            PlayerPrefs.SetString(K_Email, email);
-            PlayerPrefs.Save();
-
-            error = null;
+            AuthTokenStore.Save(_token, expiresAt);
+            AuthTrace.Info(
+                $"Sesión en memoria → userId={userId} email={email} displayName='{displayName}' " +
+                $"expiresAt={expiresAt} token={AuthTrace.MaskToken(_token)}");
             return true;
         }
 
-        public void SignOut()
+        /// <summary>
+        /// Restaura identidad tras GET /me (el token ya estaba en disco).
+        /// </summary>
+        public bool ApplyRestoredUser(AuthUserDto user, string token, string storedExpiresAt, out string error)
         {
+            error = null;
+            if (user == null || string.IsNullOrWhiteSpace(token))
+            {
+                error = "No se pudo restaurar la sesión.";
+                return false;
+            }
+
+            var dto = new LoginResponseDto
+            {
+                user = user,
+                token = token,
+                expiresAt = storedExpiresAt
+            };
+            return ApplyLoginResponse(dto, out error);
+        }
+
+        /// <param name="clearStoredToken">false si solo falló el WebSocket y el token sigue siendo válido.</param>
+        public void SignOut(bool clearStoredToken = true)
+        {
+            _token = null;
+            expiresAt = null;
             userId = null;
+            email = null;
             displayName = null;
 
             SetState(AuthState.NotAuthenticated);
+            ClearLegacyMockPrefs();
+            if (clearStoredToken)
+                AuthTokenStore.Clear();
 
-            PlayerPrefs.DeleteKey(K_AuthFlag);
-            PlayerPrefs.DeleteKey(K_Email);
-            PlayerPrefs.Save();
+            AuthTrace.Info("SignOut: se limpia token y se cierra WebSocket.");
+            if (AccountSessionWebSocketClient.Instance != null)
+                AccountSessionWebSocketClient.Instance.Disconnect();
         }
 
-        private void TryRestoreFromPrefs()
+        /// <summary>Limpia el flag mock de fases anteriores para no saltarse Scene_Login.</summary>
+        private static void ClearLegacyMockPrefs()
         {
-            if (PlayerPrefs.GetInt(K_AuthFlag, 0) != 1)
-                return;
-
-            var email = PlayerPrefs.GetString(K_Email, "");
-            if (string.IsNullOrWhiteSpace(email) || !email.Contains("@"))
-                return;
-
-            userId = $"mock_{Math.Abs(email.GetHashCode())}";
-            displayName = email.Split('@')[0];
-
-            SetState(AuthState.Authenticated);
+            if (PlayerPrefs.HasKey(K_AuthFlag))
+                PlayerPrefs.DeleteKey(K_AuthFlag);
+            if (PlayerPrefs.HasKey(K_Email))
+                PlayerPrefs.DeleteKey(K_Email);
+            PlayerPrefs.Save();
         }
 
         private void SetState(AuthState newState)

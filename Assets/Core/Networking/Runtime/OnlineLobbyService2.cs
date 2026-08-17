@@ -1,7 +1,7 @@
-﻿using CapsuleArena.Core.Networking.Models;
+using CapsuleArena.Core.Auth;
+using CapsuleArena.Core.Networking.Models;
 using CapsuleArena.Core.Networking.Runtime.Utils;
 using CapsuleArena.Core.Networking.Runtime.PreMatch;
-using CapsuleArena.Core.Networking.Services;
 using CapsuleArena.Core.Networking.Session;
 using CapsuleArena.Core.Profile;
 using Unity.Collections;
@@ -35,11 +35,6 @@ namespace CapsuleArena.Core.Networking.Runtime
         private const string MsgGuestAbandon = "CA_SESS_GUEST_ABANDON";
         private const string MsgHostClosing = "CA_SESS_HOST_CLOSING";
         private const float HeartbeatIntervalSeconds = 10f;
-
-        [Header("Dependencies")]
-        [SerializeField] private bool useMockDirectory = false;
-
-        private IRoomDirectory _directory;
 
         [Header("Runtime")]
         [SerializeField] private OnlineLobbyState2 state = OnlineLobbyState2.Idle;
@@ -78,11 +73,8 @@ namespace CapsuleArena.Core.Networking.Runtime
             Instance = this;
             DontDestroyOnLoad(gameObject);
 
-            _directory = useMockDirectory ? new MockRoomDirectory() : new SharedFileRoomDirectory();
+            AccountApiClient.EnsureInstance();
             SetState(OnlineLobbyState2.Idle);
-
-            // Limpia salas fantasma al arrancar
-            _directory.GetOpenRooms();
         }
 
         private void OnEnable()
@@ -161,30 +153,76 @@ namespace CapsuleArena.Core.Networking.Runtime
         // ---- Directory API (for UI) ----
         public void RefreshRooms(OnlineQueueMode modeFilter)
         {
-            var rooms = _directory.GetOpenRooms();
-            Debug.Log($"[OnlineLobbyService2] RefreshRooms modeFilter={modeFilter} roomsTotal={rooms.Count}");
+            StartCoroutine(RefreshRoomsRoutine(modeFilter));
+        }
+
+        private IEnumerator RefreshRoomsRoutine(OnlineQueueMode modeFilter)
+        {
+            if (!TryGetToken(out string token, out string authError))
+            {
+                Fail(authError);
+                yield break;
+            }
+
+            bool done = false;
+            AccountApiResult<RoomListResponseDto> result = null;
+            AccountApiClient.EnsureInstance().ListRooms(token, r =>
+            {
+                result = r;
+                done = true;
+            });
+
+            while (!done)
+                yield return null;
+
+            if (result == null || !result.ok)
+            {
+                lastError = result != null ? result.userMessage : "No se pudieron listar las salas.";
+                OnError?.Invoke(lastError);
+                OnRoomListChanged?.Invoke(new List<RoomDescriptor>());
+                yield break;
+            }
 
             var filtered = new List<RoomDescriptor>();
-            foreach (var r in rooms)
-                if (r.mode == modeFilter)
-                    filtered.Add(r);
+            var rooms = result.data != null ? result.data.rooms : null;
+            if (rooms != null)
+            {
+                for (int i = 0; i < rooms.Length; i++)
+                {
+                    var descriptor = ToDescriptor(rooms[i]);
+                    if (descriptor != null && descriptor.mode == modeFilter)
+                        filtered.Add(descriptor);
+                }
+            }
 
+            Debug.Log($"[OnlineLobbyService2] RefreshRooms modeFilter={modeFilter} rooms={filtered.Count}");
             OnRoomListChanged?.Invoke(filtered);
         }
 
         // ---- Host Flow ----
-        public bool CreateAndHost(string matchName, OnlineQueueMode mode, string password)
+        public void CreateAndHost(string matchName, OnlineQueueMode mode, string password)
+        {
+            StartCoroutine(CreateAndHostRoutine(matchName, mode, password));
+        }
+
+        private IEnumerator CreateAndHostRoutine(string matchName, OnlineQueueMode mode, string password)
         {
             if (NetworkSessionManager.Instance == null)
             {
                 Fail("NetworkSessionManager not available.");
-                return false;
+                yield break;
             }
 
             if (string.IsNullOrWhiteSpace(matchName))
             {
                 Fail("Match name required.");
-                return false;
+                yield break;
+            }
+
+            if (!TryGetToken(out string token, out string authError))
+            {
+                Fail(authError);
+                yield break;
             }
 
             SetState(OnlineLobbyState2.Hosting);
@@ -194,37 +232,52 @@ namespace CapsuleArena.Core.Networking.Runtime
             if (!PortUtility.TryFindFreeUdpPort(7777, 50, out var freePort))
             {
                 Fail("No free UDP ports found in range 7777-7826.");
-                return false;
+                yield break;
             }
 
-            const string hostAddress = "127.0.0.1";
+            string hostAddress = PortUtility.GetAdvertisedLanAddress();
             string trimmedName = matchName.Trim();
             string hostPassword = password ?? "";
 
-            if (_directory is SharedFileRoomDirectory shared)
+            var body = new CreateRoomRequestDto
             {
-                currentRoom = shared.CreateRoom(trimmedName, mode, hostPassword, hostAddress, freePort);
-            }
-            else
+                name = trimmedName,
+                maxPlayers = (int)mode,
+                password = hostPassword,
+                address = hostAddress,
+                port = freePort
+            };
+
+            bool done = false;
+            AccountApiResult<RoomResponseDto> result = null;
+            AccountApiClient.EnsureInstance().CreateRoom(token, body, r =>
             {
-                currentRoom = _directory.CreateRoom(trimmedName, mode, hostPassword);
-                currentRoom.address = hostAddress;
-                currentRoom.port = freePort;
+                result = r;
+                done = true;
+            });
+
+            while (!done)
+                yield return null;
+
+            if (result == null || !result.ok || result.data == null || result.data.room == null)
+            {
+                Fail(result != null ? result.userMessage : "No se pudo crear la sala en el servidor.");
+                yield break;
             }
 
+            currentRoom = ToDescriptor(result.data.room);
             string roomId = currentRoom.roomId;
 
             bool ok = NetworkSessionManager.Instance.StartHostWithPassword(hostPassword, freePort);
             if (!ok)
             {
-                _directory.DeleteRoom(roomId);
+                AccountApiClient.EnsureInstance().DeleteRoom(token, roomId, _ => { });
                 currentRoom = null;
-
                 Fail(
                     $"Failed to start host on {hostAddress}:{freePort}. " +
                     "The port may already be in use or Netcode failed to initialize the transport. " +
                     "The room entry was rolled back.");
-                return false;
+                yield break;
             }
 
             HookNetcode();
@@ -232,24 +285,34 @@ namespace CapsuleArena.Core.Networking.Runtime
             HookLeaveMessaging();
             StartHeartbeat();
 
-            Debug.Log($"[OnlineLobbyService2] Host room published. needed={currentRoom.maxPlayers} port={currentRoom.port}");
+            Debug.Log($"[OnlineLobbyService2] Host room published. needed={currentRoom.maxPlayers} {hostAddress}:{currentRoom.port}");
             SetState(OnlineLobbyState2.InLobby);
-            return true;
         }
 
         // ---- Join Flow ----
-        public bool JoinSelectedRoom(RoomDescriptor room, string password)
+        public void JoinSelectedRoom(RoomDescriptor room, string password)
+        {
+            StartCoroutine(JoinSelectedRoomRoutine(room, password));
+        }
+
+        private IEnumerator JoinSelectedRoomRoutine(RoomDescriptor room, string password)
         {
             if (NetworkSessionManager.Instance == null)
             {
                 Fail("NetworkSessionManager not available.");
-                return false;
+                yield break;
             }
 
             if (room == null)
             {
                 Fail("No room selected.");
-                return false;
+                yield break;
+            }
+
+            if (!TryGetToken(out string token, out string authError))
+            {
+                Fail(authError);
+                yield break;
             }
 
             var nm = NetworkManager.Singleton;
@@ -260,44 +323,81 @@ namespace CapsuleArena.Core.Networking.Runtime
                     SetState(OnlineLobbyState2.InLobby);
 
                 OnlinePreMatchService.EnsureInstance().NotifyLocalClientConnected();
-                return true;
+                yield break;
             }
 
             if (room.requiresPassword && string.IsNullOrWhiteSpace(password))
             {
                 Fail("Password required for this room.");
-                return false;
+                yield break;
             }
 
             SetState(OnlineLobbyState2.Joining);
             _preMatchStarted = false;
             _tearingDown = false;
 
-            bool dirOk = _directory.JoinRoom(room.roomId, password ?? "");
-            if (!dirOk)
+            bool done = false;
+            AccountApiResult<RoomResponseDto> result = null;
+            AccountApiClient.EnsureInstance().JoinRoom(token, room.roomId, password ?? "", r =>
             {
-                Fail("Failed to join room (full / closed). If you see ghost rooms, Refresh again or recreate the host room.");
-                return false;
+                result = r;
+                done = true;
+            });
+
+            while (!done)
+                yield return null;
+
+            if (result == null || !result.ok || result.data == null || result.data.room == null)
+            {
+                Fail(result != null ? result.userMessage : "Failed to join room (full / closed). If you see ghost rooms, Refresh again or recreate the host room.");
+                yield break;
             }
 
-            currentRoom = room;
-
-            bool netOk = NetworkSessionManager.Instance.StartClientWithPassword(password ?? "", room.address, room.port);
-            if (!netOk)
-            {
-                _directory.LeaveRoom(room.roomId);
-                currentRoom = null;
-                Fail("Failed to start client.");
-                return false;
-            }
+            currentRoom = ToDescriptor(result.data.room);
 
             HookNetcode();
             OnlinePreMatchService.EnsureInstance().PrepareForNetworkSession();
+
+            bool netOk = NetworkSessionManager.Instance.StartClientWithPassword(password ?? "", currentRoom.address, currentRoom.port);
+            if (!netOk)
+            {
+                AccountApiClient.EnsureInstance().LeaveRoom(token, currentRoom.roomId, _ => { });
+                currentRoom = null;
+                Fail("Failed to start client.");
+                yield break;
+            }
+
+            // StartClient solo arranca el intento; hay que esperar la conexión real.
+            const float connectTimeoutSeconds = 12f;
+            float elapsed = 0f;
+            while (elapsed < connectTimeoutSeconds)
+            {
+                var nmWait = NetworkManager.Singleton;
+                if (nmWait != null && nmWait.IsConnectedClient)
+                    break;
+
+                elapsed += Time.unscaledDeltaTime;
+                yield return null;
+            }
+
+            var nmAfter = NetworkManager.Singleton;
+            if (nmAfter == null || !nmAfter.IsConnectedClient)
+            {
+                string endpoint = $"{currentRoom.address}:{currentRoom.port}";
+                string roomId = currentRoom.roomId;
+                NetworkSessionManager.Instance.Shutdown();
+                AccountApiClient.EnsureInstance().LeaveRoom(token, roomId, _ => { });
+                currentRoom = null;
+                Fail(
+                    $"No se pudo conectar al host en {endpoint}. " +
+                    "Comprueba que el host sigue en lobby, misma LAN, contraseña Netcode y firewall UDP.");
+                yield break;
+            }
+
             OnlinePreMatchService.EnsureInstance().NotifyLocalClientConnected();
             HookLeaveMessaging();
 
             SetState(OnlineLobbyState2.InLobby);
-            return true;
         }
 
         /// <summary>Salida genérica legacy (decrementa jugadores). Preferir RequestLeave.</summary>
@@ -313,6 +413,12 @@ namespace CapsuleArena.Core.Networking.Runtime
         {
             if (_tearingDown)
                 return;
+
+            if (State == OnlineLobbyState2.InMatch)
+            {
+                CapsuleArena.Core.Networking.Runtime.MatchReports.OnlineMatchReportBridge.EnsureInstance()
+                    .ReportAbandonFromLeave();
+            }
 
             var nm = NetworkManager.Singleton;
             bool isServer = nm != null && nm.IsServer;
@@ -359,10 +465,11 @@ namespace CapsuleArena.Core.Networking.Runtime
             while (currentRoom != null && !_tearingDown)
             {
                 var nm = NetworkManager.Singleton;
-                if (nm != null && nm.IsServer && !string.IsNullOrEmpty(currentRoom.roomId))
-                {
-                    _directory.TouchRoom(currentRoom.roomId);
-                }
+                    if (nm != null && nm.IsServer && !string.IsNullOrEmpty(currentRoom.roomId))
+                    {
+                        if (TryGetToken(out string token, out _))
+                            AccountApiClient.EnsureInstance().HeartbeatRoom(token, currentRoom.roomId, _ => { });
+                    }
 
                 yield return wait;
             }
@@ -449,11 +556,16 @@ namespace CapsuleArena.Core.Networking.Runtime
         private void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
         {
             if (scene.name == onlineMatchSceneName && currentRoom != null && !_tearingDown)
+            {
                 SetState(OnlineLobbyState2.InMatch);
+                CapsuleArena.Core.Networking.Runtime.MatchReports.OnlineMatchReportBridge.EnsureInstance()
+                    .BeginOnlineMatch(currentRoom.roomId);
+            }
 
             if (scene.name == mainMenuSceneName)
             {
                 RestoreMenuCursor();
+                CapsuleArena.UI.Networking.OnlineMatchReportEndPanelController.ReleasePreservedPanel();
                 if (OnlineLeaveFeedback.HasPending)
                     EnsureLeaveBanner();
             }
@@ -562,7 +674,8 @@ namespace CapsuleArena.Core.Networking.Runtime
 
             if (currentRoom != null && !string.IsNullOrEmpty(currentRoom.roomId))
             {
-                _directory.DeleteRoom(currentRoom.roomId);
+                if (TryGetToken(out string token, out _))
+                    AccountApiClient.EnsureInstance().DeleteRoom(token, currentRoom.roomId, _ => { });
                 Debug.Log($"[OnlineLobbyService2] Host DeleteRoom {currentRoom.roomId}");
             }
 
@@ -596,8 +709,8 @@ namespace CapsuleArena.Core.Networking.Runtime
             // Guest no borra la sala: el host DeleteRoom o stale 60s.
             if (currentRoom != null && !string.IsNullOrEmpty(currentRoom.roomId))
             {
-                try { _directory.LeaveRoom(currentRoom.roomId); }
-                catch { /* ignore */ }
+                if (TryGetToken(out string token, out _))
+                    AccountApiClient.EnsureInstance().LeaveRoom(token, currentRoom.roomId, _ => { });
             }
 
             currentRoom = null;
@@ -635,6 +748,42 @@ namespace CapsuleArena.Core.Networking.Runtime
         {
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
+        }
+
+        private static bool TryGetToken(out string token, out string error)
+        {
+            token = null;
+            error = null;
+            if (AuthSession.Instance == null || !AuthSession.Instance.IsAuthenticated)
+            {
+                error = "Inicia sesión para jugar online.";
+                return false;
+            }
+
+            token = AuthSession.Instance.Token;
+            return true;
+        }
+
+        private static RoomDescriptor ToDescriptor(RoomDto dto)
+        {
+            if (dto == null)
+                return null;
+
+            int max = dto.maxPlayers == 4 ? 4 : 2;
+            ushort port = dto.port <= 0 || dto.port > 65535 ? (ushort)7777 : (ushort)dto.port;
+
+            return new RoomDescriptor
+            {
+                roomId = dto.id,
+                matchName = dto.name,
+                mode = max == 4 ? OnlineQueueMode.TwoVsTwo : OnlineQueueMode.OneVsOne,
+                requiresPassword = dto.requiresPassword,
+                maxPlayers = max,
+                currentPlayers = dto.currentPlayers,
+                inProgress = dto.inProgress,
+                address = string.IsNullOrWhiteSpace(dto.address) ? "127.0.0.1" : dto.address,
+                port = port
+            };
         }
 
         private void Fail(string msg)

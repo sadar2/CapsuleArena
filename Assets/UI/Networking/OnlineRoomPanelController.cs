@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using TMPro;
@@ -193,17 +193,9 @@ namespace CapsuleArena.UI.Networking
             string pw = matchPasswordInput ? (matchPasswordInput.text ?? "") : "";
             pw = pw.Trim();
 
-            bool ok = svc.CreateAndHost(name, currentMode, pw);
-            if (ok)
-            {
-                SetError("");
-                SetStatus("Lobby created. Waiting for players...");
-                // ✅ No refrescamos automáticamente: tu decisión era refresco solo manual en Join.
-            }
-            else if (!string.IsNullOrEmpty(svc.LastError))
-            {
-                SetError(svc.LastError);
-            }
+            SetError("");
+            SetStatus("Creando sala en el servidor...");
+            svc.CreateAndHost(name, currentMode, pw);
         }
 
         private void OnCancelCreateClicked()
@@ -273,12 +265,9 @@ namespace CapsuleArena.UI.Networking
                 return;
             }
 
-            bool ok = svc.JoinSelectedRoom(room, pw);
-            if (ok)
-            {
-                SetError("");
-                SetStatus("Joining lobby...");
-            }
+            SetError("");
+            SetStatus("Uniendo a la sala...");
+            svc.JoinSelectedRoom(room, pw);
         }
 
         // --- Service events ---
@@ -307,7 +296,12 @@ namespace CapsuleArena.UI.Networking
 
         private void HandleStateChanged(OnlineLobbyState2 st)
         {
-            // No pisar status de UI (dejarlo silencioso)
+            if (st == OnlineLobbyState2.InLobby)
+                SetStatus("Sala lista. Esperando jugadores...");
+            else if (st == OnlineLobbyState2.Hosting)
+                SetStatus("Creando sala en el servidor...");
+            else if (st == OnlineLobbyState2.Joining)
+                SetStatus("Uniendo a la sala...");
         }
 
         private void HandleError(string msg)

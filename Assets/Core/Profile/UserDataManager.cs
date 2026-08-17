@@ -10,8 +10,9 @@ namespace CapsuleArena.Core.Profile
     /// Gestor central del perfil de usuario (armario + displayName).
     ///
     /// RESPONSABILIDADES:
-    /// - Cargar / crear / guardar UserProfile en JSON local.
-    /// - Mantener en memoria el perfil del usuario autenticado.
+    /// - Cargar / crear / guardar UserProfile (caché JSON local).
+    /// - Hidratar desde GET /me o login (fuente de verdad: Postgres).
+    /// - Guardar displayName + cápsula activa con PUT /me/profile.
     /// - Exponer API limpia para la UI (ClosetPanelController) y para gameplay/red.
     ///
     /// RUTA DE GUARDADO:
@@ -213,6 +214,155 @@ namespace CapsuleArena.Core.Profile
         }
 
         /// <summary>
+        /// Hidrata el perfil desde la API (login o GET /me).
+        /// Si el servidor aún no envía cápsulas, cae al JSON local + catálogo.
+        /// </summary>
+        public void ApplyFromServer(string userId, string displayName, CapsulesDto capsules)
+        {
+            if (string.IsNullOrWhiteSpace(userId))
+            {
+                LoadOrCreateForCurrentUser();
+                return;
+            }
+
+            if (!HasValidCapsules(capsules))
+            {
+                AuthTrace.Warn("Perfil: la API no envió cápsulas. Se usa JSON local / catálogo.");
+                LoadOrCreate(userId, displayName);
+                return;
+            }
+
+            currentProfile = UserProfile.CreateNew(userId, displayName);
+            currentProfile.activeSlotIndex = capsules.activeSlotIndex;
+            currentProfile.EnsureSlotsValid();
+
+            for (int i = 0; i < UserProfile.SlotCount; i++)
+            {
+                var slot = FindSlot(capsules, i);
+                string modelId = slot != null && !string.IsNullOrWhiteSpace(slot.modelId)
+                    ? slot.modelId
+                    : UserProfile.DefaultModelId;
+                currentProfile.slots[i].slotIndex = i;
+                currentProfile.slots[i].modelId = modelId;
+            }
+
+            currentProfile.EnsureSlotsValid();
+            isLoaded = true;
+            SyncDisplayNameToAuth();
+            Save();
+            OnProfileChanged?.Invoke(currentProfile);
+            AuthTrace.Info(
+                $"Perfil desde servidor. userId={currentProfile.userId} displayName='{currentProfile.displayName}' " +
+                $"activeSlot={currentProfile.activeSlotIndex} slots=[{DescribeSlots(currentProfile)}]");
+        }
+
+        /// <summary>
+        /// Valida y guarda nombre + slot activo en Postgres (PUT /me/profile).
+        /// El JSON local solo se actualiza si el servidor responde 200.
+        /// </summary>
+        public void SaveClosetToServer(string newDisplayName, int slotIndex, Action<bool, string> onDone)
+        {
+            if (!IsLoaded)
+            {
+                onDone?.Invoke(false, "Perfil no cargado.");
+                return;
+            }
+
+            if (!ValidateDisplayNameFormat(newDisplayName, out string error))
+            {
+                onDone?.Invoke(false, error);
+                return;
+            }
+
+            if (AuthSession.Instance == null || !AuthSession.Instance.IsAuthenticated)
+            {
+                onDone?.Invoke(false, "No hay sesión.");
+                return;
+            }
+
+            if (slotIndex < 0 || slotIndex >= UserProfile.SlotCount)
+                slotIndex = UserProfile.DefaultActiveSlotIndex;
+
+            var body = new UpdateProfileRequestDto
+            {
+                displayName = newDisplayName.Trim(),
+                capsules = ToCapsulesDto(slotIndex)
+            };
+
+            AuthTrace.Info(
+                $"Perfil PUT /me/profile displayName='{body.displayName}' activeSlot={slotIndex}");
+
+            AccountApiClient.EnsureInstance().UpdateProfile(
+                AuthSession.Instance.Token,
+                body,
+                result =>
+                {
+                    if (result == null || !result.ok)
+                    {
+                        string message = result != null ? result.userMessage : "No se pudo guardar el perfil.";
+                        AuthTrace.Warn("Perfil PUT falló → " + (result != null ? result.errorCode : "null"));
+                        onDone?.Invoke(false, message);
+                        return;
+                    }
+
+                    ApplyFromServer(
+                        result.data.user.id,
+                        result.data.user.displayName,
+                        result.data.capsules);
+                    onDone?.Invoke(true, null);
+                });
+        }
+
+        private CapsulesDto ToCapsulesDto(int activeSlotIndex)
+        {
+            currentProfile.EnsureSlotsValid();
+            var dto = new CapsulesDto
+            {
+                activeSlotIndex = activeSlotIndex,
+                slots = new CapsuleSlotDto[UserProfile.SlotCount]
+            };
+
+            for (int i = 0; i < UserProfile.SlotCount; i++)
+            {
+                dto.slots[i] = new CapsuleSlotDto
+                {
+                    slotIndex = i,
+                    modelId = currentProfile.slots[i] != null &&
+                              !string.IsNullOrWhiteSpace(currentProfile.slots[i].modelId)
+                        ? currentProfile.slots[i].modelId
+                        : UserProfile.DefaultModelId
+                };
+            }
+
+            return dto;
+        }
+
+        private static bool HasValidCapsules(CapsulesDto capsules)
+        {
+            return capsules != null &&
+                   capsules.slots != null &&
+                   capsules.slots.Length == UserProfile.SlotCount;
+        }
+
+        private static CapsuleSlotDto FindSlot(CapsulesDto capsules, int slotIndex)
+        {
+            if (capsules?.slots == null)
+                return null;
+
+            for (int i = 0; i < capsules.slots.Length; i++)
+            {
+                var slot = capsules.slots[i];
+                if (slot != null && slot.slotIndex == slotIndex)
+                    return slot;
+            }
+
+            if (slotIndex >= 0 && slotIndex < capsules.slots.Length)
+                return capsules.slots[slotIndex];
+
+            return null;
+        }
+
+        /// <summary>
         /// Guarda el perfil actual en disco (JSON pretty-print).
         /// </summary>
         public bool Save()
@@ -231,8 +381,8 @@ namespace CapsuleArena.Core.Profile
             try
             {
                 string json = JsonUtility.ToJson(currentProfile, prettyPrint: true);
-                File.WriteAllText(path, json);
-                Debug.Log($"[UserDataManager] Save OK → {path}");
+            File.WriteAllText(path, json);
+            Debug.Log($"[UserDataManager] Save OK → {path}");
                 return true;
             }
             catch (Exception ex)
@@ -324,7 +474,7 @@ namespace CapsuleArena.Core.Profile
 
             // Límites razonables para UI/chat/marcadores
             const int minLen = 3;
-            const int maxLen = 16;
+            const int maxLen = 24;
 
             if (trimmed.Length < minLen || trimmed.Length > maxLen)
             {

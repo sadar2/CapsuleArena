@@ -1,0 +1,731 @@
+using System;
+using System.Collections;
+using System.Text;
+using UnityEngine;
+using UnityEngine.Networking;
+
+namespace CapsuleArena.Core.Auth
+{
+    /// <summary>
+    /// Cliente HTTP de autenticación (Fase 8.3.2).
+    ///
+    /// PARA QUÉ SIRVE
+    /// - Hablar con CapsuleArena-Server: register, login, /me, logout.
+    /// - No guarda sesión: eso lo hará AuthSession (8.3.3).
+    /// - No abre WebSocket: eso es 8.3.5.
+    ///
+    /// QUIÉN LO LLAMA
+    /// - Más adelante: LoginMenuPresenter.
+    /// - Ahora: cualquier script de prueba / EnsureInstance().
+    ///
+    /// QUÉ RECIBE / DEVUELVE
+    /// - Recibe email, password, displayName o token.
+    /// - Devuelve AccountApiResult&lt;T&gt; por callback (ok, errorCode, userMessage, data).
+    ///
+    /// SI FALLA
+    /// - Red / timeout → códigos NETWORK o TIMEOUT, no UNAUTHORIZED.
+    /// - 4xx/5xx → lee { "error": "..." } y lo traduce a mensaje de UI.
+    ///
+    /// URLs: BackendConfig (Host, Port, Timeout).
+    /// </summary>
+    public sealed class AccountApiClient : MonoBehaviour
+    {
+        public static AccountApiClient Instance { get; private set; }
+
+        private BackendConfig _config;
+
+        /// <summary>
+        /// Crea el cliente si no existe (DontDestroyOnLoad), igual que UserDataManager.
+        /// </summary>
+        public static AccountApiClient EnsureInstance()
+        {
+            if (Instance != null)
+                return Instance;
+
+            var go = new GameObject("AccountApiClient");
+            return go.AddComponent<AccountApiClient>();
+        }
+
+        private void Awake()
+        {
+            if (Instance != null && Instance != this)
+            {
+                Destroy(gameObject);
+                return;
+            }
+
+            Instance = this;
+            DontDestroyOnLoad(gameObject);
+            _config = BackendConfig.LoadDefault();
+            AuthTrace.Info("AccountApiClient listo (DontDestroyOnLoad).");
+        }
+
+        private void OnDestroy()
+        {
+            if (Instance == this)
+                Instance = null;
+        }
+
+        public void Register(string email, string password, string displayName, Action<AccountApiResult<RegisterResponseDto>> onDone)
+        {
+            AuthTrace.Info($"HTTP register email={email} displayName={displayName}");
+            StartCoroutine(RegisterRoutine(email, password, displayName, onDone));
+        }
+
+        public void Login(string email, string password, Action<AccountApiResult<LoginResponseDto>> onDone)
+        {
+            AuthTrace.Info($"HTTP login email={email}");
+            StartCoroutine(LoginRoutine(email, password, onDone));
+        }
+
+        public void GetMe(string token, Action<AccountApiResult<MeResponseDto>> onDone)
+        {
+            AuthTrace.Info($"HTTP GET /me token={AuthTrace.MaskToken(token)}");
+            StartCoroutine(GetMeRoutine(token, onDone));
+        }
+
+        public void Logout(string token, Action<AccountApiResult<LogoutResponseDto>> onDone)
+        {
+            AuthTrace.Info($"HTTP logout token={AuthTrace.MaskToken(token)}");
+            StartCoroutine(LogoutRoutine(token, onDone));
+        }
+
+        public void UpdateProfile(
+            string token,
+            UpdateProfileRequestDto body,
+            Action<AccountApiResult<UpdateProfileResponseDto>> onDone)
+        {
+            AuthTrace.Info(
+                $"HTTP PUT /me/profile token={AuthTrace.MaskToken(token)} " +
+                $"displayName='{(body != null ? body.displayName : "")}'");
+            StartCoroutine(UpdateProfileRoutine(token, body, onDone));
+        }
+
+        public void ListRooms(string token, Action<AccountApiResult<RoomListResponseDto>> onDone)
+        {
+            AuthTrace.Info("HTTP GET /rooms");
+            StartCoroutine(ListRoomsRoutine(token, onDone));
+        }
+
+        public void CreateRoom(string token, CreateRoomRequestDto body, Action<AccountApiResult<RoomResponseDto>> onDone)
+        {
+            AuthTrace.Info($"HTTP POST /rooms name='{(body != null ? body.name : "")}' port={(body != null ? body.port : 0)}");
+            StartCoroutine(CreateRoomRoutine(token, body, onDone));
+        }
+
+        public void JoinRoom(string token, string roomId, string password, Action<AccountApiResult<RoomResponseDto>> onDone)
+        {
+            AuthTrace.Info($"HTTP POST /rooms/{roomId}/join");
+            StartCoroutine(JoinRoomRoutine(token, roomId, password, onDone));
+        }
+
+        public void LeaveRoom(string token, string roomId, Action<AccountApiResult<LogoutResponseDto>> onDone)
+        {
+            AuthTrace.Info($"HTTP POST /rooms/{roomId}/leave");
+            StartCoroutine(LeaveRoomRoutine(token, roomId, onDone));
+        }
+
+        public void DeleteRoom(string token, string roomId, Action<AccountApiResult<LogoutResponseDto>> onDone)
+        {
+            AuthTrace.Info($"HTTP DELETE /rooms/{roomId}");
+            StartCoroutine(DeleteRoomRoutine(token, roomId, onDone));
+        }
+
+        public void HeartbeatRoom(string token, string roomId, Action<AccountApiResult<LogoutResponseDto>> onDone)
+        {
+            StartCoroutine(HeartbeatRoomRoutine(token, roomId, onDone));
+        }
+
+        public void ReportMatch(string token, ReportMatchRequestDto body, Action<AccountApiResult<ReportMatchResponseDto>> onDone)
+        {
+            AuthTrace.Info(
+                $"HTTP POST /matches/report result={(body != null ? body.result : "")} " +
+                $"ranked={(body != null && body.isRanked)} id={(body != null ? body.clientMatchId : "")}");
+            StartCoroutine(ReportMatchRoutine(token, body, onDone));
+        }
+
+        public void GetInternationalRanking(string token, int limit, Action<AccountApiResult<RankingResponseDto>> onDone)
+        {
+            if (!TryGetConfig(out _))
+            {
+                onDone?.Invoke(AccountApiResult<RankingResponseDto>.Fail(
+                    0, AccountApiErrorMessages.Config, AccountApiErrorMessages.ForCode(AccountApiErrorMessages.Config)));
+                return;
+            }
+
+            AuthTrace.Info($"HTTP GET /rankings/international limit={limit}");
+            StartCoroutine(GetRankingRoutine(token, _config.RankingsInternationalUrl + "?limit=" + limit, onDone));
+        }
+
+        public void GetRegionalRanking(string token, string continent, int limit, Action<AccountApiResult<RankingResponseDto>> onDone)
+        {
+            if (!TryGetConfig(out _))
+            {
+                onDone?.Invoke(AccountApiResult<RankingResponseDto>.Fail(
+                    0, AccountApiErrorMessages.Config, AccountApiErrorMessages.ForCode(AccountApiErrorMessages.Config)));
+                return;
+            }
+
+            string q = "?limit=" + limit;
+            if (!string.IsNullOrWhiteSpace(continent))
+                q += "&continent=" + UnityWebRequest.EscapeURL(continent.Trim().ToLowerInvariant());
+
+            AuthTrace.Info($"HTTP GET /rankings/regional{q}");
+            StartCoroutine(GetRankingRoutine(token, _config.RankingsRegionalUrl + q, onDone));
+        }
+
+        public void GetHealth(Action<AccountApiResult<HealthResponseDto>> onDone)
+        {
+            StartCoroutine(GetHealthRoutine(onDone));
+        }
+
+        private IEnumerator GetHealthRoutine(Action<AccountApiResult<HealthResponseDto>> onDone)
+        {
+            if (!TryGetConfig(out var fail))
+            {
+                onDone?.Invoke(AccountApiResult<HealthResponseDto>.Fail(0, fail.errorCode, fail.userMessage));
+                yield break;
+            }
+
+            yield return SendJson(
+                "GET",
+                _config.HealthUrl,
+                jsonBody: null,
+                bearerToken: null,
+                expectedSuccess: 200,
+                onDone: (status, json, result) =>
+                {
+                    if (!result.ok)
+                    {
+                        onDone?.Invoke(AccountApiResult<HealthResponseDto>.Fail(status, result.errorCode, result.userMessage));
+                        return;
+                    }
+
+                    var data = JsonUtility.FromJson<HealthResponseDto>(json);
+                    onDone?.Invoke(AccountApiResult<HealthResponseDto>.Success(status, data));
+                });
+        }
+
+        private IEnumerator RegisterRoutine(string email, string password, string displayName, Action<AccountApiResult<RegisterResponseDto>> onDone)
+        {
+            if (!TryGetConfig(out var fail))
+            {
+                onDone?.Invoke(AccountApiResult<RegisterResponseDto>.Fail(0, fail.errorCode, fail.userMessage));
+                yield break;
+            }
+
+            var body = new RegisterRequestDto
+            {
+                email = email ?? "",
+                password = password ?? "",
+                displayName = displayName ?? ""
+            };
+
+            yield return SendJson(
+                "POST",
+                _config.RegisterUrl,
+                JsonUtility.ToJson(body),
+                bearerToken: null,
+                expectedSuccess: 201,
+                onDone: (status, json, result) =>
+                {
+                    if (!result.ok)
+                    {
+                        onDone?.Invoke(AccountApiResult<RegisterResponseDto>.Fail(status, result.errorCode, result.userMessage));
+                        return;
+                    }
+
+                    var data = JsonUtility.FromJson<RegisterResponseDto>(json);
+                    if (data == null || data.user == null)
+                    {
+                        onDone?.Invoke(AccountApiResult<RegisterResponseDto>.Fail(status, AccountApiErrorMessages.Parse, AccountApiErrorMessages.ForCode(AccountApiErrorMessages.Parse)));
+                        return;
+                    }
+
+                    onDone?.Invoke(AccountApiResult<RegisterResponseDto>.Success(status, data));
+                });
+        }
+
+        private IEnumerator LoginRoutine(string email, string password, Action<AccountApiResult<LoginResponseDto>> onDone)
+        {
+            if (!TryGetConfig(out var fail))
+            {
+                onDone?.Invoke(AccountApiResult<LoginResponseDto>.Fail(0, fail.errorCode, fail.userMessage));
+                yield break;
+            }
+
+            var body = new LoginRequestDto
+            {
+                email = email ?? "",
+                password = password ?? ""
+            };
+
+            yield return SendJson(
+                "POST",
+                _config.LoginUrl,
+                JsonUtility.ToJson(body),
+                bearerToken: null,
+                expectedSuccess: 200,
+                onDone: (status, json, result) =>
+                {
+                    if (!result.ok)
+                    {
+                        onDone?.Invoke(AccountApiResult<LoginResponseDto>.Fail(status, result.errorCode, result.userMessage));
+                        return;
+                    }
+
+                    var data = JsonUtility.FromJson<LoginResponseDto>(json);
+                    if (data == null || data.user == null || string.IsNullOrEmpty(data.token))
+                    {
+                        onDone?.Invoke(AccountApiResult<LoginResponseDto>.Fail(status, AccountApiErrorMessages.Parse, AccountApiErrorMessages.ForCode(AccountApiErrorMessages.Parse)));
+                        return;
+                    }
+
+                    onDone?.Invoke(AccountApiResult<LoginResponseDto>.Success(status, data));
+                });
+        }
+
+        private IEnumerator GetMeRoutine(string token, Action<AccountApiResult<MeResponseDto>> onDone)
+        {
+            if (!TryGetConfig(out var fail))
+            {
+                onDone?.Invoke(AccountApiResult<MeResponseDto>.Fail(0, fail.errorCode, fail.userMessage));
+                yield break;
+            }
+
+            yield return SendJson(
+                "GET",
+                _config.MeUrl,
+                jsonBody: null,
+                bearerToken: token,
+                expectedSuccess: 200,
+                onDone: (status, json, result) =>
+                {
+                    if (!result.ok)
+                    {
+                        onDone?.Invoke(AccountApiResult<MeResponseDto>.Fail(status, result.errorCode, result.userMessage));
+                        return;
+                    }
+
+                    var data = JsonUtility.FromJson<MeResponseDto>(json);
+                    if (data == null || data.user == null)
+                    {
+                        onDone?.Invoke(AccountApiResult<MeResponseDto>.Fail(status, AccountApiErrorMessages.Parse, AccountApiErrorMessages.ForCode(AccountApiErrorMessages.Parse)));
+                        return;
+                    }
+
+                    onDone?.Invoke(AccountApiResult<MeResponseDto>.Success(status, data));
+                });
+        }
+
+        private IEnumerator UpdateProfileRoutine(
+            string token,
+            UpdateProfileRequestDto body,
+            Action<AccountApiResult<UpdateProfileResponseDto>> onDone)
+        {
+            if (!TryGetConfig(out var fail))
+            {
+                onDone?.Invoke(AccountApiResult<UpdateProfileResponseDto>.Fail(0, fail.errorCode, fail.userMessage));
+                yield break;
+            }
+
+            string jsonBody = body != null ? JsonUtility.ToJson(body) : "{}";
+
+            yield return SendJson(
+                "PUT",
+                _config.MeProfileUrl,
+                jsonBody,
+                bearerToken: token,
+                expectedSuccess: 200,
+                onDone: (status, json, result) =>
+                {
+                    if (!result.ok)
+                    {
+                        onDone?.Invoke(AccountApiResult<UpdateProfileResponseDto>.Fail(status, result.errorCode, result.userMessage));
+                        return;
+                    }
+
+                    var data = JsonUtility.FromJson<UpdateProfileResponseDto>(json);
+                    if (data == null || data.user == null)
+                    {
+                        onDone?.Invoke(AccountApiResult<UpdateProfileResponseDto>.Fail(
+                            status,
+                            AccountApiErrorMessages.Parse,
+                            AccountApiErrorMessages.ForCode(AccountApiErrorMessages.Parse)));
+                        return;
+                    }
+
+                    onDone?.Invoke(AccountApiResult<UpdateProfileResponseDto>.Success(status, data));
+                });
+        }
+
+        private IEnumerator ListRoomsRoutine(string token, Action<AccountApiResult<RoomListResponseDto>> onDone)
+        {
+            if (!TryGetConfig(out var fail))
+            {
+                onDone?.Invoke(AccountApiResult<RoomListResponseDto>.Fail(0, fail.errorCode, fail.userMessage));
+                yield break;
+            }
+
+            yield return SendJson(
+                "GET",
+                _config.RoomsUrl,
+                jsonBody: null,
+                bearerToken: token,
+                expectedSuccess: 200,
+                onDone: (status, json, result) =>
+                {
+                    if (!result.ok)
+                    {
+                        onDone?.Invoke(AccountApiResult<RoomListResponseDto>.Fail(status, result.errorCode, result.userMessage));
+                        return;
+                    }
+
+                    var data = JsonUtility.FromJson<RoomListResponseDto>(json);
+                    if (data == null)
+                        data = new RoomListResponseDto();
+                    if (data.rooms == null)
+                        data.rooms = Array.Empty<RoomDto>();
+
+                    onDone?.Invoke(AccountApiResult<RoomListResponseDto>.Success(status, data));
+                });
+        }
+
+        private IEnumerator CreateRoomRoutine(string token, CreateRoomRequestDto body, Action<AccountApiResult<RoomResponseDto>> onDone)
+        {
+            if (!TryGetConfig(out var fail))
+            {
+                onDone?.Invoke(AccountApiResult<RoomResponseDto>.Fail(0, fail.errorCode, fail.userMessage));
+                yield break;
+            }
+
+            yield return SendJson(
+                "POST",
+                _config.RoomsUrl,
+                body != null ? JsonUtility.ToJson(body) : "{}",
+                bearerToken: token,
+                expectedSuccess: 201,
+                onDone: (status, json, result) =>
+                {
+                    if (!result.ok)
+                    {
+                        onDone?.Invoke(AccountApiResult<RoomResponseDto>.Fail(status, result.errorCode, result.userMessage));
+                        return;
+                    }
+
+                    var data = JsonUtility.FromJson<RoomResponseDto>(json);
+                    if (data == null || data.room == null)
+                    {
+                        onDone?.Invoke(AccountApiResult<RoomResponseDto>.Fail(
+                            status, AccountApiErrorMessages.Parse, AccountApiErrorMessages.ForCode(AccountApiErrorMessages.Parse)));
+                        return;
+                    }
+
+                    onDone?.Invoke(AccountApiResult<RoomResponseDto>.Success(status, data));
+                });
+        }
+
+        private IEnumerator JoinRoomRoutine(string token, string roomId, string password, Action<AccountApiResult<RoomResponseDto>> onDone)
+        {
+            if (!TryGetConfig(out var fail))
+            {
+                onDone?.Invoke(AccountApiResult<RoomResponseDto>.Fail(0, fail.errorCode, fail.userMessage));
+                yield break;
+            }
+
+            var body = new JoinRoomRequestDto { password = password ?? "" };
+
+            yield return SendJson(
+                "POST",
+                _config.RoomJoinUrl(roomId),
+                JsonUtility.ToJson(body),
+                bearerToken: token,
+                expectedSuccess: 200,
+                onDone: (status, json, result) =>
+                {
+                    if (!result.ok)
+                    {
+                        onDone?.Invoke(AccountApiResult<RoomResponseDto>.Fail(status, result.errorCode, result.userMessage));
+                        return;
+                    }
+
+                    var data = JsonUtility.FromJson<RoomResponseDto>(json);
+                    if (data == null || data.room == null)
+                    {
+                        onDone?.Invoke(AccountApiResult<RoomResponseDto>.Fail(
+                            status, AccountApiErrorMessages.Parse, AccountApiErrorMessages.ForCode(AccountApiErrorMessages.Parse)));
+                        return;
+                    }
+
+                    onDone?.Invoke(AccountApiResult<RoomResponseDto>.Success(status, data));
+                });
+        }
+
+        private IEnumerator LeaveRoomRoutine(string token, string roomId, Action<AccountApiResult<LogoutResponseDto>> onDone)
+        {
+            if (!TryGetConfig(out var fail))
+            {
+                onDone?.Invoke(AccountApiResult<LogoutResponseDto>.Fail(0, fail.errorCode, fail.userMessage));
+                yield break;
+            }
+
+            yield return SendOkRoutine("POST", _config.RoomLeaveUrl(roomId), "{}", token, onDone);
+        }
+
+        private IEnumerator DeleteRoomRoutine(string token, string roomId, Action<AccountApiResult<LogoutResponseDto>> onDone)
+        {
+            if (!TryGetConfig(out var fail))
+            {
+                onDone?.Invoke(AccountApiResult<LogoutResponseDto>.Fail(0, fail.errorCode, fail.userMessage));
+                yield break;
+            }
+
+            yield return SendOkRoutine("DELETE", _config.RoomUrl(roomId), null, token, onDone);
+        }
+
+        private IEnumerator HeartbeatRoomRoutine(string token, string roomId, Action<AccountApiResult<LogoutResponseDto>> onDone)
+        {
+            if (!TryGetConfig(out var fail))
+            {
+                onDone?.Invoke(AccountApiResult<LogoutResponseDto>.Fail(0, fail.errorCode, fail.userMessage));
+                yield break;
+            }
+
+            yield return SendOkRoutine("POST", _config.RoomHeartbeatUrl(roomId), "{}", token, onDone);
+        }
+
+        private IEnumerator ReportMatchRoutine(string token, ReportMatchRequestDto body, Action<AccountApiResult<ReportMatchResponseDto>> onDone)
+        {
+            if (!TryGetConfig(out var fail))
+            {
+                onDone?.Invoke(AccountApiResult<ReportMatchResponseDto>.Fail(0, fail.errorCode, fail.userMessage));
+                yield break;
+            }
+
+            yield return SendJson(
+                "POST",
+                _config.MatchReportUrl,
+                body != null ? JsonUtility.ToJson(body) : "{}",
+                bearerToken: token,
+                expectedSuccess: 201,
+                onDone: (status, json, result) =>
+                {
+                    if (!result.ok)
+                    {
+                        onDone?.Invoke(AccountApiResult<ReportMatchResponseDto>.Fail(status, result.errorCode, result.userMessage));
+                        return;
+                    }
+
+                    var data = JsonUtility.FromJson<ReportMatchResponseDto>(json);
+                    if (data == null)
+                        data = new ReportMatchResponseDto { status = "ok" };
+
+                    onDone?.Invoke(AccountApiResult<ReportMatchResponseDto>.Success(status, data));
+                });
+        }
+
+        private IEnumerator GetRankingRoutine(string token, string url, Action<AccountApiResult<RankingResponseDto>> onDone)
+        {
+            if (!TryGetConfig(out var fail))
+            {
+                onDone?.Invoke(AccountApiResult<RankingResponseDto>.Fail(0, fail.errorCode, fail.userMessage));
+                yield break;
+            }
+
+            if (string.IsNullOrWhiteSpace(url))
+            {
+                onDone?.Invoke(AccountApiResult<RankingResponseDto>.Fail(
+                    0, AccountApiErrorMessages.Config, AccountApiErrorMessages.ForCode(AccountApiErrorMessages.Config)));
+                yield break;
+            }
+
+            yield return SendJson(
+                "GET",
+                url,
+                jsonBody: null,
+                bearerToken: token,
+                expectedSuccess: 200,
+                onDone: (status, json, result) =>
+                {
+                    if (!result.ok)
+                    {
+                        onDone?.Invoke(AccountApiResult<RankingResponseDto>.Fail(status, result.errorCode, result.userMessage));
+                        return;
+                    }
+
+                    var data = JsonUtility.FromJson<RankingResponseDto>(json);
+                    if (data == null)
+                        data = new RankingResponseDto();
+                    if (data.entries == null)
+                        data.entries = Array.Empty<RankingEntryDto>();
+
+                    onDone?.Invoke(AccountApiResult<RankingResponseDto>.Success(status, data));
+                });
+        }
+
+        private IEnumerator SendOkRoutine(
+            string method,
+            string url,
+            string jsonBody,
+            string token,
+            Action<AccountApiResult<LogoutResponseDto>> onDone)
+        {
+            yield return SendJson(
+                method,
+                url,
+                jsonBody,
+                bearerToken: token,
+                expectedSuccess: 200,
+                onDone: (status, json, result) =>
+                {
+                    if (!result.ok)
+                    {
+                        onDone?.Invoke(AccountApiResult<LogoutResponseDto>.Fail(status, result.errorCode, result.userMessage));
+                        return;
+                    }
+
+                    onDone?.Invoke(AccountApiResult<LogoutResponseDto>.Success(status, new LogoutResponseDto { status = "ok" }));
+                });
+        }
+
+        private IEnumerator LogoutRoutine(string token, Action<AccountApiResult<LogoutResponseDto>> onDone)
+        {
+            if (!TryGetConfig(out var fail))
+            {
+                onDone?.Invoke(AccountApiResult<LogoutResponseDto>.Fail(0, fail.errorCode, fail.userMessage));
+                yield break;
+            }
+
+            yield return SendJson(
+                "POST",
+                _config.LogoutUrl,
+                jsonBody: "{}",
+                bearerToken: token,
+                expectedSuccess: 200,
+                onDone: (status, json, result) =>
+                {
+                    if (!result.ok)
+                    {
+                        onDone?.Invoke(AccountApiResult<LogoutResponseDto>.Fail(status, result.errorCode, result.userMessage));
+                        return;
+                    }
+
+                    var data = string.IsNullOrWhiteSpace(json)
+                        ? new LogoutResponseDto { status = "ok" }
+                        : JsonUtility.FromJson<LogoutResponseDto>(json);
+
+                    onDone?.Invoke(AccountApiResult<LogoutResponseDto>.Success(status, data));
+                });
+        }
+
+        private bool TryGetConfig(out AccountApiResult<object> fail)
+        {
+            if (_config == null)
+                _config = BackendConfig.LoadDefault();
+
+            if (_config == null || string.IsNullOrEmpty(_config.HttpBaseUrl))
+            {
+                fail = AccountApiResult<object>.Fail(0, AccountApiErrorMessages.Config, AccountApiErrorMessages.ForCode(AccountApiErrorMessages.Config));
+                return false;
+            }
+
+            fail = null;
+            return true;
+        }
+
+        /// <summary>
+        /// Petición JSON genérica. No registra el body (puede contener password).
+        /// </summary>
+        private IEnumerator SendJson(
+            string method,
+            string url,
+            string jsonBody,
+            string bearerToken,
+            int expectedSuccess,
+            Action<int, string, AccountApiResult<object>> onDone)
+        {
+            using (var req = new UnityWebRequest(url, method))
+            {
+                if (!string.IsNullOrEmpty(jsonBody))
+                {
+                    byte[] raw = Encoding.UTF8.GetBytes(jsonBody);
+                    req.uploadHandler = new UploadHandlerRaw(raw);
+                    req.SetRequestHeader("Content-Type", "application/json");
+                }
+
+                req.downloadHandler = new DownloadHandlerBuffer();
+                req.timeout = _config.HttpTimeoutSeconds;
+                req.method = method;
+
+                if (!string.IsNullOrEmpty(bearerToken))
+                    req.SetRequestHeader("Authorization", "Bearer " + bearerToken);
+
+                AuthTrace.Info(
+                    $"HTTP → {method} {url} timeout={_config.HttpTimeoutSeconds}s " +
+                    $"host={_config.Host}:{_config.Port} body={AuthTrace.RedactJson(jsonBody)} " +
+                    $"auth={(string.IsNullOrEmpty(bearerToken) ? "no" : "Bearer " + AuthTrace.MaskToken(bearerToken))}");
+                yield return req.SendWebRequest();
+
+                int status = (int)req.responseCode;
+                string text = req.downloadHandler != null ? req.downloadHandler.text : "";
+
+                bool insecureBlocked = req.error != null &&
+                    (req.error.IndexOf("insecure", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                     req.error.IndexOf("non-secure", System.StringComparison.OrdinalIgnoreCase) >= 0);
+
+                bool connectionFailed =
+                    req.result == UnityWebRequest.Result.ConnectionError ||
+                    req.result == UnityWebRequest.Result.DataProcessingError ||
+                    status == 0 ||
+                    insecureBlocked;
+
+                if (connectionFailed)
+                {
+                    bool timeout = req.error != null && req.error.ToLowerInvariant().Contains("timeout");
+                    string code = timeout ? AccountApiErrorMessages.Timeout : AccountApiErrorMessages.Network;
+                    AuthTrace.Warn($"{method} {url} FALLO red → {code} result={req.result} error={req.error}");
+                    onDone?.Invoke(status, text, AccountApiResult<object>.Fail(status, code, AccountApiErrorMessages.ForCode(code)));
+                    yield break;
+                }
+
+                if (status == expectedSuccess)
+                {
+                    AuthTrace.Info($"{method} {url} ← HTTP {status} body={AuthTrace.RedactJson(text)}");
+                    onDone?.Invoke(status, text, AccountApiResult<object>.Success(status, null));
+                    yield break;
+                }
+
+                string errorCode = ReadErrorCode(text, status);
+                string message = AccountApiErrorMessages.ForCode(errorCode);
+                AuthTrace.Warn($"{method} {url} ← HTTP {status} error={errorCode} body={AuthTrace.RedactJson(text)}");
+                onDone?.Invoke(status, text, AccountApiResult<object>.Fail(status, errorCode, message));
+            }
+        }
+
+        private static string ReadErrorCode(string json, int status)
+        {
+            if (!string.IsNullOrWhiteSpace(json))
+            {
+                try
+                {
+                    var parsed = JsonUtility.FromJson<ApiErrorDto>(json);
+                    if (parsed != null && !string.IsNullOrWhiteSpace(parsed.error))
+                        return parsed.error.Trim();
+                }
+                catch
+                {
+                    // El cuerpo no era JSON de error; se usa el status HTTP.
+                }
+            }
+
+            if (status == 401)
+                return "UNAUTHORIZED";
+            if (status == 400)
+                return "VALIDATION_ERROR";
+            if (status >= 500)
+                return "INTERNAL_SERVER_ERROR";
+
+            return "HTTP_" + status;
+        }
+    }
+}
