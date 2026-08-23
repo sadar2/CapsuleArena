@@ -6,6 +6,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using CapsuleArena.Core.Networking.Models;
 using CapsuleArena.Core.Networking.Runtime;
+using CapsuleArena.UI;
 
 namespace CapsuleArena.UI.Networking
 {
@@ -47,6 +48,9 @@ namespace CapsuleArena.UI.Networking
         [Tooltip("Si está ON, al abrir el panel se abre la pestaña Join. (NO refresca automáticamente).")]
         [SerializeField] private bool autoOpenJoin = false;
 
+        [Header("Creation flow")]
+        [SerializeField] private MatchCreationController matchCreation;
+
         private OnlineQueueMode currentMode = OnlineQueueMode.OneVsOne;
 
         // Cache de rooms para mapear dropdown index -> RoomDescriptor
@@ -62,6 +66,9 @@ namespace CapsuleArena.UI.Networking
         {
             if (panelOnlineRoom == null)
                 panelOnlineRoom = gameObject;
+
+            if (matchCreation == null)
+                matchCreation = FindFirstObjectByType<MatchCreationController>(FindObjectsInactive.Include);
 
             if (hostTabButton) hostTabButton.onClick.AddListener(OpenHostTab);
             if (joinTabButton) joinTabButton.onClick.AddListener(OpenJoinTab);
@@ -117,21 +124,42 @@ namespace CapsuleArena.UI.Networking
         // --- API externa ---
         public void Open(OnlineQueueMode mode)
         {
-            currentMode = mode;
+            Open(mode, useTransition: true);
+        }
 
-            if (panelOnlineRoom) panelOnlineRoom.SetActive(true);
-            gameObject.SetActive(true);
+        public void Open(OnlineQueueMode mode, bool useTransition)
+        {
+            void Apply()
+            {
+                currentMode = mode;
 
-            SetError("");
-            SetStatus("");
+                matchCreation?.HideCreationContent();
 
-            hasRefreshedOnce = false;
-            ClearDropdownUI(); // ✅ limpia UI pero no cache
+                if (panelOnlineRoom) panelOnlineRoom.SetActive(true);
+                gameObject.SetActive(true);
 
-            if (autoOpenJoin)
-                OpenJoinTab();
-            else
-                OpenHostTab();
+                SetError("");
+                SetStatus("");
+
+                hasRefreshedOnce = false;
+                ClearDropdownUI();
+
+                if (autoOpenJoin)
+                    OpenJoinTab();
+                else
+                    OpenHostTab();
+            }
+
+            if (!useTransition)
+            {
+                Apply();
+                return;
+            }
+
+            if (PanelTransitionController.Instance != null && PanelTransitionController.Instance.IsBusy)
+                return;
+
+            PanelTransitionController.EnsureInstance().Transition(Apply);
         }
 
         // --- Tabs ---
@@ -329,6 +357,8 @@ namespace CapsuleArena.UI.Networking
 
             if (panelOnlineRoom) panelOnlineRoom.SetActive(false);
             else gameObject.SetActive(false);
+
+            matchCreation?.ShowCreationContent();
         }
 
         // --- UI helpers ---

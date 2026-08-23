@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 using CapsuleArena.Core.Networking.Models;
+using CapsuleArena.UI;
 using CapsuleArena.UI.Networking;
 
 public class MatchCreationController : MonoBehaviour
@@ -161,6 +162,8 @@ public class MatchCreationController : MonoBehaviour
         if (panelInputSelection != null) panelInputSelection.SetActive(false);
         if (blocker != null) blocker.SetActive(false);
         if (creationContent != null) creationContent.SetActive(true);
+        if (panelOnline != null) panelOnline.SetActive(true);
+        if (panelLocal != null) panelLocal.SetActive(true);
 
         // ✅ NUEVO: asegurar OnlineRoom cerrado al resetear
         if (onlineRoomPanelController != null && onlineRoomPanelController.gameObject.activeSelf)
@@ -191,6 +194,39 @@ public class MatchCreationController : MonoBehaviour
     public void OpenLocal1v1()
     {
         NotifySelected(MatchMode.Local_1v1);
+    }
+
+    /// <summary>
+    /// Entry point para EventTrigger de Image1vs1Online / Image2vs2Online.
+    /// Oculta PanelCreationContent antes de abrir la sala online.
+    /// </summary>
+    public void OpenOnlineFromEntry(OnlineQueueMode mode)
+    {
+        selectedMode = mode == OnlineQueueMode.OneVsOne
+            ? MatchMode.Online_1v1
+            : MatchMode.Online_2v2;
+
+        opt1vComputer?.SetSelected(false);
+        optLocal1v1?.SetSelected(false);
+        optOnline1v1?.SetSelected(selectedMode == MatchMode.Online_1v1);
+        optOnline2v2?.SetSelected(selectedMode == MatchMode.Online_2v2);
+
+        SetCreationEnabled(true);
+        OpenOnlineRoom(mode);
+    }
+
+    public void ShowCreationContent()
+    {
+        if (creationContent != null)
+            creationContent.SetActive(true);
+        if (panelOnline != null)
+            panelOnline.SetActive(true);
+    }
+
+    public void HideCreationContent()
+    {
+        if (creationContent != null)
+            creationContent.SetActive(false);
     }
 
     // ---------------- Flow ----------------
@@ -227,27 +263,44 @@ public class MatchCreationController : MonoBehaviour
             return;
         }
 
-        // Ocultar este contenido (para evitar pantallas mezcladas)
-        if (creationContent != null) creationContent.SetActive(false);
-        if (blocker != null) blocker.SetActive(false);
-        if (panelInputSelection != null) panelInputSelection.SetActive(false);
+        if (PanelTransitionController.Instance != null && PanelTransitionController.Instance.IsBusy)
+            return;
 
-        // Abrir el panel online en el modo correcto
-        onlineRoomPanelController.Open(mode);
+        PanelTransitionController.EnsureInstance().Transition(() =>
+        {
+            if (creationContent != null) creationContent.SetActive(false);
+            if (blocker != null) blocker.SetActive(false);
+            if (panelInputSelection != null) panelInputSelection.SetActive(false);
+            onlineRoomPanelController.Open(mode, useTransition: false);
+        });
     }
 
     private void OpenInputSelectionPanel()
     {
-        if (creationContent != null) creationContent.SetActive(true);
-        if (blocker != null) blocker.SetActive(true);
-        if (panelInputSelection != null) panelInputSelection.SetActive(true);
+        if (PanelTransitionController.Instance != null && PanelTransitionController.Instance.IsBusy)
+            return;
+
+        PanelTransitionController.EnsureInstance().Transition(() =>
+        {
+            if (creationContent != null) creationContent.SetActive(true);
+            if (panelOnline != null) panelOnline.SetActive(false);
+            if (blocker != null) blocker.SetActive(true);
+            if (panelInputSelection != null) panelInputSelection.SetActive(true);
+        });
     }
 
     public void CloseInputSelectionPanel()
     {
-        if (panelInputSelection != null) panelInputSelection.SetActive(false);
-        if (blocker != null) blocker.SetActive(false);
-        if (creationContent != null) creationContent.SetActive(true);
+        if (PanelTransitionController.Instance != null && PanelTransitionController.Instance.IsBusy)
+            return;
+
+        PanelTransitionController.EnsureInstance().Transition(() =>
+        {
+            if (panelInputSelection != null) panelInputSelection.SetActive(false);
+            if (blocker != null) blocker.SetActive(false);
+            if (creationContent != null) creationContent.SetActive(true);
+            if (panelOnline != null) panelOnline.SetActive(true);
+        });
     }
 
     // ---------------- Helpers ----------------

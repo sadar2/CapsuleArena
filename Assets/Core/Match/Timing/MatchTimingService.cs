@@ -1,4 +1,5 @@
 using System;
+using UnityEngine;
 
 namespace CapsuleArena.Core.Match.Timing
 {
@@ -79,6 +80,7 @@ namespace CapsuleArena.Core.Match.Timing
             if (_endedFired) return;
             _endedFired = true;
 
+            Debug.Log("[MatchTimerService] Match time expired.");
             OnMatchEnded?.Invoke();
         }
     }

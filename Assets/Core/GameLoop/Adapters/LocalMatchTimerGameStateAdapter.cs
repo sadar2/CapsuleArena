@@ -1,7 +1,7 @@
-using UnityEngine;
+using CapsuleArena.Core.GameLoop.Pause;
 using CapsuleArena.Core.Match.Timing;
 using Gameplay.Match;
-using System.Collections;
+using UnityEngine;
 
 namespace CapsuleArena.Core.GameLoop.Adapters
 {
@@ -12,6 +12,8 @@ namespace CapsuleArena.Core.GameLoop.Adapters
         [SerializeField] private LocalMatchTimerRunner timerRunner;
 
         private MatchTimerService _timer;
+        private LocalPauseController _pauseController;
+        private int _lastLoggedRemainingBucket = -1;
 
         private System.Collections.IEnumerator Start()
         {
@@ -49,14 +51,30 @@ namespace CapsuleArena.Core.GameLoop.Adapters
 
             _timer = timerRunner.Service;
 
-            if (gameStateManager.CurrentState == MatchState.Playing)
-                _timer.Start();
-            else
+            // Siempre Start primero: Pause/Resume sin Start dejan el reloj muerto.
+            _timer.Start();
+            if (gameStateManager.IsGameplayFrozen ||
+                gameStateManager.CurrentState != MatchState.Playing)
+            {
                 _timer.Pause();
-            Debug.Log("[Adapter] Subscribing to OnGameplayPauseChanged");
+            }
+
+            Debug.Log(
+                $"[LocalMatchTimerGameStateAdapter] Timer started. state={gameStateManager.CurrentState} " +
+                $"remaining={_timer.RemainingSeconds:F0}s running={_timer.IsRunning}",
+                this);
 
             GameStateManager.OnGameplayPauseChanged += HandleGameplayPauseChanged;
             _timer.OnMatchEnded += HandleMatchEnded;
+            _timer.OnMatchTimeChanged += HandleMatchTimeChanged;
+
+            _pauseController = LocalPauseController.Instance
+                ?? FindFirstObjectByType<LocalPauseController>();
+            if (_pauseController != null)
+            {
+                _pauseController.OnPaused += HandleSessionPause;
+                _pauseController.OnResumed += HandleSessionResume;
+            }
 
             Debug.Log("[LocalMatchTimerGameStateAdapter] Wired successfully.", this);
         }
@@ -66,20 +84,74 @@ namespace CapsuleArena.Core.GameLoop.Adapters
             GameStateManager.OnGameplayPauseChanged -= HandleGameplayPauseChanged;
 
             if (_timer != null)
+            {
                 _timer.OnMatchEnded -= HandleMatchEnded;
+                _timer.OnMatchTimeChanged -= HandleMatchTimeChanged;
+            }
+
+            if (_pauseController != null)
+            {
+                _pauseController.OnPaused -= HandleSessionPause;
+                _pauseController.OnResumed -= HandleSessionResume;
+            }
+        }
+
+        private void HandleSessionPause()
+        {
+            if (_timer != null)
+                _timer.Pause();
+        }
+
+        private void HandleSessionResume()
+        {
+            if (_timer != null && gameStateManager != null && gameStateManager.CurrentState == MatchState.Playing)
+                EnsureTimerRunning();
         }
 
         private void HandleGameplayPauseChanged(bool paused)
         {
-            Debug.Log($"[TimerAdapter] GameplayPauseChanged -> {paused}");
+            Debug.Log($"[TimerAdapter] GameplayPauseChanged -> {paused} remaining={_timer?.RemainingSeconds:F0}s");
 
-            if (paused) _timer.Pause();
-            else _timer.Resume();
+            if (_timer == null)
+                return;
+
+            if (paused)
+                _timer.Pause();
+            else
+                EnsureTimerRunning();
+        }
+
+        private void EnsureTimerRunning()
+        {
+            if (_timer == null)
+                return;
+
+            if (_timer.IsRunning)
+            {
+                _timer.Resume();
+                return;
+            }
+
+            _timer.Start();
+        }
+
+        private void HandleMatchTimeChanged(float remainingSeconds)
+        {
+            int bucket = Mathf.CeilToInt(remainingSeconds / 30f);
+            if (bucket == _lastLoggedRemainingBucket)
+                return;
+
+            _lastLoggedRemainingBucket = bucket;
+            Debug.Log(
+                $"[LocalMatchTimerGameStateAdapter] Match clock {remainingSeconds:F0}s remaining (running={_timer.IsRunning}).",
+                this);
         }
 
         private void HandleMatchEnded()
         {
-            gameStateManager.EndMatch();
+            Debug.Log("[LocalMatchTimerGameStateAdapter] Match ended by timer -> PostMatch.", this);
+            if (gameStateManager != null)
+                gameStateManager.EndMatch();
         }
     }
 }

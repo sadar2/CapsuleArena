@@ -152,6 +152,7 @@ public class MainMenuController : MonoBehaviour
     }
 }*/
 using UnityEngine;
+using CapsuleArena.UI;
 using CapsuleArena.UI.Menus.Rankings;
 
 public class MainMenuController : MonoBehaviour
@@ -184,6 +185,7 @@ public class MainMenuController : MonoBehaviour
         Cursor.visible = true;
 
         ResolveUiRoot();
+        PanelTransitionController.EnsureInstance();
 
         panelMainMenu = FindGOInChildrenSafe(uiRoot, panelMainMenuName);
         panelCreationPanel = FindGOInChildrenSafe(uiRoot, panelCreationName);
@@ -205,6 +207,13 @@ public class MainMenuController : MonoBehaviour
         if (panelConfirmExit != null) panelConfirmExit.SetActive(false);
 
         SetMainMenuBlocked(false);
+        CapsuleArena.Core.Audio.MusicService.EnsureInstance().PlayMenus();
+    }
+
+    private void Start()
+    {
+        // Login → MainMenu (o vuelta desde partida): aclara desde negro.
+        PanelTransitionController.EnsureInstance().ConsumePendingSceneFadeIn();
     }
 
     private void ResolveUiRoot()
@@ -235,16 +244,22 @@ public class MainMenuController : MonoBehaviour
     {
         if (panelConfirmExit != null && panelConfirmExit.activeSelf)
             return;
+        if (PanelTransitionController.Instance != null && PanelTransitionController.Instance.IsBusy)
+            return;
 
-        if (panelMainMenu != null) panelMainMenu.SetActive(false);
-        if (panelCreationPanel != null) panelCreationPanel.SetActive(true);
-
-        matchCreationController?.ResetState();
+        PanelTransitionController.EnsureInstance().Transition(() =>
+        {
+            if (panelMainMenu != null) panelMainMenu.SetActive(false);
+            if (panelCreationPanel != null) panelCreationPanel.SetActive(true);
+            matchCreationController?.ResetState();
+        });
     }
 
     public void OpenRankings()
     {
         if (panelConfirmExit != null && panelConfirmExit.activeSelf)
+            return;
+        if (PanelTransitionController.Instance != null && PanelTransitionController.Instance.IsBusy)
             return;
 
         var rankings = GetComponent<RankingsPanelController>();
@@ -257,26 +272,33 @@ public class MainMenuController : MonoBehaviour
             return;
         }
 
-        var panel = FindGOInChildrenSafe(uiRoot, "PanelRankings");
-        if (panel != null)
+        PanelTransitionController.EnsureInstance().Transition(() =>
         {
-            if (panelMainMenu != null) panelMainMenu.SetActive(false);
-            panel.SetActive(true);
-        }
-        else
-        {
-            Debug.LogError("[MainMenuController] OpenRankings: no hay RankingsPanelController ni PanelRankings.");
-        }
+            var panel = FindGOInChildrenSafe(uiRoot, "PanelRankings");
+            if (panel != null)
+            {
+                if (panelMainMenu != null) panelMainMenu.SetActive(false);
+                panel.SetActive(true);
+            }
+            else
+            {
+                Debug.LogError("[MainMenuController] OpenRankings: no hay RankingsPanelController ni PanelRankings.");
+            }
+        });
     }
 
     public void ReturnToMainMenu()
     {
-        matchCreationController?.ResetState();
+        if (PanelTransitionController.Instance != null && PanelTransitionController.Instance.IsBusy)
+            return;
 
-        if (panelCreationPanel != null) panelCreationPanel.SetActive(false);
-        if (panelMainMenu != null) panelMainMenu.SetActive(true);
-
-        CloseConfirmExit();
+        PanelTransitionController.EnsureInstance().Transition(() =>
+        {
+            matchCreationController?.ResetState();
+            if (panelCreationPanel != null) panelCreationPanel.SetActive(false);
+            if (panelMainMenu != null) panelMainMenu.SetActive(true);
+            CloseConfirmExit();
+        });
     }
 
     // --- Confirm Exit ---

@@ -84,3 +84,11 @@ Mensaje UI de `INVALID_RESET_CODE`: “Código o email incorrectos.”
 ## Otros
 
 Warnings de compilación menores (RPC Netcode, TMP wrapping, campos Inspector no leídos) se limpiaron al pasar; no cambian el diseño de Fase 9.
+
+---
+
+## Siguiente
+
+- **Fase 10:** escenarios + selector en PreMatch (`TFG FASE 10_Escenarios_PreMatch.md`).
+- **Fase 11:** gameplay de arena (`TFG FASE 11_Gameplay.md`).
+- **SMTP / Hotmail:** al final del TFG, no en 10 ni 11.

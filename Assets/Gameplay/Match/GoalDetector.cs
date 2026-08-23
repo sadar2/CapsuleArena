@@ -15,13 +15,30 @@ public class GoalDetector : MonoBehaviour
         Instance = this;
     }
 
+    private void OnDestroy()
+    {
+        if (Instance == this)
+            Instance = null;
+    }
+
     public bool TryRegisterGoal(Team team, Rigidbody ballRb)
     {
+        if (goalLocked)
+        {
+            Debug.Log($"[GoalDetector] Gol bloqueado (lock activo): {team}");
+            return false;
+        }
+
         Debug.Log($"GOAL DETECTADO: {team}");
-        if (goalLocked) return false;
+
+        if (OnGoalScored == null)
+        {
+            Debug.LogWarning("[GoalDetector] Gol detectado pero nadie está suscrito (GameStateManager).");
+            return false;
+        }
 
         goalLocked = true;
-        OnGoalScored?.Invoke(team);
+        OnGoalScored.Invoke(team);
         return true;
     }
 

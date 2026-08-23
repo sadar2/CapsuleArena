@@ -133,7 +133,7 @@ Tras un cambio de 9.3, basta copiar esos `.ts` y `docker compose up -d --build`.
 
 ### Evolución (fuera de esta fase)
 
-Sustituir `1983` por un código aleatorio de un solo uso, guardado con caducidad, enviado por SMTP (Hotmail). Las rutas y el panel Unity se mantienen.
+Sustituir `1983` por un código aleatorio de un solo uso, guardado con caducidad, enviado por SMTP (Hotmail). Las rutas y el panel Unity se mantienen. **No entra en Fase 10 ni 11**; se deja para el final del TFG.
 
 ---
 
@@ -141,3 +141,4 @@ Sustituir `1983` por un código aleatorio de un solo uso, guardado con caducidad
 
 - **Hecho en 8:** report post-partida, API rankings, login HTTP.
 - **Hecho en 9:** TLS, UI rankings, recuperar contraseña (mock).
+- **Siguiente (Unity):** Fase 10 escenarios/PreMatch, Fase 11 gameplay. SMTP al final.

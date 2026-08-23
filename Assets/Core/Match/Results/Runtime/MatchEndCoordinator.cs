@@ -91,6 +91,7 @@ namespace CapsuleArena.Core.Match.Results.Runtime
         // --------------------
         private void HandleTimeExpired()
         {
+            Debug.Log("[MatchEndCoordinator] Match ended by time.", this);
             if (!saveOnTimeExpired) return;
             SaveRecordOnce(MatchEndReason.TimeExpired, isRanked: true, logTag: "TimeExpired");
         }

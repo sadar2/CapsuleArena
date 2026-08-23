@@ -106,6 +106,9 @@ public sealed class NetworkPlayerInputGate : NetworkBehaviour
         foreach (var a in audios)
             a.enabled = isMine;
 
+        if (isMine)
+            DisableForeignMainCameras(cams);
+
         ResolveSyncTarget();
 
         if (_syncTransform != null && isMine)
@@ -124,6 +127,45 @@ public sealed class NetworkPlayerInputGate : NetworkBehaviour
         }
 
         Debug.Log($"[NetworkPlayerInputGate] OnNetworkSpawn owner={isMine} clientId={OwnerClientId} localId={NetworkManager.LocalClientId} sync={(_syncTransform != null ? _syncTransform.name : "null")}");
+    }
+
+    private void DisableForeignMainCameras(Camera[] myCams)
+    {
+        var all = Object.FindObjectsByType<Camera>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        for (int i = 0; i < all.Length; i++)
+        {
+            var cam = all[i];
+            if (cam == null) continue;
+
+            bool mine = false;
+            if (myCams != null)
+            {
+                for (int j = 0; j < myCams.Length; j++)
+                {
+                    if (myCams[j] == cam)
+                    {
+                        mine = true;
+                        break;
+                    }
+                }
+            }
+
+            if (mine) continue;
+
+            // Cámaras de clones offline / rival: apagar y quitar MainCamera.
+            if (cam.CompareTag("MainCamera"))
+                cam.tag = "Untagged";
+
+            var listener = cam.GetComponent<AudioListener>();
+            if (listener != null)
+                listener.enabled = false;
+
+            // Solo apagar cámaras que no pertenecen a un NetworkObject spawneado ajeno
+            // (esas ya las gestiona su propio InputGate). Clones sin NetworkObject sí.
+            var no = cam.GetComponentInParent<NetworkObject>();
+            if (no == null || !no.IsSpawned)
+                cam.gameObject.SetActive(false);
+        }
     }
 
     private System.Collections.IEnumerator ResetLocalCameraDeferred()

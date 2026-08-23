@@ -681,7 +681,7 @@ namespace CapsuleArena.Core.Networking.Runtime
 
             currentRoom = null;
             _preMatchStarted = false;
-            OnlinePreMatchService.Instance?.EndPreMatchLocal();
+            OnlinePreMatchService.Instance?.NotifyNetworkSessionEnded();
             UnhookLeaveMessaging();
 
             Time.timeScale = 1f;
@@ -715,7 +715,7 @@ namespace CapsuleArena.Core.Networking.Runtime
 
             currentRoom = null;
             _preMatchStarted = false;
-            OnlinePreMatchService.Instance?.EndPreMatchLocal();
+            OnlinePreMatchService.Instance?.NotifyNetworkSessionEnded();
             UnhookLeaveMessaging();
 
             Time.timeScale = 1f;
@@ -733,7 +733,10 @@ namespace CapsuleArena.Core.Networking.Runtime
             string scene = string.IsNullOrWhiteSpace(mainMenuSceneName) ? "Scene_MainMenu" : mainMenuSceneName;
             if (SceneManager.GetActiveScene().name == scene)
             {
-                EnsureLeaveBanner();
+                if (!CapsuleArena.UI.Networking.OnlineMatchReportEndPanelController.IsPanelAvailableInScene())
+                    SceneManager.LoadScene(scene);
+                else
+                    EnsureLeaveBanner();
                 return;
             }
 

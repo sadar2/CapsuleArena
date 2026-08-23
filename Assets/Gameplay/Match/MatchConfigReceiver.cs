@@ -36,4 +36,16 @@ public class MatchConfigReceiver : MonoBehaviour
 
         Debug.Log($"[MatchConfigReceiver] Loaded config: P1={Config.player1Input}, P2={Config.player2Input}, Duration={Config.matchDurationMinutes}");
     }
+
+    /// <summary>
+    /// Relee MatchConfigStore (el Instance DDOL puede quedarse con una config antigua).
+    /// </summary>
+    public void RefreshFromStore()
+    {
+        if (!MatchConfigStore.HasConfig || MatchConfigStore.Current == null)
+            return;
+
+        Config = MatchConfigStore.Current;
+        Debug.Log($"[MatchConfigReceiver] Refreshed from store: Duration={Config.matchDurationMinutes}");
+    }
 }

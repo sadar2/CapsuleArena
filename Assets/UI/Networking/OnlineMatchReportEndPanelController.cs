@@ -84,6 +84,14 @@ namespace CapsuleArena.UI.Networking
         }
 
         /// <summary>
+        /// True si MainMenu aún tiene PanelReportEndGame (p. ej. no destruido tras partida anterior).
+        /// </summary>
+        public static bool IsPanelAvailableInScene()
+        {
+            return ResolvePanelReportEndGame() != null;
+        }
+
+        /// <summary>
         /// Llamar al volver a MainMenu: destruye el panel DDOL y el helper efímero
         /// para no bloquear raycasts ni pisar el UIController de la escena.
         /// </summary>
@@ -336,8 +344,7 @@ namespace CapsuleArena.UI.Networking
 
         public void Show(int teamAScore, int teamBScore, int durationMinutes)
         {
-            if (panelRoot == null)
-                panelRoot = ResolvePanelReportEndGame();
+            EnsurePanelBound();
 
             WireFromHierarchy();
             WireClicks();
@@ -365,11 +372,7 @@ namespace CapsuleArena.UI.Networking
 
             OnlineMatchEndOverlay.Hide();
 
-            if (_assets != null && backgroundImage != null)
-            {
-                backgroundImage.sprite = draw ? _assets.evenBackground : _assets.victoryBackground;
-                backgroundImage.color = Color.white;
-            }
+            ApplyBackgroundForResult(draw);
 
             ApplyTeamResultIcon(teamAImage, draw, teamAWins);
             ApplyTeamResultIcon(teamBImage, draw, !teamAWins && !draw);
@@ -385,8 +388,9 @@ namespace CapsuleArena.UI.Networking
 
             _open = true;
             _openedAt = Time.unscaledTime;
+            CapsuleArena.Core.Audio.MusicService.EnsureInstance().PlayEndMatch();
             Debug.Log(
-                $"[OnlineMatchReportEndPanel] Open score={teamAScore}-{teamBScore} duration={durationMinutes}min");
+                $"[OnlineMatchReportEndPanel] Open score={teamAScore}-{teamBScore} duration={durationMinutes}min draw={draw}");
         }
 
         public void Close()
@@ -394,6 +398,53 @@ namespace CapsuleArena.UI.Networking
             _open = false;
             if (panelRoot != null)
                 panelRoot.SetActive(false);
+        }
+
+        /// <summary>
+        /// Tras la 1ª partida ReleasePreservedPanel destruye el panel DDOL; en la 2ª hay que
+        /// volver a enlazarlo desde MainMenu o desde _preservedPanel.
+        /// </summary>
+        private void EnsurePanelBound()
+        {
+            if (panelRoot != null)
+                return;
+
+            panelRoot = ResolvePanelReportEndGame();
+            if (panelRoot == null)
+                return;
+
+            _wired = false;
+            BindPanelRoot(panelRoot);
+        }
+
+        private void ApplyBackgroundForResult(bool draw)
+        {
+            if (backgroundImage == null)
+                return;
+
+            Sprite sprite = null;
+            if (_assets != null)
+            {
+                sprite = draw ? _assets.evenBackground : _assets.victoryBackground;
+                if (draw && sprite == null)
+                {
+                    Debug.LogWarning(
+                        "[OnlineMatchReportEndPanel] evenBackground no asignado en MatchReportUiAssets.");
+                }
+            }
+
+            if (sprite != null)
+            {
+                backgroundImage.sprite = sprite;
+                backgroundImage.color = Color.white;
+                backgroundImage.enabled = true;
+            }
+            else if (draw)
+            {
+                // Evita dejar el sprite de victoria de una partida anterior o del prefab.
+                backgroundImage.sprite = null;
+                backgroundImage.color = new Color(0.35f, 0.35f, 0.4f, 0.92f);
+            }
         }
 
         private void ApplyTeamResultIcon(Graphic graphic, bool draw, bool winner)
@@ -407,7 +458,7 @@ namespace CapsuleArena.UI.Networking
             else if (winner)
                 sprite = _assets.coronaSprite;
             else
-                sprite = _assets.churroSprite;
+                sprite = _assets.loserSprite;
 
             ApplySpriteToGraphic(graphic, sprite);
         }
@@ -560,6 +611,7 @@ namespace CapsuleArena.UI.Networking
                 return;
 
             Close();
+            CapsuleArena.Core.Audio.MusicService.EnsureInstance().PlayMenus();
             ReleasePreservedPanel();
             OnlineLobbyService2.RestoreMenuCursor();
 
@@ -615,6 +667,9 @@ namespace CapsuleArena.UI.Networking
 
         private void WireClicks()
         {
+            if (_wired)
+                return;
+
             WireGraphicClick(returnButton, CloseAndReturnToMenu);
             WireGraphicClick(sendChatImage, OnSendChatClicked);
             if (chatInput != null)
@@ -622,16 +677,32 @@ namespace CapsuleArena.UI.Networking
                 chatInput.onSubmit.RemoveAllListeners();
                 chatInput.onSubmit.AddListener(_ => OnSendChatClicked());
             }
+
+            _wired = true;
         }
 
         private void WireFromHierarchy()
         {
-            if (_wired || panelRoot == null)
+            if (panelRoot == null)
                 return;
 
             var root = panelRoot.transform;
 
-            backgroundImage ??= panelRoot.GetComponent<Image>();
+            // Siempre re-resolver fondo (puede quedar sprite de victoria de partida anterior).
+            backgroundImage = panelRoot.GetComponent<Image>();
+            if (backgroundImage == null)
+                backgroundImage = FindGraphic(root, "BackgroundImage", "Background", "PanelBackground") as Image;
+            if (backgroundImage == null)
+            {
+                foreach (var img in root.GetComponentsInChildren<Image>(true))
+                {
+                    if (img != null && img.gameObject != panelRoot)
+                    {
+                        backgroundImage = img;
+                        break;
+                    }
+                }
+            }
             teamAImage = FindGraphic(root, "TeamAImage");
             teamBImage = FindGraphic(root, "TeamBImage");
 
@@ -654,7 +725,6 @@ namespace CapsuleArena.UI.Networking
             chatInput = root.GetComponentInChildren<TMP_InputField>(true);
             sendChatImage = FindGraphic(root, "SendChatImage", "EnviarButton", "SendButton");
 
-            _wired = true;
             Debug.Log(
                 "[OnlineMatchReportEndPanel] Cableado hierarchy. " +
                 $"AGoals={teamAGoalsText != null} BGoals={teamBGoalsText != null} " +

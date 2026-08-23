@@ -113,4 +113,5 @@ HTTPS de producción / rankings UI / recuperar password → **Fase 9** (ver `TFG
 ## Relación con fases
 
 - **7.3–7.5:** se reemplazó mock de auth y salas; se mantiene Netcode host/client.
-- **Fase 9:** UI rankings, HTTPS, recuperar password (completa; ver `TFG FASE 9_HTTPS_Rankings_Auth.md`). SMTP real aplazado.
+- **Fase 9:** UI rankings, HTTPS, recuperar password (completa; ver `TFG FASE 9_HTTPS_Rankings_Auth.md`).
+- **Fase 10–11:** escenarios + gameplay (Unity). SMTP real al final del TFG.

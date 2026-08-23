@@ -1,5 +1,6 @@
 using System.Text;
 using CapsuleArena.Core.Auth;
+using CapsuleArena.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
@@ -76,30 +77,45 @@ namespace CapsuleArena.UI.Menus.Rankings
                 return;
             }
 
-            var mainMenu = FindNamed("PanelMainMenu");
-            if (mainMenu != null)
-                mainMenu.SetActive(false);
+            if (PanelTransitionController.Instance != null && PanelTransitionController.Instance.IsBusy)
+                return;
 
-            _regional = false;
-            panelRoot.SetActive(true);
-            panelRoot.transform.SetAsLastSibling();
-            PaintTabEmphasis();
-            Refresh();
+            PanelTransitionController.EnsureInstance().Transition(() =>
+            {
+                var mainMenu = FindNamed("PanelMainMenu");
+                if (mainMenu != null)
+                    mainMenu.SetActive(false);
+
+                _regional = false;
+                panelRoot.SetActive(true);
+                panelRoot.transform.SetAsLastSibling();
+                PaintTabEmphasis();
+                Refresh();
+                CapsuleArena.Core.Audio.MusicService.EnsureInstance().PlayRankings();
+            });
         }
 
         public void Close()
         {
-            _requestId++;
-            ClearMessages();
-            if (listArenaText != null)
-                listArenaText.text = "";
+            if (PanelTransitionController.Instance != null && PanelTransitionController.Instance.IsBusy)
+                return;
 
-            if (panelRoot != null)
-                panelRoot.SetActive(false);
+            PanelTransitionController.EnsureInstance().Transition(() =>
+            {
+                _requestId++;
+                ClearMessages();
+                if (listArenaText != null)
+                    listArenaText.text = "";
 
-            var mainMenu = FindNamed("PanelMainMenu");
-            if (mainMenu != null)
-                mainMenu.SetActive(true);
+                if (panelRoot != null)
+                    panelRoot.SetActive(false);
+
+                var mainMenu = FindNamed("PanelMainMenu");
+                if (mainMenu != null)
+                    mainMenu.SetActive(true);
+
+                CapsuleArena.Core.Audio.MusicService.EnsureInstance().PlayMenus();
+            });
         }
 
         public void ShowInternational()

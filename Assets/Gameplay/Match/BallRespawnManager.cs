@@ -18,9 +18,32 @@ namespace Gameplay.Match
         private Transform[] spawns;
         private int lastIndex = -1;
 
+        private bool _initialSpawnDone;
+
         private void Start()
         {
             CacheSpawnsForMode(MatchRuntime.Mode);
+            TryInitialSpawnLocal();
+        }
+
+        /// <summary>
+        /// Coloca la pelota en un spawn del tema al empezar partida local (la escena suele dejarla en otra posición).
+        /// </summary>
+        public void TryInitialSpawnLocal()
+        {
+            if (_initialSpawnDone)
+                return;
+
+            var nm = NetworkManager.Singleton;
+            if (nm != null && nm.IsListening)
+                return;
+
+            if (ballRb == null || spawns == null || spawns.Length == 0)
+                return;
+
+            RespawnNow();
+            _initialSpawnDone = true;
+            Debug.Log($"[BallRespawnManager] Pelota colocada en spawn inicial: {ballRb.position}", this);
         }
 
         public void CacheSpawnsForMode(MatchMode mode)
@@ -41,6 +64,14 @@ namespace Gameplay.Match
 
             Debug.Log($"[BallRespawnManager] Spawns cacheados ({mode}): {count}", this);
         }
+
+        public void BindBall(Rigidbody rb)
+        {
+            if (rb != null)
+                ballRb = rb;
+        }
+
+        public Rigidbody BoundBall => ballRb;
 
         public void RespawnNow()
         {

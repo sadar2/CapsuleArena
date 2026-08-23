@@ -26,9 +26,20 @@ namespace CapsuleArena.Core.Match.Timing
                 return;
             }
 
+            if (localClock != null)
+                localClock.UseUnscaledTime = true;
+
             MatchConfig cfg = null;
 
-            if (MatchConfigReceiver.Instance != null && MatchConfigReceiver.Instance.Config != null)
+            // MatchConfigStore es la fuente de verdad del launch; Receiver puede quedar stale (DDOL).
+            if (MatchConfigStore.HasConfig && MatchConfigStore.Current != null)
+            {
+                Debug.Log("[LocalMatchTimerRunner] Using MatchConfigStore.Current", this);
+                cfg = MatchConfigStore.Current;
+                if (MatchConfigReceiver.Instance != null)
+                    MatchConfigReceiver.Instance.RefreshFromStore();
+            }
+            else if (MatchConfigReceiver.Instance != null && MatchConfigReceiver.Instance.Config != null)
             {
                 Debug.Log("[LocalMatchTimerRunner] Using MatchConfigReceiver.Instance.Config", this);
                 cfg = MatchConfigReceiver.Instance.Config;
@@ -41,12 +52,6 @@ namespace CapsuleArena.Core.Match.Timing
                     Debug.Log("[LocalMatchTimerRunner] Using FindFirstObjectByType<MatchConfigReceiver>().Config", this);
                     cfg = receiver.Config;
                 }
-            }
-
-            if (cfg == null && MatchConfigStore.HasConfig && MatchConfigStore.Current != null)
-            {
-                Debug.Log("[LocalMatchTimerRunner] Using MatchConfigStore.Current", this);
-                cfg = MatchConfigStore.Current;
             }
 
             if (cfg == null)

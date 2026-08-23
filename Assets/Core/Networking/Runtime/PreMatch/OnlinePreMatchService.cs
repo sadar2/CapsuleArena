@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using CapsuleArena.Core.Auth;
+using CapsuleArena.Core.Networking.Models;
 using CapsuleArena.Core.Profile;
 using CapsuleArena.Core.Profile.Models;
 using Unity.Collections;
@@ -48,18 +49,33 @@ namespace CapsuleArena.Core.Networking.Runtime.PreMatch
         private const string MsgRoster = "CA_PM_ROSTER";
         private const string MsgChat = "CA_PM_CHAT";
         private const string MsgStart = "CA_PM_START";
+        private const string MsgRequestProfile = "CA_PM_REQ_PROFILE";
         private const string MsgHello = "CA_PM_HELLO"; // cliente → host: "ya estoy listo, mándame Enter"
+        private const string MsgSettings = "CA_PM_SETTINGS"; // host → todos: duration + stage
 
         private const int MaxPlayers = 4;
         private const int MaxChatLen = 120;
+        private const int MinDurationMinutes = 2;
+        private const int MaxDurationMinutes = 15;
+        private const int MaxStageIndex = 2;
+
+        private static readonly string[] StageArenaIds =
+        {
+            "chinese_castle",
+            "japanese_hood",
+            "old_ruins"
+        };
 
         [Header("Runtime")]
         [SerializeField] private bool isActive;
         [SerializeField] private List<PreMatchPlayerSlot> roster = new();
+        [SerializeField] private int matchDurationMinutes = MinDurationMinutes;
+        [SerializeField] private int stageIndex;
 
         private bool _messagingHooked;
         private string _pendingMatchSceneName;
         private Coroutine _inviteRoutine;
+        private Coroutine _startMatchRoutine;
 
         /// <summary>
         /// Copia del modelId por clientId al pulsar Start (sobrevive al cierre del panel).
@@ -72,6 +88,15 @@ namespace CapsuleArena.Core.Networking.Runtime.PreMatch
         /// <summary>Copia de solo lectura del roster actual.</summary>
         public IReadOnlyList<PreMatchPlayerSlot> Roster => roster;
 
+        /// <summary>Duración elegida en PreMatch (2..15 min).</summary>
+        public int MatchDurationMinutes => matchDurationMinutes;
+
+        /// <summary>Índice de escenario (0=ChineseCastle, 1=JapanesseHood, 2=OldRuins).</summary>
+        public int StageIndex => stageIndex;
+
+        /// <summary>arenaId estable del escenario seleccionado.</summary>
+        public string SelectedArenaId => ResolveArenaId(stageIndex);
+
         /// <summary>Se dispara al entrar en pre-partida (host y clientes).</summary>
         public event Action OnPreMatchStarted;
 
@@ -80,6 +105,9 @@ namespace CapsuleArena.Core.Networking.Runtime.PreMatch
 
         /// <summary>Se dispara al recibir una línea de chat (displayName, message).</summary>
         public event Action<string, string> OnChatMessage;
+
+        /// <summary>Se dispara al cambiar duración o escenario (host y clientes).</summary>
+        public event Action OnSettingsChanged;
 
         /// <summary>Se dispara justo antes de cargar la escena de partida.</summary>
         public event Action OnMatchStarting;
@@ -120,10 +148,22 @@ namespace CapsuleArena.Core.Networking.Runtime.PreMatch
         /// <summary>
         /// Registra los handlers de CustomMessaging.
         /// Llamar DESPUÉS de StartHost/StartClient (CustomMessagingManager listo).
+        /// Re-registra siempre: tras Shutdown el NetworkManager es nuevo y los handlers
+        /// del manager anterior ya no reciben MsgEnter / MsgRoster (2ª partida sin PreMatch UI).
         /// </summary>
         public void PrepareForNetworkSession()
         {
+            UnhookMessaging();
             HookMessaging();
+        }
+
+        /// <summary>
+        /// Llamar al cerrar sesión Netcode (Shutdown) para no dejar handlers colgados.
+        /// </summary>
+        public void NotifyNetworkSessionEnded()
+        {
+            UnhookMessaging();
+            EndPreMatchLocal();
         }
 
         /// <summary>
@@ -163,6 +203,8 @@ namespace CapsuleArena.Core.Networking.Runtime.PreMatch
             }
 
             _pendingMatchSceneName = matchSceneName;
+            matchDurationMinutes = MinDurationMinutes;
+            stageIndex = 0;
             HookMessaging();
             EnterLocalPreMatch();
 
@@ -170,6 +212,7 @@ namespace CapsuleArena.Core.Networking.Runtime.PreMatch
             SubmitLocalProfileToServer();
             RebuildRosterFromServerConnections();
             BroadcastRoster();
+            BroadcastSettings();
 
             // Reenvía Enter varias veces: el cliente puede aún no haber registrado handlers
             // en el mismo frame en que se conecta.
@@ -192,6 +235,39 @@ namespace CapsuleArena.Core.Networking.Runtime.PreMatch
             Debug.Log($"[OnlinePreMatchService] InviteClientToPreMatch id={clientId}");
             SendEnterToClient(clientId);
             BroadcastRoster();
+            BroadcastSettings();
+        }
+
+        /// <summary>SOLO HOST: cambia la duración (2..15) y sincroniza a guests.</summary>
+        public void SetMatchDurationMinutes(int minutes)
+        {
+            var nm = NetworkManager.Singleton;
+            if (nm == null || !nm.IsServer || !isActive)
+                return;
+
+            int clamped = Mathf.Clamp(minutes, MinDurationMinutes, MaxDurationMinutes);
+            if (clamped == matchDurationMinutes)
+                return;
+
+            matchDurationMinutes = clamped;
+            OnSettingsChanged?.Invoke();
+            BroadcastSettings();
+        }
+
+        /// <summary>SOLO HOST: cambia el escenario (0..2) y sincroniza a guests.</summary>
+        public void SetStageIndex(int index)
+        {
+            var nm = NetworkManager.Singleton;
+            if (nm == null || !nm.IsServer || !isActive)
+                return;
+
+            int clamped = Mathf.Clamp(index, 0, MaxStageIndex);
+            if (clamped == stageIndex)
+                return;
+
+            stageIndex = clamped;
+            OnSettingsChanged?.Invoke();
+            BroadcastSettings();
         }
 
         /// <summary>
@@ -262,23 +338,98 @@ namespace CapsuleArena.Core.Networking.Runtime.PreMatch
                 return;
             }
 
-            Debug.Log($"[OnlinePreMatchService] Host starting match -> {_pendingMatchSceneName}");
+            if (_startMatchRoutine != null)
+            {
+                Debug.LogWarning("[OnlinePreMatchService] StartMatch ya en curso.");
+                return;
+            }
 
-            // Refresca el perfil local del host por si cambió el armario
+            Debug.Log(
+                $"[OnlinePreMatchService] Host starting match -> {_pendingMatchSceneName} " +
+                $"duration={matchDurationMinutes}min stage={stageIndex} arenaId={SelectedArenaId}");
+
+            _startMatchRoutine = StartCoroutine(StartMatchRoutine());
+        }
+
+        private System.Collections.IEnumerator StartMatchRoutine()
+        {
+            var nm = NetworkManager.Singleton;
+            if (nm == null || !nm.IsServer)
+            {
+                _startMatchRoutine = null;
+                yield break;
+            }
+
+            // Pide perfiles frescos (cápsula/color) antes del snapshot.
+            BroadcastNamedMessage(MsgRequestProfile, _ => { }, sendToHost: false);
+            SubmitLocalProfileToServer();
+
+            // Un frame + margen corto para que lleguen CA_PM_PROFILE y se procese CA_PM_START
+            // en clientes ANTES de LoadScene (evita tema chino en guest + modelIds viejos).
+            yield return null;
+            yield return new WaitForSecondsRealtime(0.15f);
+
+            if (nm == null || !nm.IsServer)
+            {
+                _startMatchRoutine = null;
+                yield break;
+            }
+
             SubmitLocalProfileToServer();
             SnapshotRosterForMatch();
+            CommitMatchConfigForOnline();
 
-            // Avisa a clientes (UI puede mostrar "Cargando...")
+            // Avisa a clientes (UI + MatchConfig arenaId/duration/stage) ANTES de cargar escena.
             BroadcastNamedMessage(MsgStart, writer =>
             {
                 WriteString(writer, _pendingMatchSceneName);
-            }, sendToHost: true);
+                writer.WriteValueSafe(matchDurationMinutes);
+                writer.WriteValueSafe(stageIndex);
+            }, sendToHost: false);
 
             OnMatchStarting?.Invoke();
             CapsuleArena.UI.Networking.OnlineMatchReportEndPanelController.PreservePanelAcrossMatch();
             isActive = false;
 
+            // Deja que CustomMessaging entregue MsgStart antes del cambio de escena.
+            yield return null;
+            yield return new WaitForSecondsRealtime(0.1f);
+
+            if (nm == null || !nm.IsServer || string.IsNullOrWhiteSpace(_pendingMatchSceneName))
+            {
+                _startMatchRoutine = null;
+                yield break;
+            }
+
+            Debug.Log(
+                $"[OnlinePreMatchService] LoadScene after sync arenaId={SelectedArenaId} " +
+                $"scene={_pendingMatchSceneName}");
             nm.SceneManager.LoadScene(_pendingMatchSceneName, UnityEngine.SceneManagement.LoadSceneMode.Single);
+            _startMatchRoutine = null;
+        }
+
+        private void CommitMatchConfigForOnline()
+        {
+            var cfg = new MatchConfig
+            {
+                sessionType = SessionType.Online,
+                onlineMode = OnlineMode.OneVsOne,
+                arenaScene = _pendingMatchSceneName ?? "SceneOnlineMatch",
+                arenaId = SelectedArenaId,
+                matchDurationMinutes = matchDurationMinutes
+            };
+
+            var lobby = OnlineLobbyService2.Instance;
+            if (lobby != null && lobby.CurrentRoom != null &&
+                lobby.CurrentRoom.mode == OnlineQueueMode.TwoVsTwo)
+            {
+                cfg.onlineMode = OnlineMode.TwoVsTwo;
+            }
+
+            MatchConfigStore.Set(cfg);
+            Debug.Log(
+                $"[OnlinePreMatchService] MatchConfigStore set duration={cfg.matchDurationMinutes} " +
+                $"arenaId={cfg.arenaId} scene={cfg.arenaScene}");
         }
 
         /// <summary>
@@ -332,7 +483,10 @@ namespace CapsuleArena.Core.Networking.Runtime.PreMatch
         {
             isActive = false;
             roster = CreateEmptyRoster();
+            matchDurationMinutes = MinDurationMinutes;
+            stageIndex = 0;
             OnRosterChanged?.Invoke(roster);
+            OnSettingsChanged?.Invoke();
         }
 
         // =====================================================================
@@ -398,10 +552,43 @@ namespace CapsuleArena.Core.Networking.Runtime.PreMatch
                 }
 
                 BroadcastRoster();
+                BroadcastSettings();
                 Debug.Log($"[OnlinePreMatchService] InviteAllClients attempt={attempt + 1}");
             }
 
             _inviteRoutine = null;
+        }
+
+        private void BroadcastSettings()
+        {
+            var nm = NetworkManager.Singleton;
+            if (nm == null || !nm.IsServer || nm.CustomMessagingManager == null)
+                return;
+
+            BroadcastNamedMessage(MsgSettings, writer =>
+            {
+                writer.WriteValueSafe(matchDurationMinutes);
+                writer.WriteValueSafe(stageIndex);
+            }, sendToHost: false);
+
+            Debug.Log(
+                $"[OnlinePreMatchService] Settings broadcast duration={matchDurationMinutes} stage={stageIndex}");
+        }
+
+        private void ApplySettings(int duration, int stage)
+        {
+            matchDurationMinutes = Mathf.Clamp(duration, MinDurationMinutes, MaxDurationMinutes);
+            stageIndex = Mathf.Clamp(stage, 0, MaxStageIndex);
+            OnSettingsChanged?.Invoke();
+            Debug.Log(
+                $"[OnlinePreMatchService] Settings applied duration={matchDurationMinutes} stage={stageIndex}");
+        }
+
+        private static string ResolveArenaId(int index)
+        {
+            if (index < 0 || index >= StageArenaIds.Length)
+                return StageArenaIds[0];
+            return StageArenaIds[index];
         }
 
         private void SendEnterToClient(ulong clientId)
@@ -538,21 +725,30 @@ namespace CapsuleArena.Core.Networking.Runtime.PreMatch
             nm.CustomMessagingManager.RegisterNamedMessageHandler(MsgChat, HandleChatMessage);
             nm.CustomMessagingManager.RegisterNamedMessageHandler(MsgStart, HandleStartMessage);
             nm.CustomMessagingManager.RegisterNamedMessageHandler(MsgHello, HandleHelloMessage);
+            nm.CustomMessagingManager.RegisterNamedMessageHandler(MsgSettings, HandleSettingsMessage);
+            nm.CustomMessagingManager.RegisterNamedMessageHandler(MsgRequestProfile, HandleRequestProfileMessage);
             _messagingHooked = true;
             Debug.Log("[OnlinePreMatchService] CustomMessaging hooks OK");
         }
 
         private void UnhookMessaging()
         {
-            var nm = NetworkManager.Singleton;
-            if (nm == null || nm.CustomMessagingManager == null || !_messagingHooked) return;
+            if (!_messagingHooked)
+                return;
 
-            nm.CustomMessagingManager.UnregisterNamedMessageHandler(MsgEnter);
-            nm.CustomMessagingManager.UnregisterNamedMessageHandler(MsgProfile);
-            nm.CustomMessagingManager.UnregisterNamedMessageHandler(MsgRoster);
-            nm.CustomMessagingManager.UnregisterNamedMessageHandler(MsgChat);
-            nm.CustomMessagingManager.UnregisterNamedMessageHandler(MsgStart);
-            nm.CustomMessagingManager.UnregisterNamedMessageHandler(MsgHello);
+            var nm = NetworkManager.Singleton;
+            if (nm != null && nm.CustomMessagingManager != null)
+            {
+                nm.CustomMessagingManager.UnregisterNamedMessageHandler(MsgEnter);
+                nm.CustomMessagingManager.UnregisterNamedMessageHandler(MsgProfile);
+                nm.CustomMessagingManager.UnregisterNamedMessageHandler(MsgRoster);
+                nm.CustomMessagingManager.UnregisterNamedMessageHandler(MsgChat);
+                nm.CustomMessagingManager.UnregisterNamedMessageHandler(MsgStart);
+                nm.CustomMessagingManager.UnregisterNamedMessageHandler(MsgHello);
+                nm.CustomMessagingManager.UnregisterNamedMessageHandler(MsgSettings);
+                nm.CustomMessagingManager.UnregisterNamedMessageHandler(MsgRequestProfile);
+            }
+
             _messagingHooked = false;
         }
 
@@ -582,7 +778,15 @@ namespace CapsuleArena.Core.Networking.Runtime.PreMatch
             {
                 InviteClientToPreMatch(senderId);
                 BroadcastRoster();
+                BroadcastSettings();
             }
+        }
+
+        private void HandleSettingsMessage(ulong senderId, FastBufferReader reader)
+        {
+            reader.ReadValueSafe(out int duration);
+            reader.ReadValueSafe(out int stage);
+            ApplySettings(duration, stage);
         }
 
         private void HandleProfileMessage(ulong senderId, FastBufferReader reader)
@@ -632,11 +836,24 @@ namespace CapsuleArena.Core.Networking.Runtime.PreMatch
         {
             string sceneName = ReadString(reader);
             _pendingMatchSceneName = sceneName;
-            Debug.Log($"[OnlinePreMatchService] MsgStart scene={sceneName}");
+
+            reader.ReadValueSafe(out int duration);
+            reader.ReadValueSafe(out int stage);
+            ApplySettings(duration, stage);
+            CommitMatchConfigForOnline();
+
+            Debug.Log($"[OnlinePreMatchService] MsgStart scene={sceneName} arenaId={SelectedArenaId}");
             isActive = false;
             OnMatchStarting?.Invoke();
             CapsuleArena.UI.Networking.OnlineMatchReportEndPanelController.PreservePanelAcrossMatch();
             // La carga de escena la hace el host con Netcode SceneManager (sincroniza sola).
+        }
+
+        private void HandleRequestProfileMessage(ulong senderId, FastBufferReader reader)
+        {
+            // Host pide reenviar cápsula activa antes del snapshot de start.
+            Debug.Log("[OnlinePreMatchService] MsgRequestProfile -> SubmitLocalProfileToServer");
+            SubmitLocalProfileToServer();
         }
 
         // =====================================================================

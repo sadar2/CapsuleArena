@@ -5,9 +5,12 @@ using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
+using CapsuleArena.Core.Networking.Runtime;
 using CapsuleArena.Core.Networking.Runtime.PreMatch;
 using CapsuleArena.Core.Profile;
 using CapsuleArena.Core.Profile.Models;
+using CapsuleArena.UI;
+using Gameplay.Match.Arenas;
 
 namespace CapsuleArena.UI.Networking
 {
@@ -18,26 +21,18 @@ namespace CapsuleArena.UI.Networking
     /// - Script en UIController (objeto ACTIVO), igual que ClosetPanelController.
     /// - panelRoot = PanelPreMatch (desactivado por defecto).
     ///
-    /// REFERENCIAS (Images / textos):
-    /// - playerPortraitImages[4] : imagen fija de cápsula por hueco (luego modelId)
-    /// - playerNameLabels[4]     : displayName encima de cada cápsula
-    /// - emptySlotLabels[4]      : opcional "Esperando..." si el hueco está vacío
-    /// - chatLogText             : TMP_Text (o usar chatLogTMP + Scroll)
-    /// - chatInput               : TMP_InputField
-    /// - sendChatImage           : Image clicable para enviar
-    /// - startMatchImage         : Image SOLO HOST ("Iniciar partida")
-    /// - waitingHostText         : texto para clientes ("Esperando al host...")
-    /// - close/leaveImage        : opcional
-    ///
     /// FLUJO:
     /// OnlinePreMatchService.OnPreMatchStarted → Open()
     /// RosterChanged → pinta nombres/slots
-    /// ChatMessage → añade línea al log
+    /// SettingsChanged → duration/stage UI
     /// Host pulsa Start → RequestStartMatch()
     /// </summary>
     public sealed class OnlinePreMatchPanelController : MonoBehaviour
     {
         private const int SlotCount = 4;
+        private const int MinDurationMinutes = 2;
+        private const int MaxDurationMinutes = 15;
+        private const int MaxStageIndex = 2;
 
         [Header("Panel overlay")]
         [SerializeField] private GameObject panelRoot;
@@ -71,9 +66,23 @@ namespace CapsuleArena.UI.Networking
         [Header("Feedback")]
         [SerializeField] private TMP_Text statusText;
 
+        [Header("Duration (Host editable)")]
+        [SerializeField] private Slider gameDurationSlider;
+        [SerializeField] private TMP_Text durationSliderTextLabel;
+
+        [Header("Stage (Host editable)")]
+        [SerializeField] private Slider gameStageSlider;
+        [SerializeField] private RawImage stageImageMiniature;
+        [SerializeField] private Texture2D chineseCastlePreview;
+        [SerializeField] private Texture2D japaneseHoodPreview;
+        [SerializeField] private Texture2D placeholderStagePreview;
+
         private readonly StringBuilder _chatBuilder = new StringBuilder(2048);
         private int _chatLineCount;
         private CapsuleModelCatalog _catalog;
+        private ArenaCatalog _arenaCatalog;
+        private MatchCreationController _matchCreation;
+        private bool _suppressSliderEvents;
 
         private void Awake()
         {
@@ -84,10 +93,14 @@ namespace CapsuleArena.UI.Networking
             }
 
             _catalog = CapsuleModelCatalog.LoadDefault();
+            _arenaCatalog = ArenaCatalog.Load();
+            _matchCreation = FindFirstObjectByType<MatchCreationController>(FindObjectsInactive.Include);
+            TryAutoWireFromHierarchy();
 
             WireImageClick(sendChatImage, OnSendChatClicked);
             WireImageClick(startMatchImage, OnStartMatchClicked);
             WireImageClick(leaveImage, OnLeaveClicked);
+            WireSliders();
 
             if (chatInput != null)
                 chatInput.onSubmit.AddListener(_ => OnSendChatClicked());
@@ -105,21 +118,30 @@ namespace CapsuleArena.UI.Networking
             svc.OnRosterChanged += HandleRosterChanged;
             svc.OnChatMessage += HandleChatMessage;
             svc.OnMatchStarting += HandleMatchStarting;
+            svc.OnSettingsChanged += HandleSettingsChanged;
 
-            // Si el servicio ya estaba activo (race), abre ya
-            if (svc.IsActive)
+            var lobby = OnlineLobbyService2.Instance;
+            if (lobby != null)
+                lobby.OnStateChanged += HandleLobbyStateChanged;
+
+            if (svc.IsActive || (lobby != null && lobby.State == OnlineLobbyState2.PreMatch))
                 Open();
         }
 
         private void OnDisable()
         {
-            if (OnlinePreMatchService.Instance == null) return;
+            if (OnlinePreMatchService.Instance != null)
+            {
+                var svc = OnlinePreMatchService.Instance;
+                svc.OnPreMatchStarted -= HandlePreMatchStarted;
+                svc.OnRosterChanged -= HandleRosterChanged;
+                svc.OnChatMessage -= HandleChatMessage;
+                svc.OnMatchStarting -= HandleMatchStarting;
+                svc.OnSettingsChanged -= HandleSettingsChanged;
+            }
 
-            var svc = OnlinePreMatchService.Instance;
-            svc.OnPreMatchStarted -= HandlePreMatchStarted;
-            svc.OnRosterChanged -= HandleRosterChanged;
-            svc.OnChatMessage -= HandleChatMessage;
-            svc.OnMatchStarting -= HandleMatchStarting;
+            if (OnlineLobbyService2.Instance != null)
+                OnlineLobbyService2.Instance.OnStateChanged -= HandleLobbyStateChanged;
         }
 
         // =====================================================================
@@ -134,18 +156,42 @@ namespace CapsuleArena.UI.Networking
                 return;
             }
 
-            ClearChatUi();
-            RefreshHostControls();
-            PaintRoster(OnlinePreMatchService.EnsureInstance().Roster);
+            // Si ya está visible (p.ej. refresh), no re-fade.
+            if (panelRoot.activeSelf)
+            {
+                RefreshHostControls();
+                PaintRoster(OnlinePreMatchService.EnsureInstance().Roster);
+                PaintSettingsFromService();
+                return;
+            }
 
-            panelRoot.SetActive(true);
+            void ApplyOpen()
+            {
+                _matchCreation?.HideCreationContent();
 
-            bool isHost = NetworkManager.Singleton != null && NetworkManager.Singleton.IsServer;
-            SetStatus(isHost
-                ? "Sala de espera. Chatea o pulsa Iniciar partida."
-                : "Sala de espera. Chatea o espera al host.");
+                var onlineRoom = FindFirstObjectByType<OnlineRoomPanelController>(FindObjectsInactive.Include);
+                if (onlineRoom != null && onlineRoom.gameObject.activeSelf)
+                    onlineRoom.gameObject.SetActive(false);
 
-            Debug.Log("[OnlinePreMatchPanelController] Open PanelPreMatch");
+                ClearChatUi();
+                RefreshHostControls();
+                PaintRoster(OnlinePreMatchService.EnsureInstance().Roster);
+                PaintSettingsFromService();
+                panelRoot.SetActive(true);
+
+                bool isHost = NetworkManager.Singleton != null && NetworkManager.Singleton.IsServer;
+                SetStatus(isHost
+                    ? "Sala de espera. Chatea o pulsa Iniciar partida."
+                    : "Sala de espera. Chatea o espera al host.");
+
+                Debug.Log("[OnlinePreMatchPanelController] Open PanelPreMatch");
+            }
+
+            var fade = PanelTransitionController.EnsureInstance();
+            if (fade != null && !fade.IsBusy)
+                fade.Transition(ApplyOpen);
+            else
+                ApplyOpen();
         }
 
         public void Close()
@@ -165,10 +211,21 @@ namespace CapsuleArena.UI.Networking
             Open();
         }
 
+        private void HandleLobbyStateChanged(OnlineLobbyState2 state)
+        {
+            if (state == OnlineLobbyState2.PreMatch)
+                Open();
+        }
+
         private void HandleRosterChanged(IReadOnlyList<PreMatchPlayerSlot> roster)
         {
             PaintRoster(roster);
             RefreshHostControls();
+        }
+
+        private void HandleSettingsChanged()
+        {
+            PaintSettingsFromService();
         }
 
         private void HandleChatMessage(string displayName, string message)
@@ -179,7 +236,6 @@ namespace CapsuleArena.UI.Networking
         private void HandleMatchStarting()
         {
             SetStatus("Cargando partida...");
-            // El panel se irá con el cambio de escena (Single).
         }
 
         // =====================================================================
@@ -213,11 +269,40 @@ namespace CapsuleArena.UI.Networking
         private void OnLeaveClicked()
         {
             Close();
-            // Fase 7.5: host DeleteRoom / guest notifica abandono → menú
-            if (CapsuleArena.Core.Networking.Runtime.OnlineLobbyService2.Instance != null)
-                CapsuleArena.Core.Networking.Runtime.OnlineLobbyService2.Instance.RequestLeave();
+            if (OnlineLobbyService2.Instance != null)
+                OnlineLobbyService2.Instance.RequestLeave();
             else
                 OnlinePreMatchService.EnsureInstance().EndPreMatchLocal();
+        }
+
+        private void OnDurationSliderChanged(float value)
+        {
+            if (_suppressSliderEvents)
+                return;
+
+            int minutes = Mathf.RoundToInt(value);
+            RefreshDurationLabel(minutes);
+
+            var nm = NetworkManager.Singleton;
+            if (nm == null || !nm.IsServer)
+                return;
+
+            OnlinePreMatchService.EnsureInstance().SetMatchDurationMinutes(minutes);
+        }
+
+        private void OnStageSliderChanged(float value)
+        {
+            if (_suppressSliderEvents)
+                return;
+
+            int stage = Mathf.RoundToInt(value);
+            ApplyStagePreview(stage);
+
+            var nm = NetworkManager.Singleton;
+            if (nm == null || !nm.IsServer)
+                return;
+
+            OnlinePreMatchService.EnsureInstance().SetStageIndex(stage);
         }
 
         // =====================================================================
@@ -254,7 +339,6 @@ namespace CapsuleArena.UI.Networking
 
                     var c = img.color;
                     c.a = occupied ? 1f : 0.35f;
-                    // Mantén color blanco para no teñir el sprite de captura
                     c.r = c.g = c.b = 1f;
                     img.color = c;
                 }
@@ -262,6 +346,66 @@ namespace CapsuleArena.UI.Networking
                 if (emptySlotMarkers != null && i < emptySlotMarkers.Length && emptySlotMarkers[i] != null)
                     emptySlotMarkers[i].SetActive(!occupied);
             }
+        }
+
+        private void PaintSettingsFromService()
+        {
+            var svc = OnlinePreMatchService.Instance;
+            int duration = svc != null ? svc.MatchDurationMinutes : MinDurationMinutes;
+            int stage = svc != null ? svc.StageIndex : 0;
+
+            _suppressSliderEvents = true;
+            try
+            {
+                if (gameDurationSlider != null)
+                    gameDurationSlider.SetValueWithoutNotify(duration);
+                if (gameStageSlider != null)
+                    gameStageSlider.SetValueWithoutNotify(stage);
+            }
+            finally
+            {
+                _suppressSliderEvents = false;
+            }
+
+            RefreshDurationLabel(duration);
+            ApplyStagePreview(stage);
+            RefreshHostControls();
+        }
+
+        private void RefreshDurationLabel(int minutes)
+        {
+            if (durationSliderTextLabel != null)
+                durationSliderTextLabel.text = $"{minutes} min";
+        }
+
+        private void ApplyStagePreview(int stageIndex)
+        {
+            if (stageImageMiniature == null)
+                return;
+
+            if (_arenaCatalog == null)
+                _arenaCatalog = ArenaCatalog.Load();
+
+            Texture2D tex = _arenaCatalog != null
+                ? _arenaCatalog.GetPreviewByIndex(stageIndex)
+                : null;
+
+            if (tex == null)
+            {
+                tex = stageIndex switch
+                {
+                    0 => chineseCastlePreview,
+                    1 => japaneseHoodPreview,
+                    _ => placeholderStagePreview
+                };
+            }
+
+            if (tex == null)
+                tex = placeholderStagePreview;
+
+            stageImageMiniature.texture = tex;
+            stageImageMiniature.color = Color.white;
+            stageImageMiniature.enabled = tex != null;
         }
 
         private void RefreshHostControls()
@@ -277,6 +421,12 @@ namespace CapsuleArena.UI.Networking
                 if (!isHost)
                     waitingHostText.text = "Esperando a que el host inicie la partida...";
             }
+
+            if (gameDurationSlider != null)
+                gameDurationSlider.interactable = isHost;
+
+            if (gameStageSlider != null)
+                gameStageSlider.interactable = isHost;
         }
 
         private void AppendChatLine(string line)
@@ -285,7 +435,6 @@ namespace CapsuleArena.UI.Networking
 
             if (_chatLineCount >= maxChatLines)
             {
-                // Recorta por arriba de forma simple
                 string current = _chatBuilder.ToString();
                 int idx = current.IndexOf('\n');
                 if (idx >= 0 && idx + 1 < current.Length)
@@ -320,9 +469,89 @@ namespace CapsuleArena.UI.Networking
                 statusText.text = msg ?? "";
         }
 
+        private void WireSliders()
+        {
+            if (gameDurationSlider != null)
+            {
+                gameDurationSlider.minValue = MinDurationMinutes;
+                gameDurationSlider.maxValue = MaxDurationMinutes;
+                gameDurationSlider.wholeNumbers = true;
+                gameDurationSlider.onValueChanged.RemoveListener(OnDurationSliderChanged);
+                gameDurationSlider.onValueChanged.AddListener(OnDurationSliderChanged);
+                gameDurationSlider.SetValueWithoutNotify(MinDurationMinutes);
+            }
+
+            if (gameStageSlider != null)
+            {
+                gameStageSlider.minValue = 0;
+                gameStageSlider.maxValue = MaxStageIndex;
+                gameStageSlider.wholeNumbers = true;
+                gameStageSlider.onValueChanged.RemoveListener(OnStageSliderChanged);
+                gameStageSlider.onValueChanged.AddListener(OnStageSliderChanged);
+                gameStageSlider.SetValueWithoutNotify(0);
+            }
+
+            RefreshDurationLabel(MinDurationMinutes);
+            ApplyStagePreview(0);
+        }
+
         /// <summary>
-        /// Misma técnica que Closet: Image clicable sin convertirla a Button a mano.
+        /// Si faltan refs en el Inspector, las busca por nombre bajo PanelPreMatch.
         /// </summary>
+        private void TryAutoWireFromHierarchy()
+        {
+            if (panelRoot == null)
+                return;
+
+            var root = panelRoot.transform;
+
+            if (gameDurationSlider == null)
+            {
+                var t = FindDeepChild(root, "GameDurationSlider");
+                if (t != null)
+                    gameDurationSlider = t.GetComponent<Slider>();
+            }
+
+            if (durationSliderTextLabel == null)
+            {
+                var t = FindDeepChild(root, "DurationSliderTextLabel");
+                if (t != null)
+                    durationSliderTextLabel = t.GetComponent<TMP_Text>();
+            }
+
+            if (gameStageSlider == null)
+            {
+                var t = FindDeepChild(root, "GameStageSlider");
+                if (t != null)
+                    gameStageSlider = t.GetComponent<Slider>();
+            }
+
+            if (stageImageMiniature == null)
+            {
+                var t = FindDeepChild(root, "StageImageMiniature");
+                if (t != null)
+                    stageImageMiniature = t.GetComponent<RawImage>();
+            }
+        }
+
+        private static Transform FindDeepChild(Transform parent, string exactName)
+        {
+            if (parent == null || string.IsNullOrEmpty(exactName))
+                return null;
+
+            if (parent.name == exactName)
+                return parent;
+
+            for (int i = 0; i < parent.childCount; i++)
+            {
+                var found = FindDeepChild(parent.GetChild(i), exactName);
+                if (found != null)
+                    return found;
+            }
+
+            return null;
+        }
+
         private static void WireImageClick(Image image, UnityAction onClick)
         {
             if (image == null || onClick == null) return;

@@ -22,73 +22,167 @@ namespace Gameplay.Match
         [SerializeField] private MatchState state = MatchState.Playing;
 
         private Coroutine flowRoutine;
+        private GoalDetector _subscribedDetector;
 
-        
+        private void Awake()
+        {
+            ResolveReferences();
+        }
+
+        private void OnEnable()
+        {
+            TrySubscribeGoals();
+        }
+
         private void Start()
         {
-            if (GoalDetector.Instance == null)
-            {
-                Debug.LogError("[GameStateManager] GoalDetector.Instance es null.", this);
-                return;
-            }
-
-            GoalDetector.Instance.OnGoalScored += HandleGoalScored;
-
+            ResolveReferences();
+            TrySubscribeGoals();
             SetState(MatchState.Playing); // emite paused=false
         }
 
         private void OnDisable()
         {
-            if (GoalDetector.Instance != null)
-                GoalDetector.Instance.OnGoalScored -= HandleGoalScored;
+            UnsubscribeGoals();
+        }
+
+        public void ResolveReferences()
+        {
+            if (scoreManager == null)
+                scoreManager = GetComponentInChildren<ScoreManager>(true);
+            if (ballRespawnManager == null)
+                ballRespawnManager = GetComponentInChildren<BallRespawnManager>(true);
+            if (playerRespawnManager == null)
+                playerRespawnManager = GetComponentInChildren<PlayerRespawnManager>(true);
+        }
+
+        /// <summary>
+        /// Re-suscribe tras swap de tema o si GoalDetector tardÃ³ en inicializarse.
+        /// </summary>
+        public void ForceSubscribeGoals(GoalDetector detector = null)
+        {
+            UnsubscribeGoals();
+            if (detector != null)
+            {
+                _subscribedDetector = detector;
+                _subscribedDetector.OnGoalScored += HandleGoalScored;
+                return;
+            }
+
+            TrySubscribeGoals();
+        }
+
+        private void TrySubscribeGoals()
+        {
+            if (_subscribedDetector != null)
+                return;
+
+            var detector = GetComponent<GoalDetector>();
+            if (detector == null)
+                detector = GetComponentInChildren<GoalDetector>(true);
+            if (detector == null)
+                detector = GoalDetector.Instance;
+            if (detector == null)
+                detector = FindFirstObjectByType<GoalDetector>();
+
+            if (detector == null)
+            {
+                Debug.LogError("[GameStateManager] GoalDetector no encontrado.", this);
+                return;
+            }
+
+            _subscribedDetector = detector;
+            _subscribedDetector.OnGoalScored += HandleGoalScored;
+        }
+
+        private void UnsubscribeGoals()
+        {
+            if (_subscribedDetector == null)
+                return;
+
+            _subscribedDetector.OnGoalScored -= HandleGoalScored;
+            _subscribedDetector = null;
         }
 
         private void HandleGoalScored(Team scoringTeam)
         {
-            // Evita doble flujo si por lo que sea llega otro evento
-            if (flowRoutine != null) return;
+            Debug.Log($"[GameStateManager] Gol recibido team={scoringTeam}", this);
+            if (flowRoutine != null)
+            {
+                Debug.LogWarning(
+                    $"[GameStateManager] Gol ignorado (flujo en curso). team={scoringTeam}",
+                    this);
+                return;
+            }
+
+            flowRoutine = StartCoroutine(GoalFlow(scoringTeam));
+        }
+
+        /// <summary>
+        /// Kickoff en clientes cuando el host detecta un gol (ClientRpc).
+        /// No pasa por GoalDetector.TryRegisterGoal para evitar goalLocked bloqueado.
+        /// </summary>
+        public void TriggerGoalKickoffFromNetwork(Team scoringTeam)
+        {
+            if (flowRoutine != null)
+            {
+                Debug.LogWarning($"[GameStateManager] Kickoff red ignorado (flow en curso). team={scoringTeam}");
+                return;
+            }
 
             flowRoutine = StartCoroutine(GoalFlow(scoringTeam));
         }
 
         private IEnumerator GoalFlow(Team scoringTeam)
         {
-            // 1) GoalPause
-            SetState(MatchState.GoalPause);
+            try
+            {
+                SetState(MatchState.GoalPause);
 
-            // 2) Actualizar marcador
-            if (scoreManager != null)
-                scoreManager.RegisterGoal(scoringTeam);
+                if (scoreManager != null)
+                    scoreManager.RegisterGoal(scoringTeam);
 
-            // 3) Pausa breve (aquí luego bloquearemos inputs)
-            if (goalPauseSeconds > 0f)
-                yield return new WaitForSeconds(goalPauseSeconds);
+                if (goalPauseSeconds > 0f)
+                    yield return new WaitForSecondsRealtime(goalPauseSeconds);
 
-            // 4) Kickoff: respawn jugadores + pelota
-            SetState(MatchState.Kickoff);
+                SetState(MatchState.Kickoff);
 
-            if (playerRespawnManager != null)
-                playerRespawnManager.RespawnAllPlayers(MatchRuntime.Mode);
+                if (playerRespawnManager != null)
+                {
+                    playerRespawnManager.RefreshPlayers();
+                    playerRespawnManager.RespawnAllPlayers(MatchRuntime.Mode);
+                }
 
-            if (ballRespawnManager != null)
-                ballRespawnManager.RespawnNow();
+                if (ballRespawnManager != null)
+                    ballRespawnManager.RespawnNow();
 
-            // Importante: desbloquea el detector tras recolocar todo
-            GoalDetector.Instance.ResetLock();
+                if (kickoffSeconds > 0f)
+                    yield return new WaitForSecondsRealtime(kickoffSeconds);
 
-            if (kickoffSeconds > 0f)
-                yield return new WaitForSeconds(kickoffSeconds);
+                SetState(MatchState.Playing);
+            }
+            finally
+            {
+                ResetGoalLock();
+                flowRoutine = null;
+            }
+        }
 
-            // 5) Volver a Playing
-            SetState(MatchState.Playing);
-
-            flowRoutine = null;
+        private void ResetGoalLock()
+        {
+            if (_subscribedDetector != null)
+                _subscribedDetector.ResetLock();
+            else if (GoalDetector.Instance != null)
+                GoalDetector.Instance.ResetLock();
         }
         private void SetState(MatchState newState)
         {
             state = newState;
 
-            bool paused = state != MatchState.Playing;
+            if (newState == MatchState.Playing)
+                ResetGoalLock();
+
+            bool paused = IsGameplayFrozen;
 
             Debug.Log($"[GameStateManager] State -> {state}");
             Debug.Log($"[GameStateManager] Invoking pause event: {paused}");
@@ -98,6 +192,11 @@ namespace Gameplay.Match
 
 
         public MatchState CurrentState => state;
+
+        /// <summary>
+        /// Solo GoalPause congela gameplay/timer; Kickoff es transiciÃ³n visual.
+        /// </summary>
+        public bool IsGameplayFrozen => state == MatchState.GoalPause;
 
 
         public void EndMatch()
@@ -109,9 +208,8 @@ namespace Gameplay.Match
                 flowRoutine = null;
             }
 
-            // Evita que entren más goles durante cierre (opcional pero recomendable)
-            if (GoalDetector.Instance != null)
-                GoalDetector.Instance.ResetLock();
+            // Evita que entren mï¿½s goles durante cierre (opcional pero recomendable)
+            ResetGoalLock();
 
             SetState(MatchState.PostMatch);
         }

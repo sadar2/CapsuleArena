@@ -8,6 +8,7 @@ using CapsuleArena.Core.Profile.Models;
 using CapsuleArena.Core.GameLoop.Pause;
 using CapsuleArena.UI.Networking;
 using Gameplay.Match;
+using Gameplay.Match.Arenas;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -84,6 +85,11 @@ namespace CapsuleArena.Core.Networking.Runtime
         private bool _endBroadcast;
         private bool _endAppliedLocal;
 
+        private readonly NetworkVariable<FixedString64Bytes> _syncedArenaId = new(
+            default,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Server);
+
         private const string MsgMatchEnded = "CA_MatchEnded";
         private const string MsgPostMatchChat = "CA_PostMatchChat";
         private const int MaxChatLen = 120;
@@ -94,16 +100,220 @@ namespace CapsuleArena.Core.Networking.Runtime
         public override void OnNetworkSpawn()
         {
             Instance = this;
-            SetupBallSync();
-            EnsureOnlinePauseMenu();
-            HookMatchEndedMessaging();
+            ArenaThemeRuntime.ClearCachedRoot();
+
+            _syncedArenaId.OnValueChanged += OnSyncedArenaIdChanged;
 
             if (IsServer)
             {
+                string arenaId = ArenaThemeRuntime.ResolveArenaId();
+                _syncedArenaId.Value = new FixedString64Bytes(arenaId);
+                ApplyArenaThemeAndRebind(arenaId);
+                // Redundante con NetworkVariable: cubre peers que pierdan el valor inicial.
+                SyncArenaThemeClientRpc(new FixedString64Bytes(arenaId));
+
                 Debug.Log("[NetworkMatchBootstrapOnline] OnNetworkSpawn (SERVER). Spawning players...");
                 StartCoroutine(SpawnAfterOneFrame());
                 StartCoroutine(StartHostMatchTimerWhenReady());
             }
+            else
+            {
+                string localOrSynced = !_syncedArenaId.Value.IsEmpty
+                    ? _syncedArenaId.Value.ToString()
+                    : ArenaThemeRuntime.ResolveArenaId();
+                ApplyArenaThemeAndRebind(localOrSynced);
+            }
+
+            SetupBallSync();
+            EnsureOnlinePauseMenu();
+            HookMatchEndedMessaging();
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            _syncedArenaId.OnValueChanged -= OnSyncedArenaIdChanged;
+            UnhookMatchEndedMessaging();
+            StopHostMatchTimer();
+            if (Instance == this)
+                Instance = null;
+            base.OnNetworkDespawn();
+        }
+
+        private void OnSyncedArenaIdChanged(FixedString64Bytes previous, FixedString64Bytes current)
+        {
+            if (IsServer)
+                return;
+            if (current.IsEmpty)
+                return;
+
+            string arenaId = current.ToString();
+            if (string.Equals(ArenaThemeRuntime.AppliedArenaId, arenaId, StringComparison.OrdinalIgnoreCase))
+                return;
+
+            Debug.Log($"[NetworkMatchBootstrapOnline] ArenaId NV changed -> {arenaId}");
+            ApplyArenaThemeAndRebind(arenaId);
+        }
+
+        [ClientRpc]
+        private void SyncArenaThemeClientRpc(FixedString64Bytes arenaIdFs)
+        {
+            if (IsServer)
+                return;
+
+            string arenaId = arenaIdFs.ToString();
+            if (string.IsNullOrWhiteSpace(arenaId))
+                arenaId = ArenaCatalog.DefaultArenaId;
+
+            if (MatchConfigStore.HasConfig && MatchConfigStore.Current != null)
+            {
+                var cfg = MatchConfigStore.Current;
+                if (!string.Equals(cfg.arenaId, arenaId, StringComparison.OrdinalIgnoreCase))
+                {
+                    cfg.arenaId = arenaId;
+                    MatchConfigStore.Set(cfg);
+                }
+            }
+
+            Debug.Log($"[NetworkMatchBootstrapOnline] SyncArenaThemeClientRpc arenaId={arenaId}");
+            ApplyArenaThemeAndRebind(arenaId);
+        }
+
+        private void ApplyArenaThemeAndRebind(string arenaId)
+        {
+            var root = ArenaThemeRuntime.ApplyTheme(arenaId);
+            if (root == null)
+                return;
+
+            Transform t = root.transform;
+            teamA_1v1 = FindChild(t, "Spawns/PlayerSpawns_1v1/TeamA_Spawn")
+                        ?? FindChild(t, "PlayerSpawns_1v1/TeamA_Spawn")
+                        ?? teamA_1v1;
+            teamB_1v1 = FindChild(t, "Spawns/PlayerSpawns_1v1/TeamB_Spawn")
+                        ?? FindChild(t, "PlayerSpawns_1v1/TeamB_Spawn")
+                        ?? teamB_1v1;
+            teamA_2v2_0 = FindChild(t, "Spawns/PlayerSpawns_2v2/TeamA_Spawn/TeamA_Spawn_0")
+                          ?? FindChild(t, "PlayerSpawns_2v2/TeamA_Spawn/TeamA_Spawn_0")
+                          ?? teamA_2v2_0;
+            teamA_2v2_1 = FindChild(t, "Spawns/PlayerSpawns_2v2/TeamA_Spawn/TeamA_Spawn_1")
+                          ?? FindChild(t, "PlayerSpawns_2v2/TeamA_Spawn/TeamA_Spawn_1")
+                          ?? teamA_2v2_1;
+            teamB_2v2_0 = FindChild(t, "Spawns/PlayerSpawns_2v2/TeamB_Spawn/TeamB_Spawn_0")
+                          ?? FindChild(t, "PlayerSpawns_2v2/TeamB_Spawn/TeamB_Spawn_0")
+                          ?? teamB_2v2_0;
+            teamB_2v2_1 = FindChild(t, "Spawns/PlayerSpawns_2v2/TeamB_Spawn/TeamB_Spawn_1")
+                          ?? FindChild(t, "PlayerSpawns_2v2/TeamB_Spawn/TeamB_Spawn_1")
+                          ?? teamB_2v2_1;
+
+            var cfg = root.GetComponent<ArenaConfigurator>();
+            if (cfg == null)
+                cfg = root.GetComponentInChildren<ArenaConfigurator>(true);
+            if (cfg != null)
+                arenaConfigurator = cfg;
+
+            // La pelota vive en la escena; el prefab nuevo suele traer ballRb vacío.
+            Rigidbody ballRb = null;
+            var ballGo = GameObject.Find("Ball");
+            if (ballGo != null)
+                ballRb = ballGo.GetComponentInChildren<Rigidbody>();
+            if (ballRb == null)
+            {
+                var bc = FindFirstObjectByType<BallController>();
+                if (bc != null)
+                    ballRb = bc.GetComponent<Rigidbody>();
+            }
+
+            var ballRespawn = root.GetComponentInChildren<BallRespawnManager>(true);
+            if (ballRespawn != null && ballRb != null)
+                ballRespawn.BindBall(ballRb);
+
+            // El prefab japonés trae LocalMatchBootstrap (spawnea 2 offline) + split-screen.
+            SuppressThemeLocalSystems(root);
+            DestroyOrphanOfflinePlayers();
+            ForceMatchModeFromLobby();
+
+            // Host y guest: mismos puntos 1v1 para kickoff tras gol.
+            var spawnA = ResolveLeafSpawn(teamA_1v1);
+            var spawnB = ResolveLeafSpawn(teamB_1v1);
+            var respawnMgr = root.GetComponentInChildren<Gameplay.Match.PlayerRespawnManager>(true);
+            if (respawnMgr != null && spawnA != null && spawnB != null)
+                respawnMgr.RegisterLocal1v1Spawns(spawnA, spawnB);
+
+            Debug.Log(
+                $"[NetworkMatchBootstrapOnline] Arena rebind OK root={root.name} " +
+                $"A1v1={teamA_1v1 != null} B1v1={teamB_1v1 != null} cfg={arenaConfigurator != null} ball={ballRb != null} " +
+                $"mode={MatchRuntime.Mode}");
+        }
+
+        private static void SuppressThemeLocalSystems(GameObject root)
+        {
+            if (root == null)
+                return;
+
+            var selectors = root.GetComponentsInChildren<MatchModeSelector>(true);
+            for (int i = 0; i < selectors.Length; i++)
+            {
+                if (selectors[i] != null)
+                    selectors[i].enabled = false;
+            }
+
+            var bootstraps = root.GetComponentsInChildren<LocalMatchBootstrap>(true);
+            for (int i = 0; i < bootstraps.Length; i++)
+            {
+                if (bootstraps[i] != null)
+                    bootstraps[i].enabled = false;
+            }
+
+            var splits = root.GetComponentsInChildren<SplitScreenConfigurator>(true);
+            for (int i = 0; i < splits.Length; i++)
+            {
+                if (splits[i] != null)
+                    splits[i].enabled = false;
+            }
+        }
+
+        /// <summary>
+        /// Player_A/B del LocalMatchBootstrap viven en la raíz de escena (sin NetworkObject).
+        /// Hay que borrarlos o el guest ve 4+ cápsulas y cámara del rival.
+        /// </summary>
+        private static void DestroyOrphanOfflinePlayers()
+        {
+            var teams = UnityEngine.Object.FindObjectsByType<PlayerTeam>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            int destroyed = 0;
+            for (int i = 0; i < teams.Length; i++)
+            {
+                var pt = teams[i];
+                if (pt == null) continue;
+
+                var no = pt.GetComponentInParent<NetworkObject>();
+                if (no != null) continue;
+
+                UnityEngine.Object.Destroy(pt.transform.root.gameObject);
+                destroyed++;
+            }
+
+            if (destroyed > 0)
+                Debug.Log($"[NetworkMatchBootstrapOnline] Destroyed {destroyed} offline orphan player(s).");
+        }
+
+        private void ForceMatchModeFromLobby()
+        {
+            var mode = OnlineQueueMode.OneVsOne;
+            var lobby = OnlineLobbyService2.Instance;
+            if (lobby != null && lobby.CurrentRoom != null)
+                mode = lobby.CurrentRoom.mode;
+
+            var matchMode = (mode == OnlineQueueMode.TwoVsTwo)
+                ? MatchMode.TwoVsTwo
+                : MatchMode.OneVsOne;
+
+            ApplyMatchModeLocally(matchMode);
+        }
+
+        private static Transform FindChild(Transform root, string path)
+        {
+            if (root == null || string.IsNullOrEmpty(path))
+                return null;
+            return root.Find(path);
         }
 
         private static void EnsureOnlinePauseMenu()
@@ -115,14 +325,6 @@ namespace CapsuleArena.Core.Networking.Runtime
 
             var go = new GameObject("OnlineMatchPauseBootstrap");
             go.AddComponent<OnlineMatchPauseBootstrap>();
-        }
-
-        public override void OnNetworkDespawn()
-        {
-            UnhookMatchEndedMessaging();
-            StopHostMatchTimer();
-            if (Instance == this)
-                Instance = null;
         }
 
         private void HookMatchEndedMessaging()
@@ -273,11 +475,21 @@ namespace CapsuleArena.Core.Networking.Runtime
             Debug.Log(
                 $"[NetworkMatchBootstrapOnline] Timer HOST arrancado. duration={durationSeconds:0}s " +
                 $"(minutes={_durationMinutes}, override={durationOverrideSeconds:0})");
+
+            if (_matchClock != null)
+                _matchClock.OnTick += HandleMatchClockTickForMusic;
+        }
+
+        private void HandleMatchClockTickForMusic(float remainingSeconds)
+        {
+            CapsuleArena.Core.Audio.MusicService.Instance?.NotifyMatchRemainingSeconds(remainingSeconds);
         }
 
         private void StopHostMatchTimer()
         {
             GameStateManager.OnGameplayPauseChanged -= HandleGameplayPauseForTimer;
+            if (_matchClock != null)
+                _matchClock.OnTick -= HandleMatchClockTickForMusic;
             if (_matchTimer != null)
             {
                 _matchTimer.OnMatchEnded -= HandleHostTimeExpired;
@@ -532,20 +744,59 @@ namespace CapsuleArena.Core.Networking.Runtime
         public void BroadcastGoal(Gameplay.Match.Team team)
         {
             if (!IsServer) return;
-            NotifyGoalClientRpc((byte)team);
+            NotifyGoalKickoffClientRpc((byte)team);
         }
 
         [ClientRpc]
-        private void NotifyGoalClientRpc(byte teamByte)
+        private void NotifyGoalKickoffClientRpc(byte teamByte)
         {
             if (IsServer) return;
-            if (GoalDetector.Instance == null) return;
-            GoalDetector.Instance.TryRegisterGoal((Gameplay.Match.Team)teamByte, _ballRb);
+
+            var gsm = FindFirstObjectByType<GameStateManager>();
+            if (gsm == null)
+            {
+                Debug.LogError("[NetworkMatchBootstrapOnline] GameStateManager no encontrado en cliente para kickoff de gol.");
+                return;
+            }
+
+            gsm.TriggerGoalKickoffFromNetwork((Gameplay.Match.Team)teamByte);
+        }
+
+        private void ApplyMatchModeLocally(Gameplay.Match.MatchMode mode)
+        {
+            Gameplay.Match.MatchRuntime.Mode = mode;
+
+            if (arenaConfigurator != null)
+                arenaConfigurator.Apply(mode);
+
+            var ballRespawn = FindFirstObjectByType<BallRespawnManager>();
+            if (ballRespawn != null)
+                ballRespawn.CacheSpawnsForMode(mode);
+        }
+
+        [ClientRpc]
+        private void SyncMatchModeClientRpc(byte modeByte)
+        {
+            if (IsServer) return;
+            ApplyMatchModeLocally((Gameplay.Match.MatchMode)modeByte);
+            Debug.Log($"[NetworkMatchBootstrapOnline] Match mode synced on client -> {(Gameplay.Match.MatchMode)modeByte}");
+        }
+
+        private static Transform ResolveLeafSpawn(Transform teamRoot)
+        {
+            // Misma regla que kickoff / local 1v1 (TeamX_Spawn_0 con offset en Z).
+            return Gameplay.Match.PlayerRespawnManager.Resolve1v1SpawnPoint(teamRoot);
         }
 
         private IEnumerator SpawnAfterOneFrame()
         {
+            // Da tiempo a SyncArenaThemeClientRpc a aplicar el tema en guests
+            // antes de spawnear (posiciones de spawn del tema correcto).
             yield return null;
+            yield return null;
+
+            // Por si LocalMatchBootstrap llegó a Start() en un frame intermedio.
+            DestroyOrphanOfflinePlayers();
 
             var nm = NetworkManager.Singleton;
             if (nm == null)
@@ -561,12 +812,12 @@ namespace CapsuleArena.Core.Networking.Runtime
 
             Debug.Log($"[NetworkMatchBootstrapOnline] Mode={mode}");
 
-            Gameplay.Match.MatchRuntime.Mode = (mode == OnlineQueueMode.TwoVsTwo)
+            var matchMode = (mode == OnlineQueueMode.TwoVsTwo)
                 ? Gameplay.Match.MatchMode.TwoVsTwo
                 : Gameplay.Match.MatchMode.OneVsOne;
 
-            if (arenaConfigurator != null)
-                arenaConfigurator.Apply(Gameplay.Match.MatchRuntime.Mode);
+            ApplyMatchModeLocally(matchMode);
+            SyncMatchModeClientRpc((byte)matchMode);
 
             var catalog = modelCatalog != null ? modelCatalog : CapsuleModelCatalog.LoadDefault();
             GameObject fallbackPrefab = playerPrefabOverride != null
@@ -617,7 +868,9 @@ namespace CapsuleArena.Core.Networking.Runtime
                     prefabGO = fallbackPrefab;
                 }
 
-                GameObject go = Instantiate(prefabGO, spawn.position, spawn.rotation);
+                Quaternion facing = Gameplay.Match.PlayerRespawnManager.ResolveSpawnFacing(
+                    spawn, team, matchMode);
+                GameObject go = Instantiate(prefabGO, spawn.position, facing);
 
                 foreach (var pi in go.GetComponentsInChildren<UnityEngine.InputSystem.PlayerInput>(true))
                 {
@@ -653,6 +906,21 @@ namespace CapsuleArena.Core.Networking.Runtime
                 Debug.Log($"[NetworkMatchBootstrapOnline] Spawned clientId={clientId} modelId={modelId} prefab={prefabGO.name} -> team={team} slot={slot} spawn={spawn.name}");
             }
 
+            // Kickoff tras gol debe usar exactamente los mismos puntos que el spawn inicial.
+            if (mode == OnlineQueueMode.OneVsOne)
+            {
+                var (spawnA, _, _) = ResolveSpawn(mode, 0);
+                var (spawnB, _, _) = ResolveSpawn(mode, 1);
+                var respawnMgr = FindFirstObjectByType<Gameplay.Match.PlayerRespawnManager>();
+                if (respawnMgr != null && spawnA != null && spawnB != null)
+                {
+                    respawnMgr.RegisterLocal1v1Spawns(spawnA, spawnB);
+                    respawnMgr.RefreshPlayers();
+                    Debug.Log(
+                        $"[NetworkMatchBootstrapOnline] Respawn 1v1 registrado A={spawnA.name}@{spawnA.position} B={spawnB.name}@{spawnB.position}");
+                }
+            }
+
             Debug.Log("[NetworkMatchBootstrapOnline] Server ready.");
         }
 
@@ -670,8 +938,8 @@ namespace CapsuleArena.Core.Networking.Runtime
                 }
             }
 
-            if (i == 0) return (teamA_1v1, Gameplay.Match.Team.TeamA, 0);
-            return (teamB_1v1, Gameplay.Match.Team.TeamB, 0);
+            if (i == 0) return (ResolveLeafSpawn(teamA_1v1), Gameplay.Match.Team.TeamA, 0);
+            return (ResolveLeafSpawn(teamB_1v1), Gameplay.Match.Team.TeamB, 0);
         }
     }
 }

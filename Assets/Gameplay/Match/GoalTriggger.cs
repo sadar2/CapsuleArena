@@ -24,12 +24,38 @@ namespace Gameplay.Match
             }
         }
 
+        private bool TryResolveBall(Collider other, out Rigidbody ballRb)
+        {
+            ballRb = other.attachedRigidbody;
+            if (ballRb == null)
+                ballRb = other.GetComponentInParent<Rigidbody>();
+            if (ballRb == null)
+                return false;
+
+            if (other.gameObject.layer == ballLayer)
+                return true;
+
+            if (ballRb.GetComponent<BallController>() != null)
+                return true;
+
+            if (ballRb.GetComponentInChildren<BallController>(true) != null)
+                return true;
+
+            return false;
+        }
+
+        private static GoalDetector ResolveGoalDetector()
+        {
+            if (GoalDetector.Instance != null)
+                return GoalDetector.Instance;
+
+            return Object.FindFirstObjectByType<GoalDetector>();
+        }
+
         private void OnTriggerEnter(Collider other)
         {
-            if (other.gameObject.layer != ballLayer) return;
-
-            Rigidbody ballRb = other.attachedRigidbody;
-            if (ballRb == null) return;
+            if (!TryResolveBall(other, out Rigidbody ballRb))
+                return;
 
             var nm = NetworkManager.Singleton;
             bool online = nm != null && nm.IsListening;
@@ -38,13 +64,20 @@ namespace Gameplay.Match
             if (online && !nm.IsServer)
                 return;
 
-            if (GoalDetector.Instance == null) return;
+            var detector = ResolveGoalDetector();
+            if (detector == null)
+            {
+                Debug.LogWarning("[GoalTrigger] GoalDetector no encontrado al registrar gol.", this);
+                return;
+            }
 
-            if (!GoalDetector.Instance.TryRegisterGoal(goalForTeam, ballRb))
+            if (!detector.TryRegisterGoal(goalForTeam, ballRb))
                 return;
 
             if (online && NetworkMatchBootstrapOnline.Instance != null)
                 NetworkMatchBootstrapOnline.Instance.BroadcastGoal(goalForTeam);
+            else if (online)
+                Debug.LogError("[GoalTrigger] NetworkMatchBootstrapOnline.Instance null — el guest no recibirá kickoff.");
         }
     }
 }

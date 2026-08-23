@@ -13,6 +13,10 @@ namespace Gameplay.Match
 
         private void Start()
         {
+            // LocalMatchBootstrap asigna cámaras después; no fallar si aún son null.
+            if (playerACamera == null || playerBCamera == null)
+                return;
+
             Apply();
         }
 

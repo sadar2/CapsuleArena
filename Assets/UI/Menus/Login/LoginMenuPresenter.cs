@@ -4,6 +4,7 @@ using TMPro;
 using UnityEngine.UI;
 using CapsuleArena.Core.Auth;
 using CapsuleArena.Core.Profile;
+using CapsuleArena.UI;
 
 namespace CapsuleArena.UI.Menus.Login
 {
@@ -224,7 +225,10 @@ namespace CapsuleArena.UI.Menus.Login
                     SessionChallengePresenter.EnsureInstance();
                     AccountLogoutPresenter.EnsureInstance();
                     AuthTrace.Info($"UI LOGIN completo. Carga {mainMenuSceneName} como {AuthSession.Instance.DisplayName}");
-                    SceneManager.LoadScene(mainMenuSceneName);
+                    PanelTransitionController.EnsureInstance().FadeOutThen(() =>
+                    {
+                        SceneManager.LoadScene(mainMenuSceneName);
+                    });
                 });
         }
 

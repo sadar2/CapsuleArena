@@ -21,9 +21,9 @@ namespace Gameplay.Match
         private void Awake()
         {
             playerInput = GetComponent<PlayerInput>();
+            if (playerInput == null)
+                return;
 
-            // MUY importante: evita que el PlayerInput se auto-cambie al pulsar teclado
-            // (si tu versión no expone este campo, lo dejamos y lo activas en Inspector)
             playerInput.neverAutoSwitchControlSchemes = true;
         }
 
@@ -37,10 +37,14 @@ namespace Gameplay.Match
 
         public void BindDevices()
         {
-            if (playerInput == null) return;
+            if (playerInput == null || !gameObject.activeInHierarchy)
+                return;
 
-            // Limpia emparejamientos previos
-            playerInput.user.UnpairDevices();
+            playerInput.enabled = true;
+            playerInput.DeactivateInput();
+
+            if (playerInput.user.valid)
+                playerInput.user.UnpairDevices();
 
             switch (inputOwner)
             {
@@ -56,30 +60,39 @@ namespace Gameplay.Match
                     PairGamepadByIndex(1);
                     break;
             }
+
+            playerInput.ActivateInput();
         }
 
         private void PairKeyboardMouse()
         {
-            if (Keyboard.current != null)
-                InputUser.PerformPairingWithDevice(Keyboard.current, user: playerInput.user);
+            var keyboard = Keyboard.current;
+            var mouse = Mouse.current;
 
-            if (Mouse.current != null)
-                InputUser.PerformPairingWithDevice(Mouse.current, user: playerInput.user);
+            if (keyboard != null)
+                InputUser.PerformPairingWithDevice(keyboard, user: playerInput.user);
 
-            playerInput.SwitchCurrentControlScheme("KeyboardMouse", Keyboard.current, Mouse.current);
+            if (mouse != null)
+                InputUser.PerformPairingWithDevice(mouse, user: playerInput.user);
+
+            if (keyboard != null && mouse != null)
+                playerInput.SwitchCurrentControlScheme("KeyboardMouse", keyboard, mouse);
+            else if (keyboard != null)
+                playerInput.SwitchCurrentControlScheme("KeyboardMouse", keyboard);
         }
 
         private void PairGamepadByIndex(int index)
         {
             if (Gamepad.all.Count <= index)
             {
-                Debug.LogWarning($"[PlayerInputBinder] No existe Gamepad {index + 1}. Conecta otro mando.", this);
+                Debug.LogWarning(
+                    $"[PlayerInputBinder] No hay Gamepad #{index + 1} conectado. owner={inputOwner}",
+                    this);
                 return;
             }
 
             var gp = Gamepad.all[index];
             InputUser.PerformPairingWithDevice(gp, user: playerInput.user);
-
             playerInput.SwitchCurrentControlScheme("Gamepad", gp);
         }
     }

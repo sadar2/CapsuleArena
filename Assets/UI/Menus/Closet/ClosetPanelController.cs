@@ -4,6 +4,7 @@ using UnityEngine.Events;
 using UnityEngine.UI;
 using CapsuleArena.Core.Profile;
 using CapsuleArena.Core.Profile.Models;
+using CapsuleArena.UI;
 
 namespace CapsuleArena.UI.Menus.Closet
 {
@@ -176,25 +177,30 @@ namespace CapsuleArena.UI.Menus.Closet
                 }
             }
 
-            _pendingSlotIndex = data.ActiveSlotIndex;
-            if (_pendingSlotIndex < 0 || _pendingSlotIndex >= UserProfile.SlotCount)
-                _pendingSlotIndex = UserProfile.DefaultActiveSlotIndex;
-
-            if (displayNameInput != null)
-                displayNameInput.text = data.DisplayName ?? "";
-
-            PaintSelectionHighlights();
-            RefreshSlotVisuals();
-            PaintSelectionEmphasis();
-            SetStatus("Elige tu capsula activa y tu nombre publico.");
-
             if (panelRoot == null)
             {
                 SetError("panelRoot no asignado. Arrastra PanelCloset en el Inspector.");
                 return;
             }
 
-            panelRoot.SetActive(true);
+            if (PanelTransitionController.Instance != null && PanelTransitionController.Instance.IsBusy)
+                return;
+
+            PanelTransitionController.EnsureInstance().Transition(() =>
+            {
+                _pendingSlotIndex = data.ActiveSlotIndex;
+                if (_pendingSlotIndex < 0 || _pendingSlotIndex >= UserProfile.SlotCount)
+                    _pendingSlotIndex = UserProfile.DefaultActiveSlotIndex;
+
+                if (displayNameInput != null)
+                    displayNameInput.text = data.DisplayName ?? "";
+
+                PaintSelectionHighlights();
+                RefreshSlotVisuals();
+                PaintSelectionEmphasis();
+                SetStatus("Elige tu capsula activa y tu nombre publico.");
+                panelRoot.SetActive(true);
+            });
         }
 
         /// <summary>
@@ -202,18 +208,22 @@ namespace CapsuleArena.UI.Menus.Closet
         /// </summary>
         public void Close()
         {
-            _busy = false;
-            ClearMessages();
-
             if (panelRoot == null)
             {
                 Debug.LogError("[ClosetPanelController] Close() falló: panelRoot es null. Asigna PanelCloset.");
                 return;
             }
 
-            // Solo desactiva el overlay del armario, NUNCA el UIController.
-            panelRoot.SetActive(false);
-            Debug.Log($"[ClosetPanelController] Close -> '{panelRoot.name}' SetActive(false)");
+            if (PanelTransitionController.Instance != null && PanelTransitionController.Instance.IsBusy)
+                return;
+
+            PanelTransitionController.EnsureInstance().Transition(() =>
+            {
+                _busy = false;
+                ClearMessages();
+                panelRoot.SetActive(false);
+                Debug.Log($"[ClosetPanelController] Close -> '{panelRoot.name}' SetActive(false)");
+            });
         }
 
         public bool IsOpen => panelRoot != null && panelRoot.activeSelf;

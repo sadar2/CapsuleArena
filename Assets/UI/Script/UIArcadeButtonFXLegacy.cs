@@ -2,7 +2,9 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-[RequireComponent(typeof(Image))]
+/// <summary>
+/// Arcade button FX compatible con Image y RawImage.
+/// </summary>
 public class UIArcadeButtonFX : MonoBehaviour,
     IPointerEnterHandler,
     IPointerExitHandler,
@@ -17,22 +19,30 @@ public class UIArcadeButtonFX : MonoBehaviour,
     [Header("Color")]
     [SerializeField] private Color pressedTint = new Color(0.6f, 0.6f, 0.6f, 1f);
 
-    private Image image;
+    private Graphic graphic;
     private Vector3 originalScale;
     private Vector3 targetScale;
     private Color originalColor;
-
     private bool pointerInside;
 
-    void Awake()
+    private void Awake()
     {
-        image = GetComponent<Image>();
+        graphic = GetComponent<Graphic>();
+        if (graphic == null)
+        {
+            Debug.LogWarning(
+                $"[{nameof(UIArcadeButtonFX)}] Sin Graphic (Image/RawImage) en '{name}'. Desactivado.",
+                this);
+            enabled = false;
+            return;
+        }
+
         originalScale = transform.localScale;
         targetScale = originalScale;
-        originalColor = image.color;
+        originalColor = graphic.color;
     }
 
-    void Update()
+    private void Update()
     {
         transform.localScale = Vector3.Lerp(
             transform.localScale,
@@ -43,31 +53,31 @@ public class UIArcadeButtonFX : MonoBehaviour,
 
     public void OnPointerEnter(PointerEventData eventData)
     {
+        if (graphic == null) return;
         pointerInside = true;
         targetScale = originalScale * hoverScale;
-        image.color = originalColor;
+        graphic.color = originalColor;
     }
 
     public void OnPointerExit(PointerEventData eventData)
     {
+        if (graphic == null) return;
         pointerInside = false;
         targetScale = originalScale;
-        image.color = originalColor;
+        graphic.color = originalColor;
     }
 
     public void OnPointerDown(PointerEventData eventData)
     {
+        if (graphic == null) return;
         targetScale = originalScale * pressedScale;
-        image.color = pressedTint;
+        graphic.color = pressedTint;
     }
 
     public void OnPointerUp(PointerEventData eventData)
     {
-        image.color = originalColor;
-
-        if (pointerInside)
-            targetScale = originalScale * hoverScale;
-        else
-            targetScale = originalScale;
+        if (graphic == null) return;
+        graphic.color = originalColor;
+        targetScale = pointerInside ? originalScale * hoverScale : originalScale;
     }
 }

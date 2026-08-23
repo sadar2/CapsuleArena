@@ -1,5 +1,5 @@
-
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace Gameplay.Match
 {
@@ -16,41 +16,263 @@ namespace Gameplay.Match
         [Header("Split Screen")]
         [SerializeField] private SplitScreenConfigurator splitScreen;
 
+        private bool _spawned;
+
         private void Start()
         {
-            SpawnPlayers1v1();
+            var nm = Unity.Netcode.NetworkManager.Singleton;
+            if (nm != null && nm.IsListening)
+            {
+                Debug.Log("[LocalMatchBootstrap] Skip: sesiÃ³n Netcode activa (online).");
+                enabled = false;
+                return;
+            }
+
+            SpawnForLocalMatch();
         }
 
-        private void SpawnPlayers1v1()
+        /// <summary>
+        /// Llamado por LocalArenaBootstrap (o Start) para spawnear Player_A/B en local.
+        /// </summary>
+        public void SpawnForLocalMatch()
         {
-            // Player A
-            var playerA = Instantiate(playerPrefabA, teamASpawn.position, teamASpawn.rotation);
+            if (_spawned)
+                return;
+
+            var nm = Unity.Netcode.NetworkManager.Singleton;
+            if (nm != null && nm.IsListening)
+                return;
+
+            if (playerPrefabA == null || playerPrefabB == null)
+            {
+                Debug.LogError("[LocalMatchBootstrap] Faltan playerPrefabA/B.", this);
+                return;
+            }
+
+            if (teamASpawn == null || teamBSpawn == null)
+            {
+                Debug.LogError("[LocalMatchBootstrap] Faltan spawns 1v1.", this);
+                return;
+            }
+
+            var spawnA = PlayerRespawnManager.Resolve1v1SpawnPoint(teamASpawn);
+            var spawnB = PlayerRespawnManager.Resolve1v1SpawnPoint(teamBSpawn);
+
+            if (splitScreen == null)
+                splitScreen = GetComponent<SplitScreenConfigurator>();
+            if (splitScreen == null)
+                splitScreen = GetComponentInChildren<SplitScreenConfigurator>(true);
+
+            if (splitScreen == null)
+            {
+                Debug.LogError("[LocalMatchBootstrap] No hay SplitScreenConfigurator.", this);
+                return;
+            }
+
+            splitScreen.enabled = true;
+            Debug.Log(
+                $"[LocalMatchBootstrap] Spawn 1v1 A={spawnA.name}@{spawnA.position} B={spawnB.name}@{spawnB.position}",
+                this);
+            SpawnPair(playerPrefabA, playerPrefabB, spawnA, spawnB, splitScreen);
+            _spawned = true;
+
+            var respawn = GetComponentInParent<PlayerRespawnManager>();
+            if (respawn == null)
+                respawn = Object.FindFirstObjectByType<PlayerRespawnManager>();
+            if (respawn != null)
+            {
+                respawn.RegisterLocal1v1Spawns(spawnA, spawnB);
+                respawn.RefreshPlayers();
+            }
+        }
+
+        /// <summary>
+        /// Configura referencias en runtime (temas sin LocalMatchBootstrap en prefab).
+        /// </summary>
+        public void ConfigureForLocalSpawn(
+            GameObject prefabA,
+            GameObject prefabB,
+            Transform spawnA,
+            Transform spawnB,
+            SplitScreenConfigurator split)
+        {
+            playerPrefabA = prefabA;
+            playerPrefabB = prefabB;
+            teamASpawn = spawnA;
+            teamBSpawn = spawnB;
+            splitScreen = split;
+        }
+
+        public static void SpawnPair(
+            GameObject prefabA,
+            GameObject prefabB,
+            Transform spawnA,
+            Transform spawnB,
+            SplitScreenConfigurator splitScreen)
+        {
+            var playerA = SpawnInactive(
+                prefabA,
+                spawnA.position,
+                PlayerRespawnManager.ResolveSpawnFacing(spawnA, Team.TeamA, MatchMode.OneVsOne));
             ConfigurePlayer(playerA, Team.TeamA, 0);
+            ConfigureLocalPhysicsRoot(playerA);
 
-            // Player B
-            var playerB = Instantiate(playerPrefabB, teamBSpawn.position, teamBSpawn.rotation);
+            var playerB = SpawnInactive(
+                prefabB,
+                spawnB.position,
+                PlayerRespawnManager.ResolveSpawnFacing(spawnB, Team.TeamB, MatchMode.OneVsOne));
             ConfigurePlayer(playerB, Team.TeamB, 1);
+            ConfigureLocalPhysicsRoot(playerB);
 
-            // Input binding (busca en hijos: PlayerBody)
             var binderA = playerA.GetComponentInChildren<PlayerInputBinder>(true);
             var binderB = playerB.GetComponentInChildren<PlayerInputBinder>(true);
 
-            if (binderA == null) Debug.LogError("[LocalMatchBootstrap] PlayerInputBinder no encontrado en Player A (debe estar donde está PlayerInput).", playerA);
-            if (binderB == null) Debug.LogError("[LocalMatchBootstrap] PlayerInputBinder no encontrado en Player B (debe estar donde está PlayerInput).", playerB);
+            if (binderA == null)
+                Debug.LogError("[LocalMatchBootstrap] PlayerInputBinder no encontrado en Player A.", playerA);
+            if (binderB == null)
+                Debug.LogError("[LocalMatchBootstrap] PlayerInputBinder no encontrado en Player B.", playerB);
 
-            // Si ya tienes MatchConfigStore, aquí luego meteremos la asignación por config.
-            // De momento deja el default del prefab o asigna fijo:
-            // binderA?.SetOwner(PlayerInputBinder.InputOwner.KeyboardMouse, true);
-            // binderB?.SetOwner(PlayerInputBinder.InputOwner.Gamepad1, true);
+            PreparePlayerInput(playerA);
+            PreparePlayerInput(playerB);
+
+            ApplyInputFromConfig(binderA, binderB, rebind: false);
+
+            playerA.SetActive(true);
+            if (binderA != null)
+                binderA.SetOwner(ResolveOwnerForPlayer(0), rebindNow: true);
+
+            playerB.SetActive(true);
+            if (binderB != null)
+                binderB.SetOwner(ResolveOwnerForPlayer(1), rebindNow: true);
 
             var camA = playerA.GetComponentInChildren<Camera>(true);
             var camB = playerB.GetComponentInChildren<Camera>(true);
+
+            if (camA == null || camB == null)
+            {
+                Debug.LogError("[LocalMatchBootstrap] Faltan cÃ¡maras en los prefabs de jugador.");
+                return;
+            }
+
+            camA.gameObject.SetActive(true);
+            camB.gameObject.SetActive(true);
 
             splitScreen.SetCameras(camA, camB);
             splitScreen.Apply();
         }
 
-        private void ConfigurePlayer(GameObject player, Team team, int slot)
+        private static GameObject SpawnInactive(GameObject prefab, Vector3 position, Quaternion rotation)
+        {
+            var go = Object.Instantiate(prefab, position, rotation);
+            go.SetActive(false);
+            return go;
+        }
+
+        private static void PreparePlayerInput(GameObject player)
+        {
+            var inputs = player.GetComponentsInChildren<PlayerInput>(true);
+            for (int i = 0; i < inputs.Length; i++)
+            {
+                if (inputs[i] != null)
+                    inputs[i].enabled = false;
+            }
+        }
+
+        private static PlayerInputBinder.InputOwner ResolveOwnerForPlayer(int playerIndex)
+        {
+            PlayerInputType p1 = PlayerInputType.KeyboardMouse;
+            PlayerInputType p2 = PlayerInputType.Gamepad;
+
+            if (MatchConfigStore.HasConfig && MatchConfigStore.Current != null)
+            {
+                p1 = MatchConfigStore.Current.player1Input;
+                p2 = MatchConfigStore.Current.player2Input;
+            }
+
+            if (playerIndex == 0)
+            {
+                if (p1 == PlayerInputType.Gamepad && p2 == PlayerInputType.Gamepad)
+                    return PlayerInputBinder.InputOwner.Gamepad1;
+                if (p1 == PlayerInputType.Gamepad)
+                    return PlayerInputBinder.InputOwner.Gamepad1;
+                if (p2 == PlayerInputType.Gamepad)
+                    return ToOwner(p1, 0);
+                return ToOwner(p1, 0);
+            }
+
+            if (p1 == PlayerInputType.Gamepad && p2 == PlayerInputType.Gamepad)
+                return PlayerInputBinder.InputOwner.Gamepad2;
+            if (p1 == PlayerInputType.Gamepad)
+                return ToOwner(p2, 0);
+            if (p2 == PlayerInputType.Gamepad)
+                return PlayerInputBinder.InputOwner.Gamepad1;
+            return ToOwner(p2, 0);
+        }
+
+        private static void ApplyInputFromConfig(
+            PlayerInputBinder binderA,
+            PlayerInputBinder binderB,
+            bool rebind)
+        {
+            PlayerInputType p1 = PlayerInputType.KeyboardMouse;
+            PlayerInputType p2 = PlayerInputType.Gamepad;
+
+            if (MatchConfigStore.HasConfig && MatchConfigStore.Current != null)
+            {
+                p1 = MatchConfigStore.Current.player1Input;
+                p2 = MatchConfigStore.Current.player2Input;
+            }
+
+            if (p1 == PlayerInputType.Gamepad && p2 == PlayerInputType.Gamepad)
+            {
+                binderA?.SetOwner(PlayerInputBinder.InputOwner.Gamepad1, rebind);
+                binderB?.SetOwner(PlayerInputBinder.InputOwner.Gamepad2, rebind);
+            }
+            else if (p1 == PlayerInputType.Gamepad)
+            {
+                binderA?.SetOwner(PlayerInputBinder.InputOwner.Gamepad1, rebind);
+                binderB?.SetOwner(ToOwner(p2, 0), rebind);
+            }
+            else if (p2 == PlayerInputType.Gamepad)
+            {
+                binderB?.SetOwner(PlayerInputBinder.InputOwner.Gamepad1, rebind);
+                binderA?.SetOwner(ToOwner(p1, 0), rebind);
+            }
+            else
+            {
+                binderA?.SetOwner(ToOwner(p1, 0), rebind);
+                binderB?.SetOwner(ToOwner(p2, 0), rebind);
+            }
+        }
+
+        private static PlayerInputBinder.InputOwner ToOwner(PlayerInputType type, int gamepadIndex)
+        {
+            if (type == PlayerInputType.KeyboardMouse)
+                return PlayerInputBinder.InputOwner.KeyboardMouse;
+
+            return gamepadIndex > 0
+                ? PlayerInputBinder.InputOwner.Gamepad2
+                : PlayerInputBinder.InputOwner.Gamepad1;
+        }
+
+        private static void ConfigureLocalPhysicsRoot(GameObject player)
+        {
+            Transform root = player.transform;
+            Transform body = root.Find("PlayerBody");
+            if (body == null)
+                return;
+
+            Rigidbody rootRb = root.GetComponent<Rigidbody>();
+            Rigidbody bodyRb = body.GetComponent<Rigidbody>();
+            if (rootRb != null && bodyRb != null && rootRb != bodyRb)
+            {
+                rootRb.isKinematic = true;
+                rootRb.detectCollisions = false;
+                rootRb.useGravity = false;
+            }
+        }
+
+        private static void ConfigurePlayer(GameObject player, Team team, int slot)
         {
             var playerTeam = player.GetComponentInChildren<PlayerTeam>(true);
             if (playerTeam != null)
@@ -60,4 +282,3 @@ namespace Gameplay.Match
         }
     }
 }
-

@@ -130,7 +130,7 @@ public class PlayerInputHandler : MonoBehaviour
         if (hitStrongAction != null)
             hitStrongAction.performed -= OnHitStrongPerformed;
 
-        // ? Desuscripción correcta de cámara
+        // ? Desuscripciï¿½n correcta de cï¿½mara
         if (camFirstAction != null) camFirstAction.performed -= OnCamFirstPerformed;
         if (camShoulderAction != null) camShoulderAction.performed -= OnCamShoulderPerformed;
         if (camThirdAction != null) camThirdAction.performed -= OnCamThirdPerformed;
@@ -139,7 +139,7 @@ public class PlayerInputHandler : MonoBehaviour
 
     private void DetectDashDoubleTap(float x)
     {
-        // Consideramos "neutral" cuando el eje está casi a 0
+        // Consideramos "neutral" cuando el eje estï¿½ casi a 0
         bool isNeutralNow = Mathf.Abs(x) < neutralThreshold;
 
         // Solo permitimos un "tap" cuando venimos de neutral (evita que mantener A cuente como taps)
@@ -157,7 +157,7 @@ public class PlayerInputHandler : MonoBehaviour
             return;
         }
 
-        // Aquí: veníamos de neutral y ahora estamos fuera -> es un tap
+        // Aquï¿½: venï¿½amos de neutral y ahora estamos fuera -> es un tap
         float now = Time.time;
 
         if (x <= -tapThreshold) // tap a la izquierda
@@ -228,7 +228,7 @@ public class PlayerInputHandler : MonoBehaviour
             HitStrongPressed = true;
     }
 
-    // ? Callbacks de cámara (para evitar lambdas)
+    // ? Callbacks de cï¿½mara (para evitar lambdas)
     private void OnCamFirstPerformed(InputAction.CallbackContext ctx)
     {
         if (ctx.ReadValueAsButton())
@@ -263,14 +263,14 @@ public class PlayerInputHandler : MonoBehaviour
 
     private void LateUpdate()
     {
-        // Reset botones que se usan como "pulsación" (no mantienen)
+        // Reset botones que se usan como "pulsaciï¿½n" (no mantienen)
         HitLightPressed = false;
         HitStrongPressed = false;
         JumpPressed = false;
         DashLeftPressed = false;
         DashRightPressed = false;
 
-        // ? Reset de cámara (pulsación)
+        // ? Reset de cï¿½mara (pulsaciï¿½n)
         CamFirstPressed = false;
         CamShoulderPressed = false;
         CamThirdPressed = false;
@@ -282,6 +282,7 @@ public class PlayerInputHandler : MonoBehaviour
 using UnityEngine;
 using UnityEngine.InputSystem;
 
+[DefaultExecutionOrder(-100)]
 public class PlayerInputHandler : MonoBehaviour
 {
     // --- Dash (double tap) ---
@@ -345,7 +346,7 @@ public class PlayerInputHandler : MonoBehaviour
     {
         if (playerInput == null || playerInput.actions == null) return;
 
-        // Evita doble suscripción si Unity re-enables sin pasar por OnDisable en algún edge-case
+        // Evita doble suscripciï¿½n si Unity re-enables sin pasar por OnDisable en algï¿½n edge-case
         if (subscribed) return;
 
         // Busca acciones por nombre; ajusta si tu asset usa otros nombres
@@ -486,6 +487,21 @@ public class PlayerInputHandler : MonoBehaviour
 
     private void OnLookPerformed(InputAction.CallbackContext ctx) => Look = ctx.ReadValue<Vector2>();
     private void OnLookCanceled(InputAction.CallbackContext ctx) => Look = Vector2.zero;
+
+    /// <summary>Limpia Look pegado (p.ej. tras respawn / reset de cï¿½mara).</summary>
+    public void ClearLook()
+    {
+        Look = Vector2.zero;
+    }
+
+    private void Update()
+    {
+        // Critico: <Mouse>/delta NO siempre dispara canceled al parar.
+        // Si nos quedamos con el ï¿½ltimo delta, CameraController orbita sin fin.
+        // ReadValue cada frame devuelve 0 cuando el ratï¿½n no se mueve; el stick sigue vivo.
+        if (lookAction != null && lookAction.enabled)
+            Look = lookAction.ReadValue<Vector2>();
+    }
 
     private void OnSprintPerformed(InputAction.CallbackContext ctx) => SprintHeld = ctx.ReadValueAsButton();
     private void OnSprintCanceled(InputAction.CallbackContext ctx) => SprintHeld = false;

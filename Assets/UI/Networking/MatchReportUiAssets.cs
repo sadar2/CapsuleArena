@@ -16,7 +16,7 @@ namespace CapsuleArena.UI.Networking
 
         [Header("Resultado por equipo")]
         public Sprite coronaSprite;
-        public Sprite churroSprite;
+        public Sprite loserSprite;
         public Sprite churroChocolateSprite;
 
         [Header("Opcional")]
