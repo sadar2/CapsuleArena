@@ -1,0 +1,471 @@
+<html xmlns:o="urn:schemas-microsoft-com:office:office"
+      xmlns:w="urn:schemas-microsoft-com:office:word"
+      xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+<meta charset="utf-8">
+<title>CapsuleArena — TFG Fase 11 Gameplay Beta</title>
+<!--[if gte mso 9]><xml>
+<w:WordDocument>
+<w:View>Print</w:View>
+<w:Zoom>100</w:Zoom>
+</w:WordDocument>
+</xml><![endif]-->
+<style>
+@page { size: 210mm 297mm; margin: 2.2cm 2cm 2.2cm 2cm; }
+body { font-family: Calibri, Arial, sans-serif; font-size: 11pt; color: #1a1a1a; line-height: 1.35; }
+h1 { font-size: 22pt; color: #1b365d; border-bottom: 2.5pt solid #1b365d; padding-bottom: 6px; }
+h2 { font-size: 16pt; color: #1b365d; margin-top: 22pt; border-bottom: 1pt solid #8faadc; }
+h3 { font-size: 13pt; color: #2e5a88; margin-top: 14pt; }
+h4 { font-size: 11.5pt; color: #3d4f66; margin-top: 10pt; }
+p { margin: 6pt 0; }
+ul, ol { margin: 6pt 0 8pt 22pt; }
+li { margin: 2pt 0; }
+table { border-collapse: collapse; width: 100%; margin: 8pt 0 12pt 0; font-size: 10pt; }
+th { background: #1b365d; color: #fff; text-align: left; padding: 5px 7px; font-weight: bold; }
+td { border: 0.75pt solid #8faadc; padding: 4px 7px; vertical-align: top; }
+tr:nth-child(even) td { background: #f3f6fb; }
+.cover { text-align: center; margin: 48pt 0 36pt 0; }
+.cover h1 { border: none; font-size: 28pt; }
+.muted { color: #555; }
+.note { background: #fff8e6; border-left: 4pt solid #c9a227; padding: 8px 12px; margin: 10pt 0; }
+.ok { background: #eef8ef; border-left: 4pt solid #2e7d32; padding: 8px 12px; margin: 10pt 0; }
+code, .path { font-family: Consolas, "Courier New", monospace; font-size: 9.5pt; }
+.toc a { text-decoration: none; color: #1b365d; }
+</style>
+</head>
+<body>
+
+<div class="cover">
+<p class="muted">Trabajo de Fin de Grado — Cliente Unity</p>
+<h1>CapsuleArena</h1>
+<p style="font-size:16pt;color:#2e5a88;margin-top:4pt;"><b>Fase 11 — Gameplay de arena, audio y pulido (entrega Beta)</b></p>
+<p>Documentación técnica de lo implementado: objetos Unity, paneles, movimientos, acciones, hazards, música y FX.</p>
+<p class="muted">Agosto 2026 · Rama de referencia <code>release/fase10</code> + entregables de gameplay Beta<br>
+Unity 6 URP · Local 1v1 y online Netcode (LAN)</p>
+</div>
+
+<p><b>Estado:</b> implementado y congelado como <b>Beta</b> (agosto 2026). La Fase 10 (escenarios y PreMatch) está cerrada; este documento describe la Fase 11 <i>tal como quedó en código</i>, no el plan inicial.</p>
+<p><b>Precondiciones:</b> Fase 9 (HTTPS, auth, rankings) y Fase 10 (catálogo de escenarios, sliders duración/escenario, theme swap).</p>
+<p><b>Backend:</b> sin cambios de API en esta fase. Hazards, pelota y audio de partida son host-authoritative en Netcode, igual que el golpe.</p>
+<p><b>Fuera de alcance todavía:</b> SMTP / correo real de recuperación; Relay / anti-cheat; Premium / más modelos; i-frames de doble dash a 1 s y estados de cabeza (ceguera / KO) del plan 11.3–11.4.</p>
+
+<h2>1. Objetivo de la fase</h2>
+<p>Que el partido deje de ser un intercambio simétrico: la pelota gana velocidad en rally, se puede coger y soltar, hay un hazard único por mapa, hazards activables aleatorios, bufos de pelota, intro cinemática, música de partida y SFX de combate/movimiento. El mismo conjunto debe funcionar en <b>Training2players</b> (local split-screen) y <b>SceneOnlineMatch</b> (online).</p>
+
+<div class="ok">
+<b>Criterio de cierre Beta (cumplido en código):</b> rally aéreo perceptible; coger / lanzar / explotar por sobreporte; tres escenarios con hazard único; cinco activables + tres bufos de pelota; Ready/Go y GAME OVER; música aleatoria (una pista por partido, sincronizada online); volúmenes persistidos; VFX de viento, agua, explosión, polvo y crosshair.
+</div>
+
+<h2>2. Escenas y flujo de usuario</h2>
+<table>
+<tr><th>Escena</th><th>Uso</th><th>Notas</th></tr>
+<tr><td><code>Scene_Login</code></td><td>Arranque: login / registro / recuperar contraseña</td><td>Presenter <code>LoginMenuPresenter</code></td></tr>
+<tr><td><code>Scene_MainMenu</code></td><td>Hub: jugar, armario, rankings, configuración, salir</td><td>Música de menús</td></tr>
+<tr><td><code>Training2players</code></td><td>Partida local 1v1 split-screen</td><td><code>LocalArenaBootstrap</code> aplica tema y atmósfera</td></tr>
+<tr><td><code>SceneOnlineMatch</code></td><td>Partida online 1v1 / 2v2</td><td><code>NetworkMatchBootstrapOnline</code> + RPC de tema, hazards y música</td></tr>
+</table>
+<p>No hay una escena por escenario. El tema visual se instancia en runtime con <code>ArenaThemeRuntime.ApplyTheme(arenaId)</code> a partir de <code>Resources/ArenaCatalog</code>.</p>
+<p><b>Flujo local:</b> MainMenu → PanelGameCreation (1v1 local) → PanelInputSelection (dispositivos, duración, escenario) → Launch → Training2players → Ready/Go → partido → GAME OVER → reporte / menú.</p>
+<p><b>Flujo online:</b> MainMenu → PanelGameCreation (online) → PanelOnlineRoom (host/join) → PanelPreMatch (slots, chat, duración y escenario solo host) → SceneOnlineMatch → mismo loop de partido → Panel de reporte de fin.</p>
+
+<h2>3. Objetos Unity necesarios</h2>
+<p>Lista de assets, prefabs, ScriptableObjects y componentes que esta fase espera encontrar. Si falta alguno, el sistema degrada (sin VFX, sin clip, o log de error).</p>
+
+<h3>3.1 Catálogos en Resources</h3>
+<table>
+<tr><th>Asset</th><th>Ruta</th><th>Script</th><th>Para qué</th></tr>
+<tr><td>ArenaCatalog</td><td><code>Assets/Resources/ArenaCatalog.asset</code></td><td><code>Gameplay.Match.Arenas.ArenaCatalog</code></td><td>3 escenarios, preview y prefab de tema</td></tr>
+<tr><td>MusicCatalog</td><td><code>Assets/Resources/MusicCatalog.asset</code></td><td><code>CapsuleArena.Core.Audio.MusicCatalog</code></td><td>Pools de música por contexto</td></tr>
+<tr><td>SfxCatalog</td><td><code>Assets/Resources/SfxCatalog.asset</code></td><td><code>CapsuleArena.Core.Audio.SfxCatalog</code></td><td>One-shots de combate, UI y locomoción</td></tr>
+<tr><td>HazardVfxCatalog</td><td><code>Assets/Resources/HazardVfxCatalog.asset</code></td><td><code>Gameplay.Match.Hazards.HazardVfxCatalog</code></td><td>VFX, materiales de pelota, agua, explosiones, crosshair</td></tr>
+<tr><td>MatchAtmosphereCatalog</td><td><code>Assets/Resources/MatchAtmosphereCatalog.asset</code></td><td><code>Gameplay.Match.MatchAtmosphereCatalog</code></td><td>SkyboxDay / SkyboxSun</td></tr>
+<tr><td>CapsuleModelCatalog</td><td><code>Assets/Resources/CapsuleModelCatalog.asset</code></td><td>(Fase D)</td><td>Modelos de cápsula del armario</td></tr>
+</table>
+
+<h3>3.2 Prefabs de escenario (tema)</h3>
+<table>
+<tr><th>arenaId</th><th>Nombre UI</th><th>Prefab de tema</th><th>Hazard único</th></tr>
+<tr><td><code>chinese_castle</code></td><td>Chinese Castle</td><td><code>ArenaTheme_CastleChinesse</code></td><td>Rocks (grietas / caída)</td></tr>
+<tr><td><code>japanese_hood</code></td><td>Japanesse Hood</td><td><code>ArenaTheme_JapanesseHood</code></td><td>Ice (inercia)</td></tr>
+<tr><td><code>old_ruins</code></td><td>Old Ruins</td><td><code>ArenaTheme_Ruis</code></td><td>Flood (agua 60×60)</td></tr>
+</table>
+<p>Cada <code>ArenaTheme_*</code> debe mantener el contrato de Fase 10:</p>
+<ul>
+<li>Raíz con <code>ArenaConfigurator</code>, <code>GoalDetector</code>, <code>GameStateManager</code>, <code>PlayerRespawnManager</code>, <code>BallRespawnManager</code>, <code>ScoreManager</code>.</li>
+<li>Hijos: Ground / PlayArea, muros, goles (triggers), spawns 1v1 y 2v2, pelota.</li>
+<li>El tamaño del campo lo decide el modo de sala (1v1 pequeño / 2v2 grande), no el tema.</li>
+</ul>
+
+<h3>3.3 Prefab de jugador (componentes que se esperan o se añaden en Awake)</h3>
+<table>
+<tr><th>Componente</th><th>Obligatorio</th><th>Función</th></tr>
+<tr><td><code>Rigidbody</code></td><td>Sí</td><td>Locomoción física</td></tr>
+<tr><td><code>PlayerInputHandler</code></td><td>Sí</td><td>Input System: move, look, hits, dash, jump, pause</td></tr>
+<tr><td><code>PlayerMotor</code></td><td>Sí</td><td>Andar, sprint, dash, giro a cámara</td></tr>
+<tr><td><code>PlayerJump</code></td><td>Sí</td><td>Doble salto, coyote, buffer</td></tr>
+<tr><td><code>PlayerCombatAvanzado</code></td><td>Sí</td><td>Abre ventanas de hitbox</td></tr>
+<tr><td><code>PlayerHitboxAvanzado</code> (Light y Strong)</td><td>Sí (hijos Hitboxes)</td><td>OverlapCapsule contra la pelota</td></tr>
+<tr><td><code>PlayerBallCarry</code></td><td>Se añade si falta</td><td>Agarre / porte / lanzamiento / explosión</td></tr>
+<tr><td><code>PlayerPlayAreaBounds</code></td><td>Se añade si falta</td><td>Respawn si sale del rectángulo o cae (Y &lt; −4)</td></tr>
+<tr><td><code>ArenaHazardPlayerDriver</code></td><td>Se añade si falta</td><td>Viento, gravedad extra, knockdown, flash de fuego</td></tr>
+<tr><td><code>PlayerMoveAudio</code></td><td>Se añade si falta</td><td>Loops walk / run</td></tr>
+<tr><td><code>PlayerCrosshair</code></td><td>Se añade si falta</td><td>Mira 48 px centrada en la cámara del owner</td></tr>
+<tr><td><code>PlayerTeam</code></td><td>Sí</td><td>Equipo A/B para goles y spawn</td></tr>
+<tr><td><code>CameraController</code> + <code>CameraModeController</code></td><td>Sí</td><td>Look, 1ª / hombro / 3ª</td></tr>
+<tr><td><code>NetworkObject</code> (online)</td><td>En prefab de red</td><td>Autoridad de owner</td></tr>
+</table>
+<p>Jerarquía esperada de hitboxes:</p>
+<p class="path">Player → Hitboxes → Hitbox_Light, Hitbox_Strong (CapsuleCollider isTrigger, LayerMask de pelota)</p>
+<p>Al coger la pelota se crea en runtime <code>BallHoldPoint</code> (local 0, 0.7, 1.15) si no hay un Transform asignado.</p>
+
+<h3>3.4 Pelota</h3>
+<table>
+<tr><th>Componente</th><th>Función</th></tr>
+<tr><td><code>Rigidbody</code> + <code>SphereCollider</code></td><td>Física; maxSpeed base ~22, cap dinámico con rally</td></tr>
+<tr><td><code>BallController</code></td><td>Golpe, rally, porte, spin, reset de kickoff</td></tr>
+<tr><td><code>ArenaHazardBallDriver</code></td><td>Iron / Fire / Explosive, polvo de impacto, explosión</td></tr>
+</table>
+
+<h3>3.5 Bootstrap de partida (objetos de escena)</h3>
+<table>
+<tr><th>Objeto / script</th><th>Escena</th><th>Función</th></tr>
+<tr><td><code>LocalArenaBootstrap</code></td><td>Training2players</td><td>Aplica tema, 1v1, atmósfera, hazards</td></tr>
+<tr><td><code>NetworkMatchBootstrapOnline</code></td><td>SceneOnlineMatch</td><td>Spawn red, tema, timer, hazards, música sync</td></tr>
+<tr><td><code>ArenaHazardDirector</code></td><td>Añadido por bootstrap</td><td>Tres pistas de hazards (único / activable / pelota)</td></tr>
+<tr><td><code>ArenaHazardPresentation</code></td><td>Añadido por bootstrap</td><td>Agua, viento VFX, loops de audio de hazard</td></tr>
+<tr><td><code>MatchAtmosphere</code></td><td>Añadido por bootstrap</td><td>Cambio de skybox a mitad de partido</td></tr>
+<tr><td><code>GameStateManager</code></td><td>En el tema</td><td>Intro, gol, pausa, fin</td></tr>
+<tr><td><code>MatchCinematicOverlay</code></td><td>Runtime</td><td>Pantalla Ready / Go / GAME OVER</td></tr>
+<tr><td><code>SoundController</code> + <code>MusicService</code> + <code>SfxService</code></td><td>DontDestroyOnLoad</td><td>Audio global</td></tr>
+</table>
+
+<h3>3.6 Prefabs y archivos de VFX / agua / explosión</h3>
+<table>
+<tr><th>Referencia en HazardVfxCatalog</th><th>Origen típico</th></tr>
+<tr><td><code>fireSmokePrefab</code></td><td><code>Assets/VFX/Smoke</code></td></tr>
+<tr><td><code>impactDustPrefab</code></td><td><code>Assets/VFX/Dust</code></td></tr>
+<tr><td><code>windVfxPrefabs[]</code></td><td>Pack Vefects Wind (flujos + polvo)</td></tr>
+<tr><td><code>floodWaterPrefab</code></td><td><code>WaterBlock_50m</code> (Simple Water Shader), escala 1.2 → ~60×60 m</td></tr>
+<tr><td><code>floodReflectionCameraPrefab</code></td><td>Cámara de reflexión del pack de agua</td></tr>
+<tr><td><code>explosionVfxPrefabs[]</code></td><td><code>Assets/ExternalResources/Explosions/Prefabs/Explosion01–06</code></td></tr>
+<tr><td>Materiales pelota</td><td>standard / metallic (Iron) / bomb (Explosive) / fire overlay</td></tr>
+<tr><td><code>crosshair</code></td><td><code>Assets/Art/Images/Crosshair_06.png</code> (48 px en HUD)</td></tr>
+</table>
+
+<h3>3.7 Input</h3>
+<p>Asset: <code>Assets/Core/Input/inputactions.inputactions</code> · Action Map <code>Gameplay</code> · esquemas KeyboardMouse y Gamepad.</p>
+
+<h2>4. Paneles de UI</h2>
+<p>Los paneles viven en el Canvas de <code>Scene_MainMenu</code> (y overlays de red). La navegación usa <code>PanelTransitionController</code> (fade).</p>
+
+<h3>4.1 Scene_Login</h3>
+<table>
+<tr><th>Panel / control</th><th>Script</th><th>Contenido</th></tr>
+<tr><td>Panel de login / registro</td><td><code>LoginMenuPresenter</code></td><td>Email, password, Aceptar, Registro, Olvidé contraseña, Salir</td></tr>
+<tr><td>Recuperación</td><td><code>PasswordRecoveryPanelController</code></td><td>Flujo de código (SMTP real queda fuera de esta fase)</td></tr>
+</table>
+
+<h3>4.2 Scene_MainMenu — inventario de paneles</h3>
+<table>
+<tr><th>Nombre de objeto</th><th>Script</th><th>Qué hace</th></tr>
+<tr><td><code>PanelMainMenu</code></td><td><code>MainMenuController</code></td><td>Hub. Botones: crear partida, armario, rankings, config, music switch, salir</td></tr>
+<tr><td><code>PanelGameCreation</code></td><td><code>MatchCreationController</code></td><td>Elige modo: 1v Computer (placeholder), 1v1 local, 1v1 online, 2v2 online</td></tr>
+<tr><td><code>PanelCreationLocal</code> / <code>PanelCreationOnline</code></td><td>hijos del anterior</td><td>Imágenes clicables por modo</td></tr>
+<tr><td><code>PanelInputSelection</code></td><td><code>InputSelectionController</code></td><td>Arrastrar teclado/mando a slots P1/P2; sliders duración (2–15 min) y escenario (0–2); Launch / Return</td></tr>
+<tr><td><code>PanelOnlineRoom</code></td><td><code>OnlineRoomPanelController</code></td><td>Host: nombre + password + crear. Join: lista, password, unirse</td></tr>
+<tr><td><code>PanelPreMatch</code></td><td><code>OnlinePreMatchPanelController</code></td><td>Slots hasta 4, chat, Play (host), Leave; sliders duración y escenario (solo host)</td></tr>
+<tr><td><code>PanelCloset</code></td><td><code>ClosetPanelController</code></td><td>Display name + 4 cápsulas</td></tr>
+<tr><td><code>PanelRankings</code></td><td><code>RankingsPanelController</code></td><td>Pestañas internacional / regional</td></tr>
+<tr><td><code>PanelConfiguration</code></td><td><code>ConfigurationPanelController</code></td><td>Sliders Música y FX 0–100 (default 80), Return</td></tr>
+<tr><td><code>PanelConfirmExit</code></td><td><code>MainMenuController</code></td><td>Confirmar salida de aplicación</td></tr>
+<tr><td><code>ConfigButton</code></td><td>abre configuración</td><td>SFX Snap + hover scale / tint arcade</td></tr>
+<tr><td><code>MusicSwitch</code></td><td><code>MusicSwitchButton</code></td><td>Mute / unmute de música (independiente del slider)</td></tr>
+</table>
+
+<h3>4.3 PanelConfiguration (detalle de esta fase)</h3>
+<ul>
+<li>Objetos: <code>MusicVolumeSlider</code>, <code>FXVolumeSlider</code>, labels <code>MusicVolumeValueLabel</code> / <code>FxVolumeValueLabel</code>, <code>ReturnButton</code>.</li>
+<li>Rango 0–100, valor inicial 80 si no hay PlayerPrefs.</li>
+<li>Persistencia: <code>ca_music_volume</code> y <code>ca_sfx_volume</code> vía <code>AudioSettingsStore</code>.</li>
+<li><code>MusicService</code> usa el volumen de música; <code>SfxService.VolumeScale</code> el de FX.</li>
+<li>ConfigButton y Return llevan <code>UIArcadeButtonFX</code> + <code>UIHoverScaleAndPressTintLegacy</code> y suenan Snap al pulsar.</li>
+</ul>
+
+<h3>4.4 HUD y overlays de partida</h3>
+<table>
+<tr><th>Elemento</th><th>Origen</th><th>Comportamiento</th></tr>
+<tr><td>Crosshair</td><td><code>PlayerCrosshair</code></td><td>Canvas overlay por cámara del owner; 48 px; textura Crosshair_06; centrado en el pixelRect (split-screen incluido)</td></tr>
+<tr><td>Ready!</td><td><code>MatchCinematicOverlay</code></td><td>2 s (introReadySeconds), congelado</td></tr>
+<tr><td>Go!</td><td>mismo overlay</td><td>1 s (introGoSeconds)</td></tr>
+<tr><td>GAME OVER!</td><td>mismo overlay + SFX EndGame</td><td>Antes del reporte; música EndMatch</td></tr>
+<tr><td>Menú pausa</td><td><code>PauseMenuPresenter</code></td><td>Continuar / Salir (Settings aún no implementado). Local congela mundo; online no</td></tr>
+<tr><td>Reporte fin online</td><td><code>OnlineMatchReportEndPanelController</code></td><td>Goles, jugadores, volver</td></tr>
+<tr><td>Flash fuego</td><td><code>ArenaHazardPlayerDriver</code></td><td>Overlay de pantalla ~1.8 s al ser tocado por pelota de fuego</td></tr>
+</table>
+
+<h2>5. Movimientos</h2>
+<p>Fuente de input: <code>PlayerInputHandler</code> leyendo el action map Gameplay. La locomoción se pausa si <code>GameStateManager.IsFrozenNow</code> (intro, gol, fin) o si el jugador está tumbado por Rocks.</p>
+
+<h3>5.1 Tabla de controles</h3>
+<table>
+<tr><th>Acción</th><th>Teclado / ratón</th><th>Gamepad</th></tr>
+<tr><td>Mover</td><td>WASD</td><td>Stick izquierdo</td></tr>
+<tr><td>Mirar</td><td>Ratón</td><td>Stick derecho</td></tr>
+<tr><td>Sprint</td><td>Left Shift</td><td>Click stick izquierdo (L3)</td></tr>
+<tr><td>Saltar (×2)</td><td>Espacio</td><td>Botón Sur (A / ×)</td></tr>
+<tr><td>Dash izquierda / derecha</td><td>Doble tap A / D</td><td>Doble tap eje X del stick</td></tr>
+<tr><td>Golpe ligero</td><td>Clic izquierdo</td><td>RT</td></tr>
+<tr><td>Golpe fuerte</td><td>Clic derecho</td><td>LT</td></tr>
+<tr><td>Coger pelota</td><td><b>Mantener</b> clic izq. o dcho. al conectar el hit</td><td>Mantener RT o LT al conectar</td></tr>
+<tr><td>Lanzar (si se lleva)</td><td>Soltar el botón de agarre</td><td>Soltar el trigger</td></tr>
+<tr><td>Cámara 1ª / hombro / 3ª</td><td>1 / 2 / 3</td><td>—</td></tr>
+<tr><td>Ciclar cámara</td><td>Tab</td><td>Botón Norte (Y / △)</td></tr>
+<tr><td>Pausa</td><td>Escape</td><td>Start</td></tr>
+</table>
+<div class="note">
+<b>Nota respecto al plan 11.2:</b> no hay acción independiente CatchBall. El clic derecho sigue siendo HitStrong. El agarre es <i>hold del mismo botón del golpe</i> en el momento del overlap. Si se pulsa y se suelta al instante, es un golpe normal.
+</div>
+
+<h3>5.2 Locomoción (PlayerMotor)</h3>
+<table>
+<tr><th>Parámetro</th><th>Default</th><th>Notas</th></tr>
+<tr><td>moveSpeed</td><td>6</td><td>Velocidad base</td></tr>
+<tr><td>sprintMultiplier</td><td>1.5</td><td>Shift / L3. Fatigue lo anula; EnergyDrink lo sustituye</td></tr>
+<tr><td>acceleration</td><td>30</td><td>En hielo se multiplica por 0.07</td></tr>
+<tr><td>turnSpeed</td><td>10</td><td>Giro hacia la cámara</td></tr>
+<tr><td>dashSpeed</td><td>12</td><td>Lateral, solo en suelo</td></tr>
+<tr><td>dashDuration</td><td>0.35 s</td><td>Flag IsDodging durante el dash (no hay combo de 1 s de i-frames)</td></tr>
+<tr><td>dashCooldown</td><td>0.6 s</td><td>Fatigue también bloquea el dash (usa AllowJump)</td></tr>
+</table>
+
+<h3>5.3 Salto (PlayerJump)</h3>
+<table>
+<tr><th>Parámetro</th><th>Default</th></tr>
+<tr><td>maxJumps</td><td>2 (suelo + aéreo)</td></tr>
+<tr><td>jumpVelocity</td><td>7 (se pone Y; no se apila)</td></tr>
+<tr><td>coyoteTime</td><td>0.10 s</td></tr>
+<tr><td>jumpBufferTime</td><td>0.12 s</td></tr>
+</table>
+<p>Fatigue: no se puede saltar ni dashear. Flood: salto ×0.5 y movimiento ×0.55. LowGravity: salto ×1.45 y gravedad corporal ×0.45 (solo el jugador, no la pelota).</p>
+
+<h3>5.4 Fuera de campo</h3>
+<ul>
+<li>Jugador: si sale del PlayRect del <code>ArenaConfigurator</code> o Y &lt; −4 → <code>PlayerRespawnManager.RespawnPlayer</code> (gracia 1.4 s al spawn, CD 1.2 s).</li>
+<li>Pelota: altura fuera de [−4, 10] o fuera de bounds → respawn en un spawn del tema (CD 0.6 s). Host-only en online.</li>
+</ul>
+
+<h2>6. Acciones de combate y pelota</h2>
+
+<h3>6.1 Golpes</h3>
+<table>
+<tr><th></th><th>Ligero</th><th>Fuerte</th></tr>
+<tr><td>Velocidad impartida</td><td>12</td><td>18</td></tr>
+<tr><td>Daño (campo)</td><td>10</td><td>25</td></tr>
+<tr><td>Ventana hitbox</td><td>0.14 s</td><td>0.08 s</td></tr>
+<tr><td>Buffer de input</td><td>0.10 s</td><td>0.10 s</td></tr>
+<tr><td>Dispersión yaw</td><td>—</td><td>±8°</td></tr>
+<tr><td>Loft</td><td>plano XZ</td><td>elevación −22° (globo corto) si se está en suelo</td></tr>
+<tr><td>SFX</td><td>QuickHit</td><td>StrongHit</td></tr>
+</table>
+<p><b>Golpe en el aire:</b> si el jugador no está grounded, la dirección se sustituye por un aim al centro de la portería rival (<code>GoalShotAim</code>, altura de muestra ≤ 3 m). Sirve para rematar a puerta desde un salto.</p>
+<p>Online: el cliente pide el hit por RPC; el host aplica <code>BallController.ApplyPlayerHit</code> y replica pose.</p>
+
+<h3>6.2 Rally (cadena entre jugadores)</h3>
+<ul>
+<li>Cada golpe de un jugador <b>distinto</b> al anterior suma +0.2 al multiplicador, tope 1.8.</li>
+<li>El primer golpe de un intercambio arranca en 1.0.</li>
+<li>Al tocar suelo, el multiplicador decae hacia 1 (0.45/s) y la velocidad XZ se frena (~18 %/s extra).</li>
+<li>Kickoff / gol resetea el rally a 1.</li>
+<li>Cap de velocidad: max(maxSpeed, 18 × rally + 4).</li>
+</ul>
+
+<h3>6.3 Coger, llevar y soltar</h3>
+<table>
+<tr><th>Constante</th><th>Valor</th><th>Efecto</th></tr>
+<tr><td>SafeHoldSeconds</td><td>2.0 s</td><td>Ventana segura de porte</td></tr>
+<tr><td>ExplodeHoldSeconds</td><td>2.5 s</td><td>Si se mantiene hasta aquí → explosión en el portador</td></tr>
+<tr><td>CooldownSeconds</td><td>5.0 s</td><td>No se puede volver a coger (tras lanzar o explotar)</td></tr>
+<tr><td>holdForward / holdHeight</td><td>1.15 / 0.7</td><td>Punto de anclaje</td></tr>
+<tr><td>overholdLaunch</td><td>16</td><td>Empujón al jugador al explotar por sobreporte</td></tr>
+</table>
+<ol>
+<li>Mantener HitLight o HitStrong mientras la hitbox toca la pelota y <code>CanGrab</code>.</li>
+<li>La pelota pasa a kinematic y sigue a BallHoldPoint.</li>
+<li>Soltar el botón: se lanza con la dirección/velocidad del golpe que inició el agarre.</li>
+<li>Si se llega a 2.5 s: no hay lanzamiento; detonación VFX + fuerza al portador; CD de 5 s.</li>
+</ol>
+
+<h3>6.4 Pelota explosiva (hazard) vs explosión por sobreporte</h3>
+<ul>
+<li><b>Hazard Explosive:</b> al patear (salvo reglas de Strong-only return), la pelota se arma; al tocar a un rival (con arm-ignore ~0.3 s para el pateador) detona radio 12, fuerza 42, up-bias 8. Solo un Strong puede devolverla mientras está armada.</li>
+<li><b>Sobreporte:</b> usa el mismo VFX/clip de explosión en la posición de la pelota aunque el hazard no esté activo.</li>
+</ul>
+
+<h2>7. Hazards de escenario</h2>
+<p>Director: <code>ArenaHazardDirector</code>. Tres pistas independientes. El host tira los dados; los clientes reciben snapshot. Nunca dos únicos a la vez. Los timers se pausan si el partido está en pausa/gol.</p>
+
+<h3>7.1 Tiempos comunes (Tuning)</h3>
+<table>
+<tr><th>Pista</th><th>Aviso</th><th>Duración activa</th><th>Cooldown</th></tr>
+<tr><td>Único de mapa</td><td>3 s</td><td>25 s</td><td>28–42 s</td></tr>
+<tr><td>Activable</td><td>3 s</td><td>18 s</td><td>22–38 s</td></tr>
+<tr><td>Pelota</td><td>3 s</td><td>20 s</td><td>30–50 s</td></tr>
+</table>
+
+<h3>7.2 Únicos por mapa</h3>
+<table>
+<tr><th>Mapa</th><th>Hazard</th><th>Gameplay</th><th>Presentación</th></tr>
+<tr><td>Chinese Castle</td><td>Rocks</td><td>Cada 1.8 s tirada de caída: 12 % el primer segundo, +3 %/s sin caer, tope 28 %, +4 % si vas ganando por ≥2 goles. Force 8, knockdown 1 s (sin control, SFX fall). No hay caída garantizada al activar.</td><td>Feedback de tropiezo; no sustituye geometría</td></tr>
+<tr><td>Japanesse Hood</td><td>Ice</td><td>Aceleración ×0.07, freno ×0.03 (inercia fuerte)</td><td>Suelo ya es visualmente hielo</td></tr>
+<tr><td>Old Ruins</td><td>Flood</td><td>Movimiento ×0.55, salto ×0.5</td><td>Instancia WaterBlock_50m a escala 1.2 (60×60), padre Scenario, Y≈0.55</td></tr>
+</table>
+
+<h3>7.3 Activables (se pueden acumular con el único; entre sí el director elige uno)</h3>
+<table>
+<tr><th>Hazard</th><th>Efecto</th><th>FX</th></tr>
+<tr><td>Wind</td><td>Deriva jugadores 5 m/s; aceleración extra 12; pelota al 50 % (windBallScale 0.5). Dirección ±eje right del tema</td><td>Prefabs de viento + loop WindSound</td></tr>
+<tr><td>LowGravity</td><td>Salto ×1.45; gravedad corporal ×0.45 (no afecta a la pelota)</td><td>—</td></tr>
+<tr><td>Fatigue</td><td>Sin sprint extra, sin salto, sin dash</td><td>—</td></tr>
+<tr><td>EnergyDrink</td><td>Siempre ×1.5; si además pulsas sprint ×2</td><td>—</td></tr>
+<tr><td>Nausea</td><td>Invierte el vector de movimiento</td><td>—</td></tr>
+</table>
+
+<h3>7.4 Bufos de pelota</h3>
+<table>
+<tr><th>Hazard</th><th>Efecto</th><th>Look / FX</th></tr>
+<tr><td>Iron</td><td>+3.5 velocidad por golpe, max 38; decay 0.82 al tocar superficie y 0.15/s; knockback ×0.55</td><td>Material metálico</td></tr>
+<tr><td>Fire</td><td>Quien es golpeado recibe flash de pantalla 1.8 s</td><td>Overlay fuego + humo + loop Fire.wav</td></tr>
+<tr><td>Explosive</td><td>Se arma al patear; Strong la puede devolver; impacto en rival → explosión</td><td>Material bomba + Explosion01–06 al azar (escala 1.5) + LoudExploxion</td></tr>
+</table>
+<p>Polvo de impacto (suelo/pared): duración 0.5 s, escala 0.67, velocidad mínima 2.2, CD 0.12 s. Se para el sistema de partículas antes de retocar <code>main.duration</code> para evitar el error de Unity.</p>
+
+<h2>8. Atmósfera de partido</h2>
+<ul>
+<li>Primera mitad del reloj: material <code>SkyboxDay</code>.</li>
+<li>Segunda mitad (remaining ≤ 50 % de la duración): blend 2.5 s hacia <code>SkyboxSun</code>.</li>
+<li>No hay tinte naranja de luz ni overlay (se retiró tras pruebas).</li>
+<li>Catálogo: <code>Resources/MatchAtmosphereCatalog.asset</code>.</li>
+</ul>
+
+<h2>9. Música</h2>
+<p>Servicio: <code>MusicService</code> (DontDestroyOnLoad, junto a SoundController). Volumen lineal = slider de configuración. Mute del MusicSwitch es independiente.</p>
+
+<h3>9.1 Temas y pistas</h3>
+<table>
+<tr><th>MusicTheme</th><th>Cuándo</th><th>Archivos en MusicCatalog</th></tr>
+<tr><td>Menus</td><td>Login, MainMenu, paneles</td><td><code>Assets/Audio/Music/Neon Arena Rush.mp3</code></td></tr>
+<tr><td>Match</td><td>Al entrar en partida</td><td>Una pista <b>aleatoria y bloqueada</b> hasta el final:<br>
+<code>Hard Training.mp3</code><br>
+<code>MortalKombat.mp3</code><br>
+<code>Vine a Ganar.mp3</code><br>
+<code>Vine a Ganar ver 2.mp3</code><br>
+<code>linkin.mp3</code><br>
+<code>Pedazos entre los dientes.mp3</code></td></tr>
+<tr><td>EndMatch</td><td>GAME OVER / reporte</td><td><code>EndMatchResult.mp3</code></td></tr>
+<tr><td>Rankings</td><td>PanelRankings</td><td><code>VictoryMonument.mp3</code></td></tr>
+</table>
+<ul>
+<li>Local: <code>LockMatchClip</code> al azar al empezar (evita repetir la última si hay más de una).</li>
+<li>Online: el host elige el índice y lo manda con <code>SyncMatchMusicClientRpc</code> para que todos oigan la misma pista.</li>
+<li>Último minuto de partido: pitch ×1.3 (LastMinutePitch) sobre la pista de Match.</li>
+</ul>
+
+<h2>10. FX de audio (SFX)</h2>
+<p>Servicio: <code>SfxService</code>. Catálogo <code>Resources/SfxCatalog</code>. Volumen = slider FX. Snap se dispara al detectar clic sobre UI clicable (botones/imágenes).</p>
+<table>
+<tr><th>Campo catálogo</th><th>Archivo</th><th>Disparo</th></tr>
+<tr><td>quickHit</td><td><code>Audio/SFX/QuickHit.mp3</code></td><td>HitLightPressed (si no es clic de UI)</td></tr>
+<tr><td>strongHit</td><td><code>Audio/SFX/StrongHit.mp3</code></td><td>HitStrongPressed</td></tr>
+<tr><td>snap</td><td><code>Audio/SFX/Snap.mp3</code></td><td>Clic en botón/UI</td></tr>
+<tr><td>endGame</td><td><code>Audio/SFX/EndGame.mp3</code></td><td>Overlay GAME OVER</td></tr>
+<tr><td>fall</td><td><code>Audio/SFX/fall</code></td><td>Knockdown de Rocks</td></tr>
+<tr><td>dash</td><td><code>Audio/SFX/dash</code></td><td>Inicio de dash; recortado a <b>1.0 s</b> (limitedSource)</td></tr>
+<tr><td>jump</td><td><code>Audio/SFX/Jump</code></td><td>Cada salto consumido</td></tr>
+<tr><td>run</td><td><code>Audio/SFX/run</code></td><td>Loop si grounded + sprint y no dash</td></tr>
+<tr><td>walk</td><td><code>Audio/SFX/walk</code></td><td>Loop si grounded + moverse sin sprint</td></tr>
+</table>
+<p>SFX extra de hazards (en HazardVfxCatalog, no en SfxCatalog):</p>
+<ul>
+<li><code>Fire.wav</code> — loop mientras Fire está activo en la pelota.</li>
+<li><code>WindSound.wav</code> — loop mientras Wind está activo.</li>
+<li><code>LoudExploxion.mp3</code> — one-shot al detonar.</li>
+</ul>
+<p>Otros clips en disco no cableados al catálogo de esta fase (Credits, CinematicBoom, ReturnExit, etc.) no se usan en el loop de partido.</p>
+
+<h2>11. FX visuales</h2>
+<table>
+<tr><th>Efecto</th><th>Qué se ve</th></tr>
+<tr><td>Pelota Iron</td><td>Material metálico</td></tr>
+<tr><td>Pelota Fire</td><td>Material overlay + partículas de humo a escala 1.35; flash de UI en el golpeado</td></tr>
+<tr><td>Pelota Explosive</td><td>Material bomba; al detonar un prefab Explosion0N al azar a escala 1.5</td></tr>
+<tr><td>Impacto pelota / mundo</td><td>Puff Dust 0.5 s</td></tr>
+<tr><td>Viento</td><td>Uno o más prefabs de flujo/polvo alineados al eje del tema</td></tr>
+<tr><td>Inundación</td><td>Plano de agua 60×60 con shader de agua y cámara de reflexión</td></tr>
+<tr><td>Crosshair</td><td>PNG 48 px, Screen Space Overlay, planeDistance por encima del near clip</td></tr>
+<tr><td>Intro / outro</td><td>Pantalla casi negra + texto Ready / Go / GAME OVER</td></tr>
+<tr><td>Botones menú</td><td>Escala hover y tint al pulsar</td></tr>
+</table>
+
+<h2>12. Online (qué se sincroniza)</h2>
+<table>
+<tr><th>Dato</th><th>Mecanismo</th></tr>
+<tr><td>Duración + escenario PreMatch</td><td>Mensaje <code>CA_PM_SETTINGS</code> (Fase 10)</td></tr>
+<tr><td>Tema en escena</td><td>NetworkVariable + <code>SyncArenaThemeClientRpc</code></td></tr>
+<tr><td>Golpe / agarre / suelte de pelota</td><td>RPCs de <code>NetworkMatchBootstrapOnline</code> (host aplica)</td></tr>
+<tr><td>Hazards</td><td>Snapshot host → clientes (<code>NetworkMatchBootstrapOnline.Hazards</code>)</td></tr>
+<tr><td>Índice de pista de Match</td><td><code>SyncMatchMusicClientRpc</code></td></tr>
+<tr><td>Timer</td><td>Host; clientes interpolan / reciben estado</td></tr>
+</table>
+<p>Autoridad: si hay Netcode escuchando, solo el servidor avanza el director de hazards y el respawn de pelota. El owner del jugador detecta OOB local y pide respawn.</p>
+
+<h2>13. Scripts clave (mapa rápido)</h2>
+<table>
+<tr><th>Área</th><th>Archivos</th></tr>
+<tr><td>Pelota / combate</td><td><code>Assets/Gameplay/Ball/BallController.cs</code>, <code>PlayerCombatAvanzado.cs</code>, <code>PlayerHitboxAvanzado.cs</code>, <code>PlayerBallCarry.cs</code>, <code>GoalShotAim.cs</code></td></tr>
+<tr><td>Movimiento</td><td><code>PlayerMotor.cs</code>, <code>PlayerJump.cs</code>, <code>PlayerInputHandler.cs</code>, <code>PlayerPlayAreaBounds.cs</code></td></tr>
+<tr><td>Hazards</td><td><code>ArenaHazardDirector.cs</code>, <code>ArenaHazardGameplay.cs</code>, <code>ArenaHazardPlayerDriver.cs</code>, <code>ArenaHazardBallDriver.cs</code>, <code>ArenaHazardPresentation.cs</code>, <code>ArenaHazardIds.cs</code></td></tr>
+<tr><td>Partida</td><td><code>GameStateManager.cs</code>, <code>MatchCinematicOverlay.cs</code>, <code>MatchAtmosphere.cs</code>, <code>LocalArenaBootstrap.cs</code>, <code>NetworkMatchBootstrapOnline.cs</code></td></tr>
+<tr><td>Audio</td><td><code>MusicService.cs</code>, <code>MusicCatalog.cs</code>, <code>SfxService.cs</code>, <code>SfxCatalog.cs</code>, <code>AudioSettingsStore.cs</code>, <code>PlayerMoveAudio.cs</code></td></tr>
+<tr><td>UI esta fase</td><td><code>ConfigurationPanelController.cs</code>, <code>PlayerCrosshair.cs</code></td></tr>
+</table>
+
+<h2>14. Plan original vs entrega Beta</h2>
+<table>
+<tr><th>Subfase plan</th><th>En Beta</th></tr>
+<tr><td>11.1 Rally +15 % por golpe aéreo</td><td>Sí, con regla distinta: +0.2 por cambio de hitter, tope 1.8, decay al suelo</td></tr>
+<tr><td>11.2 Catch 3 s / CD 6 s / clic derecho dedicado</td><td>Porte 2.0 s seguro / 2.5 s explota / CD 5 s; agarre = hold del golpe</td></tr>
+<tr><td>11.3 I-frames 1 s con doble dash al mismo lado</td><td>No. Solo flag IsDodging durante el dash 0.35 s (sin phasing de pelota cableado)</td></tr>
+<tr><td>11.4 Hielo, ceguera, invert, KO</td><td>Hielo = hazard único del mapa Japón. Invert = Nausea activable. No hay ceguera de cabeza ni KO de combo</td></tr>
+<tr><td>11.5 Pickups por cajas</td><td>No. Los efectos salen del director aleatorio (únicos + activables + pelota)</td></tr>
+<tr><td>11.6 HUD de CD / estados</td><td>Parcial: crosshair, flash de fuego, overlay cinemático. Sin barras de porte/CD</td></tr>
+<tr><td>Audio / FX (estaba “fuera”)</td><td>Incluido en esta entrega Beta</td></tr>
+</table>
+
+<h2>15. Cómo verificar (checklist)</h2>
+<ol>
+<li>MainMenu: ConfigButton abre PanelConfiguration; sliders 80/80 la primera vez; persisten al reabrir el juego; Return vuelve al menú con Snap.</li>
+<li>Local 1v1: elegir cada escenario; comprobar hazard único (caídas en castillo, deslizamiento en Japón, agua y ralentía en ruinas).</li>
+<li>Activables: en un partido de ≥5 min deben aparecer viento (deriva suave en pelota), baja gravedad, fatiga, energy drink y nausea.</li>
+<li>Pelota: rally entre dos jugadores sube velocidad; al botar decae; hold clic coge; soltar lanza; hold 2.5 s explota.</li>
+<li>Iron / Fire / Explosive visibles (material + VFX / flash / boom).</li>
+<li>Salto aéreo apunta a portería rival; golpe fuerte en suelo sale con loft.</li>
+<li>OOB jugador y pelota respawnean. Dash SFX no se alarga más de 1 s. Walk/run/jump se oyen.</li>
+<li>A mitad de tiempo el cielo pasa a SkyboxSun sin filtro naranja.</li>
+<li>Cada partido una sola canción de la pool; online ambos oyen la misma; último minuto más agudo.</li>
+<li>Fin: GAME OVER + EndGame + EndMatchResult, luego reporte.</li>
+</ol>
+
+<h2>16. Identificación documental</h2>
+<table>
+<tr><th>Campo</th><th>Valor</th></tr>
+<tr><td>Documento</td><td>TFG FASE 11 — Gameplay de arena (entrega Beta)</td></tr>
+<tr><td>Proyecto</td><td>CapsuleArena (cliente Unity)</td></tr>
+<tr><td>Complementa</td><td><code>TFG FASE 10_Escenarios_PreMatch.md</code> (cerrada) y el plan <code>TFG FASE 11_Gameplay.md</code> (este Word es la verdad de implementación)</td></tr>
+<tr><td>Fecha</td><td>Agosto 2026</td></tr>
+<tr><td>Entrega</td><td>Beta jugable local + LAN online</td></tr>
+</table>
+
+<p class="muted" style="margin-top:28pt;">Fin del documento. Los valores numéricos son los defaults del Inspector / código a agosto 2026; si se retocan en el prefab, prima el Inspector.</p>
+
+</body>
+</html>

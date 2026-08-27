@@ -1,3 +1,5 @@
+using Gameplay.Match;
+using Gameplay.Match.Hazards;
 using UnityEngine;
 
 [RequireComponent(typeof(Rigidbody))]
@@ -21,6 +23,7 @@ public class PlayerMotor : MonoBehaviour
     [SerializeField] private bool dashGivesDodgeWindow = true;
 
     public bool IsDodging { get; private set; }
+    public bool IsDashing => isDashing;
 
     private Rigidbody rb;
     private PlayerInputHandler input;
@@ -33,12 +36,24 @@ public class PlayerMotor : MonoBehaviour
 
     // Referencia opcional a PlayerJump para saber si estamos grounded (solo para dashOnlyOnGround)
     private PlayerJump playerJump;
+    private ArenaHazardPlayerDriver hazardDriver;
 
     private void Awake()
     {
         rb = GetComponent<Rigidbody>();
         input = GetComponent<PlayerInputHandler>();
         playerJump = GetComponent<PlayerJump>();
+        if (GetComponent<ArenaHazardPlayerDriver>() == null)
+            gameObject.AddComponent<ArenaHazardPlayerDriver>();
+        hazardDriver = GetComponent<ArenaHazardPlayerDriver>();
+        if (GetComponent<PlayerBallCarry>() == null)
+            gameObject.AddComponent<PlayerBallCarry>();
+        if (GetComponent<PlayerPlayAreaBounds>() == null)
+            gameObject.AddComponent<PlayerPlayAreaBounds>();
+        if (GetComponent<PlayerMoveAudio>() == null)
+            gameObject.AddComponent<PlayerMoveAudio>();
+        if (GetComponent<PlayerCrosshair>() == null)
+            gameObject.AddComponent<PlayerCrosshair>();
     }
 
     private void Update()
@@ -52,6 +67,10 @@ public class PlayerMotor : MonoBehaviour
     private void FixedUpdate()
     {
         if (rb == null || input == null) return;
+        if (GameStateManager.IsFrozenNow)
+            return;
+        if (hazardDriver != null && hazardDriver.BlocksControl)
+            return;
 
         bool grounded = playerJump != null ? playerJump.IsGroundedStable : false;
 
@@ -60,7 +79,8 @@ public class PlayerMotor : MonoBehaviour
 
         if (dashRequestedSide != 0)
         {
-            RequestDash(dashRequestedSide, grounded);
+            if (ArenaHazardGameplay.AllowJump())
+                RequestDash(dashRequestedSide, grounded);
             dashRequestedSide = 0;
         }
 
@@ -77,14 +97,13 @@ public class PlayerMotor : MonoBehaviour
                 isDashing = false;
                 IsDodging = false;
             }
-
-            // Durante dash, seguimos permitiendo que el movimiento normal aplique aceleración si quieres.
-            // Si prefieres "dash puro", descomenta:
-            // return;
         }
 
-        // Movimiento relativo a cámara
-        Vector2 m = input.Move;
+        // Movimiento relativo a camara (nauseas invierte ejes)
+        Vector2 m = ArenaHazardGameplay.FilterMove(input.Move);
+        var hazardTuning = ArenaHazardDirector.Instance != null
+            ? ArenaHazardDirector.Instance.Settings
+            : null;
 
         Vector3 camForward = Vector3.forward;
         Vector3 camRight = Vector3.right;
@@ -98,14 +117,19 @@ public class PlayerMotor : MonoBehaviour
         Vector3 moveDir = (camForward * m.y + camRight * m.x);
         if (moveDir.sqrMagnitude > 1f) moveDir.Normalize();
 
-        float speed = moveSpeed * (input.SprintHeld ? sprintMultiplier : 1f);
+        float speed = moveSpeed * ArenaHazardGameplay.MoveScale(hazardTuning, input.SprintHeld, sprintMultiplier);
         Vector3 targetVel = moveDir * speed;
+        targetVel += ArenaHazardGameplay.WindDriftVelocity(hazardTuning);
 
         Vector3 vel = rb.linearVelocity;
         Vector3 velXZ = new Vector3(vel.x, 0f, vel.z);
 
+        float accelMul = moveDir.sqrMagnitude > 0.0001f
+            ? ArenaHazardGameplay.AccelerationScale(hazardTuning)
+            : ArenaHazardGameplay.BrakeScale(hazardTuning);
+        float accel = acceleration * accelMul;
         Vector3 velChange = (targetVel - velXZ);
-        Vector3 accelStep = Vector3.ClampMagnitude(velChange, acceleration * Time.fixedDeltaTime);
+        Vector3 accelStep = Vector3.ClampMagnitude(velChange, accel * Time.fixedDeltaTime);
         rb.AddForce(accelStep, ForceMode.VelocityChange);
 
         if (moveDir.sqrMagnitude > 0.0001f)
@@ -140,5 +164,6 @@ public class PlayerMotor : MonoBehaviour
         isDashing = true;
         IsDodging = dashGivesDodgeWindow;
         dashCooldownTimer = dashCooldown;
+        CapsuleArena.Core.Audio.SfxService.EnsureInstance().PlayDash();
     }
 }

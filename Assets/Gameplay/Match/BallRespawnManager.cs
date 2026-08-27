@@ -14,9 +14,13 @@ namespace Gameplay.Match
 
         [Header("Settings")]
         [SerializeField] private bool avoidImmediateRepeat = true;
+        [SerializeField] private float maxHeight = 10f;
+        [SerializeField] private float minHeight = -4f;
+        [SerializeField] private float outOfBoundsCooldown = 0.6f;
 
         private Transform[] spawns;
         private int lastIndex = -1;
+        private float _nextBoundsCheck;
 
         private bool _initialSpawnDone;
 
@@ -65,6 +69,29 @@ namespace Gameplay.Match
             Debug.Log($"[BallRespawnManager] Spawns cacheados ({mode}): {count}", this);
         }
 
+        private void Update()
+        {
+            if (ballRb == null)
+                return;
+            if (Time.time < _nextBoundsCheck)
+                return;
+
+            var nm = NetworkManager.Singleton;
+            if (nm != null && nm.IsListening && !nm.IsServer)
+                return;
+
+            var ball = ballRb.GetComponent<BallController>();
+            if (ball != null && ball.IsCarried)
+                return;
+
+            float y = ballRb.position.y;
+            if (y <= maxHeight && y >= minHeight)
+                return;
+
+            _nextBoundsCheck = Time.time + outOfBoundsCooldown;
+            RespawnNow();
+        }
+
         public void BindBall(Rigidbody rb)
         {
             if (rb != null)
@@ -93,6 +120,10 @@ namespace Gameplay.Match
                 index = (index + 1) % spawns.Length;
 
             lastIndex = index;
+
+            var ball = ballRb.GetComponent<BallController>();
+            if (ball != null)
+                ball.ResetMatchState();
 
             if (!ballRb.isKinematic)
             {

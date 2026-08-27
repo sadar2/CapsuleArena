@@ -5,6 +5,7 @@ namespace Gameplay.Match
         Playing,
         GoalPause,
         Kickoff,
+        IntroCountdown,
         PostMatch
     }
 }

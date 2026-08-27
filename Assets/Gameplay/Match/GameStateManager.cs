@@ -6,6 +6,7 @@ namespace Gameplay.Match
 {
     public class GameStateManager : MonoBehaviour
     {
+        public static GameStateManager Instance { get; private set; }
         public static event Action<bool> OnGameplayPauseChanged;
         public bool IsPaused => state != MatchState.Playing;
 
@@ -17,16 +18,20 @@ namespace Gameplay.Match
         [Header("Timings")]
         [SerializeField] private float goalPauseSeconds = 0.75f;
         [SerializeField] private float kickoffSeconds = 0.5f;
+        [SerializeField] private float introReadySeconds = 2f;
+        [SerializeField] private float introGoSeconds = 1f;
 
         [Header("Runtime")]
-        [SerializeField] private MatchState state = MatchState.Playing;
+        [SerializeField] private MatchState state = MatchState.IntroCountdown;
 
         private Coroutine flowRoutine;
         private GoalDetector _subscribedDetector;
 
         private void Awake()
         {
+            Instance = this;
             ResolveReferences();
+            SetState(MatchState.IntroCountdown);
         }
 
         private void OnEnable()
@@ -38,12 +43,15 @@ namespace Gameplay.Match
         {
             ResolveReferences();
             TrySubscribeGoals();
-            SetState(MatchState.Playing); // emite paused=false
+            if (flowRoutine == null)
+                flowRoutine = StartCoroutine(IntroCountdownFlow());
         }
 
         private void OnDisable()
         {
             UnsubscribeGoals();
+            if (Instance == this)
+                Instance = null;
         }
 
         public void ResolveReferences()
@@ -102,6 +110,22 @@ namespace Gameplay.Match
 
             _subscribedDetector.OnGoalScored -= HandleGoalScored;
             _subscribedDetector = null;
+        }
+
+        private IEnumerator IntroCountdownFlow()
+        {
+            SetState(MatchState.IntroCountdown);
+            MatchCinematicOverlay.ShowReady();
+            if (introReadySeconds > 0f)
+                yield return new WaitForSecondsRealtime(introReadySeconds);
+
+            MatchCinematicOverlay.ShowGo();
+            if (introGoSeconds > 0f)
+                yield return new WaitForSecondsRealtime(introGoSeconds);
+
+            MatchCinematicOverlay.Hide();
+            flowRoutine = null;
+            SetState(MatchState.Playing);
         }
 
         private void HandleGoalScored(Team scoringTeam)
@@ -194,21 +218,27 @@ namespace Gameplay.Match
         public MatchState CurrentState => state;
 
         /// <summary>
-        /// Solo GoalPause congela gameplay/timer; Kickoff es transición visual.
+        /// Congela timer y locomoción: intro Ready/Go, gol y post-partido.
+        /// Kickoff sigue siendo una transición corta jugable.
         /// </summary>
-        public bool IsGameplayFrozen => state == MatchState.GoalPause;
+        public bool IsGameplayFrozen =>
+            state == MatchState.GoalPause ||
+            state == MatchState.IntroCountdown ||
+            state == MatchState.PostMatch;
+
+        public static bool IsFrozenNow => Instance != null && Instance.IsGameplayFrozen;
 
 
         public void EndMatch()
         {
-            // Detiene cualquier flujo en curso (goal flow)
+            // Detiene cualquier flujo en curso (goal flow / intro)
             if (flowRoutine != null)
             {
                 StopCoroutine(flowRoutine);
                 flowRoutine = null;
             }
 
-            // Evita que entren m�s goles durante cierre (opcional pero recomendable)
+            MatchCinematicOverlay.Hide();
             ResetGoalLock();
 
             SetState(MatchState.PostMatch);

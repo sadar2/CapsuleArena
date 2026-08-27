@@ -1,4 +1,5 @@
-﻿using CapsuleArena.Core.Auth;
+﻿using CapsuleArena.Core.Audio;
+using CapsuleArena.Core.Auth;
 using CapsuleArena.Core.Match.Timing;
 using CapsuleArena.Core.Networking.Models;
 using CapsuleArena.Core.Networking.Runtime.MatchReports;
@@ -19,7 +20,7 @@ using UnityEngine;
 
 namespace CapsuleArena.Core.Networking.Runtime
 {
-    public sealed class NetworkMatchBootstrapOnline : NetworkBehaviour
+    public sealed partial class NetworkMatchBootstrapOnline : NetworkBehaviour
     {
         public static NetworkMatchBootstrapOnline Instance { get; private set; }
 
@@ -101,6 +102,7 @@ namespace CapsuleArena.Core.Networking.Runtime
         {
             Instance = this;
             ArenaThemeRuntime.ClearCachedRoot();
+            EnsureHazardSystems();
 
             _syncedArenaId.OnValueChanged += OnSyncedArenaIdChanged;
 
@@ -115,6 +117,7 @@ namespace CapsuleArena.Core.Networking.Runtime
                 Debug.Log("[NetworkMatchBootstrapOnline] OnNetworkSpawn (SERVER). Spawning players...");
                 StartCoroutine(SpawnAfterOneFrame());
                 StartCoroutine(StartHostMatchTimerWhenReady());
+                BroadcastMatchMusic();
             }
             else
             {
@@ -134,6 +137,7 @@ namespace CapsuleArena.Core.Networking.Runtime
             _syncedArenaId.OnValueChanged -= OnSyncedArenaIdChanged;
             UnhookMatchEndedMessaging();
             StopHostMatchTimer();
+            TeardownHazardSystems();
             if (Instance == this)
                 Instance = null;
             base.OnNetworkDespawn();
@@ -176,6 +180,26 @@ namespace CapsuleArena.Core.Networking.Runtime
 
             Debug.Log($"[NetworkMatchBootstrapOnline] SyncArenaThemeClientRpc arenaId={arenaId}");
             ApplyArenaThemeAndRebind(arenaId);
+        }
+
+        private void BroadcastMatchMusic()
+        {
+            var music = MusicService.EnsureInstance();
+            if (music.CurrentTheme != MusicTheme.Match)
+                music.PlayMatch();
+            int index = music.MatchClipIndex;
+            if (index < 0)
+                index = 0;
+            SyncMatchMusicClientRpc((byte)index);
+        }
+
+        [ClientRpc]
+        private void SyncMatchMusicClientRpc(byte clipIndex, ClientRpcParams rpcParams = default)
+        {
+            var music = MusicService.EnsureInstance();
+            if (IsServer && music.MatchClipIndex == clipIndex && music.CurrentTheme == MusicTheme.Match)
+                return;
+            music.PlayMatchTrack(clipIndex);
         }
 
         private void ApplyArenaThemeAndRebind(string arenaId)
@@ -444,7 +468,7 @@ namespace CapsuleArena.Core.Networking.Runtime
         private IEnumerator StartHostMatchTimerWhenReady()
         {
             // Espera a que GameStateManager pase a Playing.
-            float timeout = 5f;
+            float timeout = 8f;
             GameStateManager gsm = null;
             while (timeout > 0f)
             {
@@ -670,7 +694,8 @@ namespace CapsuleArena.Core.Networking.Runtime
 
             if (!force
                 && (p - _ballPos.Value).sqrMagnitude < 0.0001f
-                && (v - _ballVel.Value).sqrMagnitude < 0.0001f)
+                && (v - _ballVel.Value).sqrMagnitude < 0.0001f
+                && Quaternion.Angle(r, _ballRot.Value) < 0.5f)
                 return;
 
             _ballPos.Value = p;
@@ -711,34 +736,80 @@ namespace CapsuleArena.Core.Networking.Runtime
 
         public void RequestBallHit(Vector3 direction, float speed, float damage)
         {
+            RequestBallHit(direction, speed, damage, (byte)HitType.Light, false);
+        }
+
+        public void RequestBallHit(Vector3 direction, float speed, float damage, byte hitType, bool grab)
+        {
             if (!IsSpawned) return;
 
             if (IsServer)
-                ApplyBallHitServer(direction, speed, damage);
+                ApplyBallHitServer(direction, speed, damage, hitType, grab, NetworkManager.LocalClientId);
             else
-                SubmitBallHitServerRpc(direction, speed, damage);
+                SubmitBallHitServerRpc(direction, speed, damage, hitType, grab);
+        }
+
+        public void RequestBallCarryRelease()
+        {
+            if (!IsSpawned) return;
+
+            if (IsServer)
+                ApplyBallCarryRelease(NetworkManager.LocalClientId);
+            else
+                SubmitBallCarryReleaseServerRpc();
         }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
-        private void SubmitBallHitServerRpc(Vector3 direction, float speed, float damage)
+        private void SubmitBallHitServerRpc(Vector3 direction, float speed, float damage, byte hitType, bool grab, RpcParams rpcParams = default)
         {
-            ApplyBallHitServer(direction, speed, damage);
+            ulong sender = rpcParams.Receive.SenderClientId;
+            ApplyBallHitServer(direction, speed, damage, hitType, grab, sender);
         }
 
-        private void ApplyBallHitServer(Vector3 direction, float speed, float damage)
+        private void ApplyBallHitServer(Vector3 direction, float speed, float damage, byte hitType, bool grab, ulong senderClientId)
         {
+            PlayerMotor hitter = FindPlayerMotor(senderClientId);
             if (_ballController != null)
-                _ballController.ApplyHitLocal(direction, speed, damage);
+                _ballController.ApplyHitLocal(direction, speed, damage, (HitType)hitType, hitter, grab);
             else if (_ballRb != null)
             {
-                direction.y = 0f;
                 if (direction.sqrMagnitude < 0.0001f) direction = Vector3.forward;
                 direction.Normalize();
-                Vector3 v = _ballRb.linearVelocity;
-                _ballRb.linearVelocity = new Vector3(direction.x * speed, v.y, direction.z * speed);
+                _ballRb.linearVelocity = direction * speed;
             }
 
             PublishBallState(force: true);
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+        private void SubmitBallCarryReleaseServerRpc(RpcParams rpcParams = default)
+        {
+            ApplyBallCarryRelease(rpcParams.Receive.SenderClientId);
+        }
+
+        private void ApplyBallCarryRelease(ulong senderClientId)
+        {
+            PlayerMotor hitter = FindPlayerMotor(senderClientId);
+            var carry = hitter != null ? hitter.GetComponent<PlayerBallCarry>() : null;
+            carry?.NetworkReleaseThrow();
+            PublishBallState(force: true);
+        }
+
+        private static PlayerMotor FindPlayerMotor(ulong clientId)
+        {
+            var identities = UnityEngine.Object.FindObjectsByType<NetworkPlayerIdentity>(
+                FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            for (int i = 0; i < identities.Length; i++)
+            {
+                var id = identities[i];
+                if (id == null || !id.IsSpawned)
+                    continue;
+                if (id.OwnerClientId != clientId)
+                    continue;
+                return id.GetComponentInChildren<PlayerMotor>();
+            }
+
+            return null;
         }
 
         public void BroadcastGoal(Gameplay.Match.Team team)

@@ -154,6 +154,7 @@ public class MainMenuController : MonoBehaviour
 using UnityEngine;
 using CapsuleArena.UI;
 using CapsuleArena.UI.Menus.Rankings;
+using CapsuleArena.UI.Menus.Configuration;
 
 public class MainMenuController : MonoBehaviour
 {
@@ -200,6 +201,9 @@ public class MainMenuController : MonoBehaviour
 
         if (panelCreationPanel != null)
             matchCreationController = panelCreationPanel.GetComponentInChildren<MatchCreationController>(true);
+
+        if (GetComponent<ConfigurationPanelController>() == null)
+            gameObject.AddComponent<ConfigurationPanelController>();
 
         // Estado inicial
         if (panelMainMenu != null) panelMainMenu.SetActive(true);
@@ -285,6 +289,26 @@ public class MainMenuController : MonoBehaviour
                 Debug.LogError("[MainMenuController] OpenRankings: no hay RankingsPanelController ni PanelRankings.");
             }
         });
+    }
+
+    public void OpenConfiguration()
+    {
+        if (panelConfirmExit != null && panelConfirmExit.activeSelf)
+            return;
+        if (PanelTransitionController.Instance != null && PanelTransitionController.Instance.IsBusy)
+            return;
+
+        var config = GetComponent<ConfigurationPanelController>();
+        if (config == null)
+            config = FindFirstObjectByType<ConfigurationPanelController>(FindObjectsInactive.Include);
+
+        if (config != null)
+        {
+            config.Open();
+            return;
+        }
+
+        Debug.LogError("[MainMenuController] OpenConfiguration: no hay ConfigurationPanelController.");
     }
 
     public void ReturnToMainMenu()

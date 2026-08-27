@@ -1,7 +1,8 @@
 # TFG FASE 11 — Gameplay de arena (buffs, pelota, habilidades)
 
-**Estado:** planificado (agosto 2026). **Fase 10 cerrada** (agosto 2026).  
-**SMTP / Hotmail:** después de esta fase (final del TFG).
+**Estado:** implementada como **BasicGamePlay** (agosto 2026). Rama/commit: `Phase 11 BasicGamePlay`.  
+**Fase 10:** cerrada. **Fase 12:** i-frames, estados de cabeza/KO, pickups y HUD de CD (ver `TFG FASE 12_AdvancedGamePlay.md`).  
+**SMTP / Hotmail:** después del gameplay avanzado (final del TFG).
 
 **Precondiciones:** Fase 10 completada — catálogo de escenarios, sliders duración/escenario (local y online), theme swap en `Training2players` / `SceneOnlineMatch`. Sockets de gameplay (hielo, pickups) se añaden en esta fase.
 

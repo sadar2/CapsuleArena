@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 00bb2b77c995468dbffe058e4c0486f4, type: 3}
+  m_Name: MusicCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::CapsuleArena.Core.Audio.MusicCatalog
+  menusClips:
+  - {fileID: 8300000, guid: 1ff54ec4d1747d54d95b2d8ae8308f63, type: 3}
+  matchClips:
+  - {fileID: 8300000, guid: 5e49c1135f5aef8428dec8470b10c0d9, type: 3}
+  - {fileID: 8300000, guid: 57783dac1ef85ad44a9e69e740f79062, type: 3}
+  - {fileID: 8300000, guid: 030f2f55053ad2c42a0fd57ed5222f4b, type: 3}
+  - {fileID: 8300000, guid: 9b3b4797c99d06149b4b8ba01d52babf, type: 3}
+  - {fileID: 8300000, guid: 2f7e90b90abbfd342a28cce117fcdf88, type: 3}
+  - {fileID: 8300000, guid: 60841d90aa158ff4584f562d9121c113, type: 3}
+  endMatchClips:
+  - {fileID: 8300000, guid: 52be4764cab5a8d45ba34a3c9a13e8d7, type: 3}
+  rankingsClips:
+  - {fileID: 8300000, guid: 38f09aca7ac111b4a9e8720045948203, type: 3}

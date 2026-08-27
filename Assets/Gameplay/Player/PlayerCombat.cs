@@ -1,4 +1,5 @@
 using UnityEngine;
+using CapsuleArena.Core.Audio;
 
 [RequireComponent(typeof(PlayerInputHandler))]
 public sealed class PlayerCombat : MonoBehaviour
@@ -24,14 +25,24 @@ public sealed class PlayerCombat : MonoBehaviour
         if (input == null) return;
 
         // Prioridad: si ambos se pulsan (raro), Strong gana
-        if (input.HitLightPressed) pendingHit = RequestedHit.Light;
-        if (input.HitStrongPressed) pendingHit = RequestedHit.Strong;
+        if (input.HitLightPressed)
+        {
+            pendingHit = RequestedHit.Light;
+            if (!SfxService.UiButtonPressedThisFrame)
+                SfxService.EnsureInstance().PlayQuickHit();
+        }
+        if (input.HitStrongPressed)
+        {
+            pendingHit = RequestedHit.Strong;
+            if (!SfxService.UiButtonPressedThisFrame)
+                SfxService.EnsureInstance().PlayStrongHit();
+        }
 
         if (debugLogs && pendingHit != RequestedHit.None)
             Debug.Log($"[Combat] PendingHit={pendingHit}");
     }
 
-    // Consumido por el hitbox cuando la pelota est· dentro
+    // Consumido por el hitbox cuando la pelota estù dentro
     public bool ConsumeHitRequest(RequestedHit type)
     {
         if (pendingHit != type) return false;
@@ -39,7 +50,7 @@ public sealed class PlayerCombat : MonoBehaviour
         return true;
     }
 
-    // DirecciÛn de aim ìtipo pantallaî (por ahora plano XZ)
+    // Direcciùn de aim ùtipo pantallaù (por ahora plano XZ)
     public Vector3 GetAimDirectionFlat()
     {
         Vector3 dir = (cameraTransform != null) ? cameraTransform.forward : transform.forward;

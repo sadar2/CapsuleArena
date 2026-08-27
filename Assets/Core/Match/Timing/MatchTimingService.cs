@@ -13,6 +13,7 @@ namespace CapsuleArena.Core.Match.Timing
         public bool IsRunning => _clock != null && _clock.IsRunning && !_clock.IsPaused;
 
         public float RemainingSeconds => _clock?.RemainingSeconds ?? 0f;
+        public float DurationSeconds { get; private set; }
 
         public event Action<float> OnMatchTimeChanged;
         public event Action OnMatchEnded;
@@ -23,6 +24,7 @@ namespace CapsuleArena.Core.Match.Timing
         public void Initialize(IMatchClock clock, float durationSeconds)
         {
             _clock = clock ?? throw new ArgumentNullException(nameof(clock));
+            DurationSeconds = Mathf.Max(0f, durationSeconds);
             _endedFired = false;
 
             _clock.OnTick += HandleTick;

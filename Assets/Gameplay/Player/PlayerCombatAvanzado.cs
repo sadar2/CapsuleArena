@@ -1,4 +1,7 @@
 using UnityEngine;
+using CapsuleArena.Core.Audio;
+using Gameplay.Match;
+using Gameplay.Match.Hazards;
 
 [RequireComponent(typeof(PlayerInputHandler))]
 public sealed class PlayerCombatAvanzado : MonoBehaviour
@@ -16,7 +19,7 @@ public sealed class PlayerCombatAvanzado : MonoBehaviour
     [SerializeField] private float strongWindow = 0.08f;
 
     [Header("Input buffer (anti \"auto-hit\")")]
-    [Tooltip("Si > 0, un input de golpe solo es válido durante este tiempo. Evita 'spamear' antes y que golpee solo al entrar.")]
+    [Tooltip("Si > 0, un input de golpe solo es v?lido durante este tiempo. Evita 'spamear' antes y que golpee solo al entrar.")]
     [SerializeField] private float inputBuffer = 0.10f;
 
     [Header("Debug")]
@@ -29,7 +32,7 @@ public sealed class PlayerCombatAvanzado : MonoBehaviour
     {
         if (!input) input = GetComponent<PlayerInputHandler>();
 
-        // Auto-wire si no se asignó en Inspector
+        // Auto-wire si no se asign? en Inspector
         if (!hitboxLight || !hitboxStrong)
         {
             var root = transform.Find("Hitboxes");
@@ -44,17 +47,26 @@ public sealed class PlayerCombatAvanzado : MonoBehaviour
     private void Update()
     {
         if (input == null) return;
+        if (GameStateManager.IsFrozenNow)
+            return;
+        var rocks = GetComponent<ArenaHazardPlayerDriver>();
+        if (rocks != null && rocks.BlocksControl)
+            return;
 
         // Registrar requests con caducidad (buffer)
         if (input.HitLightPressed)
         {
             lightExpireTime = Time.time + inputBuffer;
+            if (!SfxService.UiButtonPressedThisFrame)
+                SfxService.EnsureInstance().PlayQuickHit();
             if (debugLogs) Debug.Log("[CombatAdv] Light requested");
         }
 
         if (input.HitStrongPressed)
         {
             strongExpireTime = Time.time + inputBuffer;
+            if (!SfxService.UiButtonPressedThisFrame)
+                SfxService.EnsureInstance().PlayStrongHit();
             if (debugLogs) Debug.Log("[CombatAdv] Strong requested");
         }
 

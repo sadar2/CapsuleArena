@@ -9,6 +9,8 @@ namespace Gameplay.Match
         [SerializeField] private Team goalForTeam;
         [SerializeField] private string ballLayerName = "Ball";
 
+        public Team GoalForTeam => goalForTeam;
+
         private int ballLayer;
 
         private void Awake()

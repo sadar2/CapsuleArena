@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using System.Text;
 using CapsuleArena.Core.Networking.Runtime;
@@ -60,6 +61,8 @@ namespace CapsuleArena.UI.Networking
         private float _openedAt = -1f;
         private MatchReportUiAssets _assets;
         private static GameObject _preservedPanel;
+        private Coroutine _showRoutine;
+        private const float GameOverStingSeconds = 5f;
 
         private const string HelperObjectName = "OnlineMatchReportEndPanel";
         private const string PanelObjectName = "PanelReportEndGame";
@@ -344,6 +347,24 @@ namespace CapsuleArena.UI.Networking
 
         public void Show(int teamAScore, int teamBScore, int durationMinutes)
         {
+            if (_showRoutine != null)
+                StopCoroutine(_showRoutine);
+            _showRoutine = StartCoroutine(ShowAfterGameOver(teamAScore, teamBScore, durationMinutes));
+        }
+
+        private IEnumerator ShowAfterGameOver(int teamAScore, int teamBScore, int durationMinutes)
+        {
+            Gameplay.Match.MatchCinematicOverlay.ShowGameOver();
+            CapsuleArena.Core.Audio.MusicService.EnsureInstance().PausePlayback();
+            CapsuleArena.Core.Audio.SfxService.EnsureInstance().PlayEndGame();
+            yield return new WaitForSecondsRealtime(GameOverStingSeconds);
+            Gameplay.Match.MatchCinematicOverlay.Hide();
+            ShowReportPanel(teamAScore, teamBScore, durationMinutes);
+            _showRoutine = null;
+        }
+
+        private void ShowReportPanel(int teamAScore, int teamBScore, int durationMinutes)
+        {
             EnsurePanelBound();
 
             WireFromHierarchy();
@@ -366,6 +387,7 @@ namespace CapsuleArena.UI.Networking
                         ? $"Gana Team A {teamAScore}-{teamBScore} · {durationMinutes} min"
                         : $"Gana Team B {teamBScore}-{teamAScore} · {durationMinutes} min";
                 OnlineMatchEndOverlay.Show("¡Fin del Juego!", detail);
+                CapsuleArena.Core.Audio.MusicService.EnsureInstance().PlayEndMatch();
                 _open = false;
                 return;
             }
@@ -611,6 +633,7 @@ namespace CapsuleArena.UI.Networking
                 return;
 
             Close();
+            Gameplay.Match.MatchCinematicOverlay.Hide();
             CapsuleArena.Core.Audio.MusicService.EnsureInstance().PlayMenus();
             ReleasePreservedPanel();
             OnlineLobbyService2.RestoreMenuCursor();

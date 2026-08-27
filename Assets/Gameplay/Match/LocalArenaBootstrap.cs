@@ -1,6 +1,7 @@
 using System.Collections;
 using UnityEngine;
 using Gameplay.Match.Arenas;
+using Gameplay.Match.Hazards;
 using CapsuleArena.Core.GameLoop.Adapters;
 using CapsuleArena.Core.Match.Results.Runtime;
 using CapsuleArena.Core.Match.Timing;
@@ -87,7 +88,10 @@ namespace Gameplay.Match
             go.AddComponent<LocalMatchTimerGameStateAdapter>();
             go.AddComponent<MatchEndCoordinator>();
             go.AddComponent<LocalMatchReportBridge>();
-            Debug.Log("[LocalArenaBootstrap] MatchSystems creado (timer + fin de partida local).");
+            go.AddComponent<ArenaHazardDirector>();
+            go.AddComponent<ArenaHazardPresentation>();
+            go.AddComponent<MatchAtmosphere>();
+            Debug.Log("[LocalArenaBootstrap] MatchSystems creado (timer + fin de partida local + hazards).");
         }
 
         private static void WireMatchGameplay(GameObject root)

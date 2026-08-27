@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e7c19b4a2d8e4f6a9c1d3e5f7a9b0c2d, type: 3}
+  m_Name: HazardVfxCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::Gameplay.Match.Hazards.HazardVfxCatalog
+  fireSmokePrefab: {fileID: 1965791493032772, guid: 217be87c6593a4a469799aa528bc3898, type: 3}
+  impactDustPrefab: {fileID: 1535673680545630, guid: f58edc35df9abb647be154fabf920f12, type: 3}
+  standardBallMaterial: {fileID: 2100000, guid: 2e501b641f5503e4d9442eb5c3f96f74, type: 2}
+  metallicBallMaterial: {fileID: 2100000, guid: f99c2f606e487bd4ba7c619b09a10f39, type: 2}
+  bombBallMaterial: {fileID: 2100000, guid: 54eb0a880c35ecd4fa56b3b6c33e8aaa, type: 2}
+  fireOverlayMaterial: {fileID: 2100000, guid: 8bd95ac271a28e84fb4ba257973640d4, type: 2}
+  fireLoopClip: {fileID: 8300000, guid: 447e97f44e7d0fd4eb6ddec82c319992, type: 3}
+  windVfxPrefabs:
+  - {fileID: 8239912526358531115, guid: a42411a1dd2eafb48b382eabc15f9cb4, type: 3}
+  - {fileID: 5627696518775099638, guid: 2b9690e13d0c86840b695d2cc5420291, type: 3}
+  windLoopClip: {fileID: 8300000, guid: 47d76cceee808dc4f957feee6a54abd1, type: 3}
+  floodWaterPrefab: {fileID: 1507636620937791836, guid: 7097ba7ba649e1f41bba232312bdcbd8, type: 3}
+  floodReflectionCameraPrefab: {fileID: 2535954103604261519, guid: 838c0bef810bfe94d8e33947c3cba7c6, type: 3}
+  explosionVfxPrefabs:
+  - {fileID: 7354695869903840038, guid: 8d03efb8852445040b36a90d33f0f5c6, type: 3}
+  - {fileID: 3702631383622039973, guid: fbbda809d59774e4cbd37c5c2341e9a8, type: 3}
+  - {fileID: 3345248989584403936, guid: 6b5e9c3dedde64240ac58831af0e3754, type: 3}
+  - {fileID: 4158566037266319950, guid: 560fa62f9d26e2b43b2c468779d4686c, type: 3}
+  - {fileID: 6008809819809278124, guid: c2f612ce6ae600349bf6c84ecd17b91c, type: 3}
+  - {fileID: 6372287369205285200, guid: 6d4d5d5fac238a7448ada0cebba5d560, type: 3}
+  explosionVfxScale: 1.5
+  explosionClip: {fileID: 8300000, guid: d2674c5db14914d458d5bc6ccbad2634, type: 3}
+  crosshair: {fileID: 2800000, guid: b889ef0124f73fa4298de5e962dac98b, type: 3}

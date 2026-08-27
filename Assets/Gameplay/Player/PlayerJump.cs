@@ -1,3 +1,5 @@
+using Gameplay.Match;
+using Gameplay.Match.Hazards;
 using UnityEngine;
 
 [RequireComponent(typeof(Rigidbody))]
@@ -68,17 +70,18 @@ public sealed class PlayerJump : MonoBehaviour
 
     private void Update()
     {
-        // 1) Captura del “edge” del input ANTES de LateUpdate (tu handler lo borra ahí)
-        if (input != null && input.JumpPressed)
+        if (input != null && input.JumpPressed && !GameStateManager.IsFrozenNow)
         {
-            lastJumpPressedTime = Time.time;
-            jumpQueued = true;
-
-            if (debugLogs)
-                Debug.Log($"[Jump] Input queued @ {lastJumpPressedTime:F3}");
+            var rocks = GetComponent<ArenaHazardPlayerDriver>();
+            if (rocks == null || !rocks.BlocksControl)
+            {
+                lastJumpPressedTime = Time.time;
+                jumpQueued = true;
+                if (debugLogs)
+                    Debug.Log($"[Jump] Input queued @ {lastJumpPressedTime:F3}");
+            }
         }
 
-        // 2) Ground check en Update para que el estado sea inmediato a nivel lógico/anim
         UpdateGroundState();
     }
 
@@ -95,8 +98,14 @@ public sealed class PlayerJump : MonoBehaviour
         }
 
         // Ejecuta salto SOLO aquí (física)
-        if (jumpQueued && CanConsumeJump())
+        if (jumpQueued && CanConsumeJump() && !GameStateManager.IsFrozenNow)
         {
+            var rocks = GetComponent<ArenaHazardPlayerDriver>();
+            if (rocks != null && rocks.BlocksControl)
+            {
+                jumpQueued = false;
+                return;
+            }
             DoJump();
         }
     }
@@ -124,6 +133,9 @@ public sealed class PlayerJump : MonoBehaviour
 
     private bool CanConsumeJump()
     {
+        if (!ArenaHazardGameplay.AllowJump())
+            return false;
+
         // ¿Sigue dentro del buffer?
         if ((Time.time - lastJumpPressedTime) > jumpBufferTime)
             return false;
@@ -149,8 +161,9 @@ public sealed class PlayerJump : MonoBehaviour
         jumpQueued = false;
         lastJumpPressedTime = -999f;
 
-        // Consume salto
         jumpsRemaining--;
+
+        CapsuleArena.Core.Audio.SfxService.EnsureInstance().PlayJump();
 
         // Evita reusar coyote/ground instantáneamente tras saltar
         lastGroundedTime = -999f;
@@ -159,8 +172,11 @@ public sealed class PlayerJump : MonoBehaviour
         Vector3 v = rb.linearVelocity;
         if (zeroYBeforeJump) v.y = 0f;
 
-        // Salto determinista: fija la Y a un valor constante
-        v.y += jumpVelocity;
+        // Salto determinista: fija la Y a un valor constante (inundación / baja gravedad lo escalan)
+        var hazardTuning = ArenaHazardDirector.Instance != null
+            ? ArenaHazardDirector.Instance.Settings
+            : null;
+        v.y += jumpVelocity * ArenaHazardGameplay.JumpScale(hazardTuning);
         rb.linearVelocity = v;
 
         if (debugLogs)

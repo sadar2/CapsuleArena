@@ -303,6 +303,8 @@ public class PlayerInputHandler : MonoBehaviour
     public bool SprintHeld { get; private set; }
     public bool HitLightPressed { get; private set; }
     public bool HitStrongPressed { get; private set; }
+    public bool HitLightHeld { get; private set; }
+    public bool HitStrongHeld { get; private set; }
     public bool JumpPressed { get; private set; }
 
     // --- CAMERA MODES ---
@@ -501,6 +503,9 @@ public class PlayerInputHandler : MonoBehaviour
         // ReadValue cada frame devuelve 0 cuando el rat�n no se mueve; el stick sigue vivo.
         if (lookAction != null && lookAction.enabled)
             Look = lookAction.ReadValue<Vector2>();
+
+        HitLightHeld = hitLightAction != null && hitLightAction.IsPressed();
+        HitStrongHeld = hitStrongAction != null && hitStrongAction.IsPressed();
     }
 
     private void OnSprintPerformed(InputAction.CallbackContext ctx) => SprintHeld = ctx.ReadValueAsButton();

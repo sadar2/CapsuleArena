@@ -148,6 +148,30 @@ namespace Gameplay.Match
                     this);
         }
 
+        /// <summary>
+        /// Teleporta a un jugador a su spawn de kickoff (fuera de campo).
+        /// </summary>
+        public void RespawnPlayer(PlayerTeam pt)
+        {
+            if (pt == null)
+                return;
+            if (autoFindPlayers)
+                RefreshPlayers();
+
+            MatchMode mode = MatchRuntime.Mode;
+            Transform root = (mode == MatchMode.TwoVsTwo) ? playerSpawns2v2Root : playerSpawns1v1Root;
+            if (root == null)
+                return;
+
+            Team team = ResolveTeam(pt);
+            int slot = ResolveSlot(pt);
+            Transform spawn = FindSpawn(root, team, slot, mode);
+            if (spawn == null)
+                return;
+
+            TeleportPlayer(pt, spawn);
+        }
+
         private int RespawnTeam(List<PlayerTeam> teamList, Transform root, MatchMode mode)
         {
             int moved = 0;

@@ -66,10 +66,14 @@ namespace CapsuleArena.Core.Audio
                 musicSource = gameObject.AddComponent<AudioSource>();
 
             ConfigureSourceDefaults();
+            AudioSettingsStore.EnsureLoaded();
+            AudioSettingsStore.Changed += HandleVolumeChanged;
             LoadEnabledPreference();
 
             if (catalog == null)
                 catalog = MusicCatalog.Load();
+
+            SfxService.EnsureOn(gameObject);
 
             HookSceneLoaded();
 
@@ -80,6 +84,7 @@ namespace CapsuleArena.Core.Audio
         private void OnDestroy()
         {
             UnhookSceneLoaded();
+            AudioSettingsStore.Changed -= HandleVolumeChanged;
             if (Instance == this)
                 Instance = null;
         }
@@ -97,8 +102,24 @@ namespace CapsuleArena.Core.Audio
             SetMatchLastMinuteBoost(remaining <= LastMinuteSeconds && remaining > 0f);
         }
 
+        public int MatchClipIndex => catalog != null ? catalog.LockedMatchIndex : -1;
+
         public void PlayMenus() => PlayTheme(MusicTheme.Menus);
-        public void PlayMatch() => PlayTheme(MusicTheme.Match);
+        public void PlayMatch()
+        {
+            if (_currentTheme != MusicTheme.Match && catalog != null)
+                catalog.UnlockMatchClip();
+            PlayTheme(MusicTheme.Match, forceRestart: _currentTheme != MusicTheme.Match);
+        }
+
+        public void PlayMatchTrack(int index)
+        {
+            if (catalog == null)
+                catalog = MusicCatalog.Load();
+            catalog?.LockMatchClip(index);
+            PlayTheme(MusicTheme.Match, forceRestart: true);
+        }
+
         public void PlayEndMatch() => PlayTheme(MusicTheme.EndMatch);
         public void PlayRankings() => PlayTheme(MusicTheme.Rankings);
 
@@ -139,6 +160,12 @@ namespace CapsuleArena.Core.Audio
                 musicSource.Play();
 
             Debug.Log($"[MusicService] Play theme={theme} clip={clip.name} enabled={_musicEnabled}");
+        }
+
+        public void PausePlayback()
+        {
+            if (musicSource != null && musicSource.isPlaying)
+                musicSource.Pause();
         }
 
         public void SetMusicEnabled(bool enabled)
@@ -211,13 +238,23 @@ namespace CapsuleArena.Core.Audio
                 Debug.Log("[MusicService] Último minuto → pitch x1.3");
         }
 
+        public void ApplyOutputVolume()
+        {
+            ApplyMuteAndPitch();
+        }
+
+        private void HandleVolumeChanged()
+        {
+            ApplyMuteAndPitch();
+        }
+
         private void ApplyMuteAndPitch()
         {
             if (musicSource == null)
                 return;
 
             musicSource.mute = !_musicEnabled;
-            musicSource.volume = 1f;
+            musicSource.volume = AudioSettingsStore.MusicLinear;
             musicSource.pitch = (_currentTheme == MusicTheme.Match && _matchPitchBoosted)
                 ? LastMinutePitch
                 : NormalPitch;
