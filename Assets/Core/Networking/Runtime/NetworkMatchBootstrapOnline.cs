@@ -91,12 +91,28 @@ namespace CapsuleArena.Core.Networking.Runtime
             NetworkVariableReadPermission.Everyone,
             NetworkVariableWritePermission.Server);
 
+        private readonly NetworkVariable<float> _syncedRemainingSeconds = new(
+            0f,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Server);
+
         private const string MsgMatchEnded = "CA_MatchEnded";
         private const string MsgPostMatchChat = "CA_PostMatchChat";
         private const int MaxChatLen = 120;
 
         /// <summary>Chat del panel de reporte (displayName, message).</summary>
         public static event Action<string, string> OnPostMatchChat;
+
+        /// <summary>Tiempo restante para el HUD (host lee el reloj; guests la NV).</summary>
+        public float HudRemainingSeconds
+        {
+            get
+            {
+                if (IsServer && _matchTimer != null)
+                    return _matchTimer.RemainingSeconds;
+                return _syncedRemainingSeconds.Value;
+            }
+        }
 
         public override void OnNetworkSpawn()
         {
@@ -106,8 +122,11 @@ namespace CapsuleArena.Core.Networking.Runtime
 
             _syncedArenaId.OnValueChanged += OnSyncedArenaIdChanged;
 
+            CapsuleArena.UI.HUD.MatchHudController.TryShowForCurrentScene();
+
             if (IsServer)
             {
+                _syncedRemainingSeconds.Value = ResolveHudDurationSeconds();
                 string arenaId = ArenaThemeRuntime.ResolveArenaId();
                 _syncedArenaId.Value = new FixedString64Bytes(arenaId);
                 ApplyArenaThemeAndRebind(arenaId);
@@ -496,6 +515,7 @@ namespace CapsuleArena.Core.Networking.Runtime
             GameStateManager.OnGameplayPauseChanged += HandleGameplayPauseForTimer;
 
             _matchTimer.Start();
+            _syncedRemainingSeconds.Value = _matchTimer.RemainingSeconds;
             Debug.Log(
                 $"[NetworkMatchBootstrapOnline] Timer HOST arrancado. duration={durationSeconds:0}s " +
                 $"(minutes={_durationMinutes}, override={durationOverrideSeconds:0})");
@@ -506,7 +526,16 @@ namespace CapsuleArena.Core.Networking.Runtime
 
         private void HandleMatchClockTickForMusic(float remainingSeconds)
         {
+            if (IsServer)
+                _syncedRemainingSeconds.Value = remainingSeconds;
             CapsuleArena.Core.Audio.MusicService.Instance?.NotifyMatchRemainingSeconds(remainingSeconds);
+        }
+
+        private float ResolveHudDurationSeconds()
+        {
+            if (durationOverrideSeconds > 0f)
+                return durationOverrideSeconds;
+            return ResolveDurationMinutes() * 60f;
         }
 
         private void StopHostMatchTimer()

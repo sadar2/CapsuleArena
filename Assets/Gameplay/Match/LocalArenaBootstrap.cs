@@ -50,6 +50,7 @@ namespace Gameplay.Match
 
         private void Start()
         {
+            CapsuleArena.UI.HUD.MatchHudController.TryShowForCurrentScene();
             StartCoroutine(EnsureLocalMatchSystemsAfterThemeSwap());
         }
 

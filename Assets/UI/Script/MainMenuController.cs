@@ -210,6 +210,10 @@ public class MainMenuController : MonoBehaviour
         if (panelCreationPanel != null) panelCreationPanel.SetActive(false);
         if (panelConfirmExit != null) panelConfirmExit.SetActive(false);
 
+        var panelHud = FindGOInChildrenSafe(uiRoot, "PanelHUD");
+        if (panelHud != null)
+            panelHud.SetActive(false);
+
         SetMainMenuBlocked(false);
         CapsuleArena.Core.Audio.MusicService.EnsureInstance().PlayMenus();
     }

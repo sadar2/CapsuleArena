@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Text;
 using CapsuleArena.Core.Networking.Runtime;
 using CapsuleArena.Core.Networking.Runtime.PreMatch;
+using CapsuleArena.UI.HUD;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
@@ -100,6 +101,8 @@ namespace CapsuleArena.UI.Networking
         /// </summary>
         public static void ReleasePreservedPanel()
         {
+            MatchHudController.ReleasePreserved();
+
             if (_preservedPanel != null)
             {
                 Destroy(_preservedPanel);
@@ -130,6 +133,8 @@ namespace CapsuleArena.UI.Networking
         /// </summary>
         public static void PreservePanelAcrossMatch()
         {
+            MatchHudController.PreserveAcrossMatch();
+
             var panel = ResolvePanelReportEndGame();
             if (panel == null)
             {
@@ -365,6 +370,7 @@ namespace CapsuleArena.UI.Networking
 
         private void ShowReportPanel(int teamAScore, int teamBScore, int durationMinutes)
         {
+            MatchHudController.Hide();
             EnsurePanelBound();
 
             WireFromHierarchy();
