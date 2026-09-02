@@ -36,6 +36,10 @@ namespace CapsuleArena.Core.Auth
         public string email;
         public string password;
         public string displayName;
+        public string phone;
+        public string birthDate;
+        public string countryCode;
+        public string continent;
     }
 
     [Serializable]
@@ -264,11 +268,11 @@ namespace CapsuleArena.Core.Auth
             switch (errorCode)
             {
                 case "VALIDATION_ERROR":
-                    return "Los datos no son válidos. Revisa email, contraseña (mínimo 8 caracteres) y nombre.";
+                    return "Los datos no son válidos. Revisa el formulario (nombre de sala, contraseña, etc.).";
                 case "EMAIL_ALREADY_EXISTS":
                     return "Ese correo ya está registrado.";
                 case "DISPLAY_NAME_ALREADY_EXISTS":
-                    return "Ese nombre ya está en uso.";
+                    return "try another Public Name";
                 case "INVALID_CREDENTIALS":
                     return "Email o contraseña incorrectos.";
                 case "INVALID_RESET_CODE":

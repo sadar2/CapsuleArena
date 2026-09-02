@@ -70,6 +70,15 @@ namespace CapsuleArena.Core.Networking.Session
 
         public bool StartHostWithPassword(string password, ushort port = 7777)
         {
+            return StartHostWithPassword(password, port, bindLan: true);
+        }
+
+        /// <param name="bindLan">
+        /// True: UDP en 0.0.0.0:port (LAN). False: el transport ya está
+        /// configurado (Unity Relay) y no se pisa con SetConnectionData.
+        /// </param>
+        public bool StartHostWithPassword(string password, ushort port, bool bindLan)
+        {
             if (networkManager == null)
             {
                 Debug.LogError("[NetworkSessionManager] NetworkManager missing.");
@@ -83,7 +92,7 @@ namespace CapsuleArena.Core.Networking.Session
                 return false;
             }
 
-            if (networkManager.IsListening)
+            if (bindLan && networkManager.IsListening)
                 networkManager.Shutdown();
 
             _hostPassword = password ?? "";
@@ -91,13 +100,19 @@ namespace CapsuleArena.Core.Networking.Session
             // Important: host should not carry previous client payload
             networkManager.NetworkConfig.ConnectionData = Array.Empty<byte>();
 
-            // Escuchar en todas las interfaces: el directorio publica la IP LAN
-            // (p.ej. 192.168.x.x). Si bind es solo 127.0.0.1, Join desde otro
-            // cliente (u otra máquina) nunca completa la conexión Netcode.
-            utp.SetConnectionData("0.0.0.0", port);
+            if (bindLan)
+            {
+                // Escuchar en todas las interfaces: el directorio publica la IP LAN
+                // (p.ej. 192.168.x.x). Si bind es solo 127.0.0.1, Join desde otro
+                // cliente (u otra máquina) nunca completa la conexión Netcode.
+                utp.SetConnectionData("0.0.0.0", port);
+            }
 
             bool ok = networkManager.StartHost();
-            Debug.Log($"[NetworkSessionManager] StartHostWithPassword -> {ok} (pw='{_hostPassword}', listen=0.0.0.0:{port})");
+            Debug.Log(
+                bindLan
+                    ? $"[NetworkSessionManager] StartHostWithPassword -> {ok} (pw='{_hostPassword}', listen=0.0.0.0:{port})"
+                    : $"[NetworkSessionManager] StartHostWithPassword -> {ok} (pw='{_hostPassword}', transport=Relay)");
 
             if (ok) SetState(SessionState.Hosting);
             return ok;
@@ -105,6 +120,14 @@ namespace CapsuleArena.Core.Networking.Session
 
         // ✅ Nuevo: Client con address/port
         public bool StartClientWithPassword(string password, string address, ushort port)
+        {
+            return StartClientWithPassword(password, address, port, configureEndpoint: true);
+        }
+
+        /// <param name="configureEndpoint">
+        /// True: SetConnectionData(address, port). False: Relay ya configurado.
+        /// </param>
+        public bool StartClientWithPassword(string password, string address, ushort port, bool configureEndpoint)
         {
             if (networkManager == null)
             {
@@ -127,11 +150,12 @@ namespace CapsuleArena.Core.Networking.Session
                 return true;
             }
 
-            if (networkManager.IsListening)
-                networkManager.Shutdown();
-
-            // ✅ Set endpoint destino (host)
-            utp.SetConnectionData(address, port);
+            if (configureEndpoint)
+            {
+                if (networkManager.IsListening)
+                    networkManager.Shutdown();
+                utp.SetConnectionData(address, port);
+            }
 
             string pw = password ?? "";
             var bytes = Encoding.UTF8.GetBytes(pw);
@@ -139,7 +163,10 @@ namespace CapsuleArena.Core.Networking.Session
             // Only set payload here
             networkManager.NetworkConfig.ConnectionData = bytes;
 
-            Debug.Log($"[NetworkSessionManager] Client payload bytes len={bytes.Length} pw='{pw}' -> {address}:{port}");
+            Debug.Log(
+                configureEndpoint
+                    ? $"[NetworkSessionManager] Client payload bytes len={bytes.Length} pw='{pw}' -> {address}:{port}"
+                    : $"[NetworkSessionManager] Client payload bytes len={bytes.Length} pw='{pw}' -> Relay");
 
             bool ok = networkManager.StartClient();
             Debug.Log($"[NetworkSessionManager] StartClientWithPassword -> {ok}");

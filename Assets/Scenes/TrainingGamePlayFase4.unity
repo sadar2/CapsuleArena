@@ -3329,7 +3329,6 @@ MonoBehaviour:
   shoulderTarget: {fileID: 228376393}
   thirdTarget: {fileID: 1119145289}
   positionSmooth: 12
-  rotationSmooth: 12
   currentMode: 2
 --- !u!1 &1806819527
 GameObject:
@@ -3772,7 +3771,6 @@ MonoBehaviour:
   playerSpawns1v1Root: {fileID: 1619318931}
   playerSpawns2v2Root: {fileID: 545899693}
   autoFindPlayers: 1
-  refreshPlayersOnRespawn: 1
   debugLogs: 0
   teamAPlayers: []
   teamBPlayers: []
@@ -3973,7 +3971,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 96edef56c1766224bb3335f6e79f8f5f, type: 2}
+  - {fileID: 2100000, guid: 516e6f11e8de6624eb6be4bac8c14555, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0

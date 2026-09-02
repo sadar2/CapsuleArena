@@ -14,8 +14,9 @@ namespace CapsuleArena.Core.Audio
 
         private const string PrefsEnabledKey = "ca_music_enabled";
         private const float NormalPitch = 1f;
-        private const float LastMinutePitch = 1.3f;
-        private const float LastMinuteSeconds = 60f;
+        private const float ClimaxPitch = 1.3f;
+        private const float ClimaxSeconds = 30f;
+        private const float PitchRampSeconds = 3f;
 
         [Header("Optional override (si vacío usa Resources/MusicCatalog)")]
         [SerializeField] private MusicCatalog catalog;
@@ -25,10 +26,12 @@ namespace CapsuleArena.Core.Audio
         private MusicTheme _currentTheme = MusicTheme.Menus;
         private AudioClip _currentClip;
         private bool _musicEnabled = true;
-        private bool _matchPitchBoosted;
         private bool _trackingMatchClock;
         private float _matchDurationSeconds;
         private float _matchElapsedUnscaled;
+        private float _matchRemainingSeconds;
+        private bool _loggedPitchRampStart;
+        private bool _loggedPitchRampEnd;
         private bool _sceneHooked;
 
         public bool IsMusicEnabled => _musicEnabled;
@@ -98,8 +101,8 @@ namespace CapsuleArena.Core.Audio
                 return;
 
             _matchElapsedUnscaled += Time.unscaledDeltaTime;
-            float remaining = _matchDurationSeconds - _matchElapsedUnscaled;
-            SetMatchLastMinuteBoost(remaining <= LastMinuteSeconds && remaining > 0f);
+            _matchRemainingSeconds = _matchDurationSeconds - _matchElapsedUnscaled;
+            ApplyMuteAndPitch();
         }
 
         public int MatchClipIndex => catalog != null ? catalog.LockedMatchIndex : -1;
@@ -190,28 +193,33 @@ namespace CapsuleArena.Core.Audio
         }
 
         /// <summary>
-        /// Host/local: opcionalmente sincroniza pitch con el reloj real de partida.
+        /// Host/local: sincroniza el pitch con el reloj real de partida.
         /// </summary>
         public void NotifyMatchRemainingSeconds(float remainingSeconds)
         {
             if (_currentTheme != MusicTheme.Match)
                 return;
 
-            SetMatchLastMinuteBoost(remainingSeconds <= LastMinuteSeconds && remainingSeconds > 0f);
+            _matchRemainingSeconds = remainingSeconds;
+            _matchElapsedUnscaled = _matchDurationSeconds - remainingSeconds;
+            ApplyMuteAndPitch();
         }
 
         private void BeginMatchClockTracking()
         {
             _trackingMatchClock = true;
             _matchElapsedUnscaled = 0f;
-            _matchPitchBoosted = false;
             _matchDurationSeconds = ResolveMatchDurationSeconds();
+            _matchRemainingSeconds = _matchDurationSeconds;
+            _loggedPitchRampStart = false;
+            _loggedPitchRampEnd = false;
         }
 
         private void StopMatchClockTracking()
         {
             _trackingMatchClock = false;
-            _matchPitchBoosted = false;
+            _loggedPitchRampStart = false;
+            _loggedPitchRampEnd = false;
             if (musicSource != null)
                 musicSource.pitch = NormalPitch;
         }
@@ -225,17 +233,6 @@ namespace CapsuleArena.Core.Audio
                 return Mathf.Clamp(MatchConfigReceiver.Instance.Config.matchDurationMinutes, 2, 15) * 60f;
 
             return 2f * 60f;
-        }
-
-        private void SetMatchLastMinuteBoost(bool boost)
-        {
-            if (_matchPitchBoosted == boost)
-                return;
-
-            _matchPitchBoosted = boost;
-            ApplyMuteAndPitch();
-            if (boost)
-                Debug.Log("[MusicService] Último minuto → pitch x1.3");
         }
 
         public void ApplyOutputVolume()
@@ -255,9 +252,7 @@ namespace CapsuleArena.Core.Audio
 
             musicSource.mute = !_musicEnabled;
             musicSource.volume = AudioSettingsStore.MusicLinear;
-            musicSource.pitch = (_currentTheme == MusicTheme.Match && _matchPitchBoosted)
-                ? LastMinutePitch
-                : NormalPitch;
+            musicSource.pitch = ComputeMatchPitch();
 
             if (_musicEnabled)
             {
@@ -268,6 +263,37 @@ namespace CapsuleArena.Core.Audio
             {
                 // Mute mantiene la posición; no hace falta Pause.
             }
+        }
+
+        /// <summary>
+        /// Últimos 30 s: rampa 1.0 → 1.3 en 3 s (ease-in, se acelera hasta el tope).
+        /// </summary>
+        private float ComputeMatchPitch()
+        {
+            if (_currentTheme != MusicTheme.Match)
+                return NormalPitch;
+
+            float intoClimax = ClimaxSeconds - _matchRemainingSeconds;
+            if (intoClimax <= 0f)
+                return NormalPitch;
+
+            float t = Mathf.Clamp01(intoClimax / PitchRampSeconds);
+            t *= t;
+            float pitch = Mathf.Lerp(NormalPitch, ClimaxPitch, t);
+
+            if (!_loggedPitchRampStart)
+            {
+                _loggedPitchRampStart = true;
+                Debug.Log("[MusicService] Últimos 30s → rampa de pitch 1.0 a 1.3 en 3s");
+            }
+
+            if (!_loggedPitchRampEnd && t >= 1f)
+            {
+                _loggedPitchRampEnd = true;
+                Debug.Log("[MusicService] Pitch de climax x1.3 alcanzado");
+            }
+
+            return pitch;
         }
 
         private void ConfigureSourceDefaults()

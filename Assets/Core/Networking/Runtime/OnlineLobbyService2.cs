@@ -1,5 +1,6 @@
 using CapsuleArena.Core.Auth;
 using CapsuleArena.Core.Networking.Models;
+using CapsuleArena.Core.Networking.Runtime.Relay;
 using CapsuleArena.Core.Networking.Runtime.Utils;
 using CapsuleArena.Core.Networking.Runtime.PreMatch;
 using CapsuleArena.Core.Networking.Session;
@@ -225,27 +226,77 @@ namespace CapsuleArena.Core.Networking.Runtime
                 yield break;
             }
 
+            if (NetworkSessionManager.Instance != null &&
+                NetworkManager.Singleton != null &&
+                NetworkManager.Singleton.IsListening)
+            {
+                NetworkSessionManager.Instance.Shutdown();
+            }
+
             SetState(OnlineLobbyState2.Hosting);
             _preMatchStarted = false;
             _tearingDown = false;
 
-            if (!PortUtility.TryFindFreeUdpPort(7777, 50, out var freePort))
-            {
-                Fail("No free UDP ports found in range 7777-7826.");
-                yield break;
-            }
-
-            string hostAddress = PortUtility.GetAdvertisedLanAddress();
             string trimmedName = matchName.Trim();
             string hostPassword = password ?? "";
+            int maxPlayers = (int)mode;
+
+            string hostAddress;
+            ushort hostPort;
+            bool bindLan;
+            bool relayDone = false;
+            bool relayOk = false;
+            string relayJoin = null;
+            string relayError = null;
+
+            yield return UnityRelaySession.CreateHostAllocation(maxPlayers, (ok, joinCode, error) =>
+            {
+                relayDone = true;
+                relayOk = ok;
+                relayJoin = joinCode;
+                relayError = error;
+            });
+
+            while (!relayDone)
+                yield return null;
+
+            if (relayOk && !string.IsNullOrWhiteSpace(relayJoin))
+            {
+                hostAddress = UnityRelaySession.FormatAddress(relayJoin);
+                // El backend exige port >= 1; Relay no usa UDP local. 7777 es placeholder.
+                hostPort = 7777;
+                bindLan = false;
+                Debug.Log($"[OnlineLobbyService2] Relay host listo. {hostAddress}");
+            }
+            else
+            {
+                Debug.LogWarning(
+                    $"[OnlineLobbyService2] Relay no disponible ({relayError}). Fallback LAN.");
+
+                if (!PortUtility.TryFindFreeUdpPort(7777, 50, out var freePort))
+                {
+                    Fail("No free UDP ports found in range 7777-7826.");
+                    yield break;
+                }
+
+                hostAddress = PortUtility.GetAdvertisedLanAddress();
+                hostPort = freePort;
+                bindLan = true;
+            }
+
+            if (!TryGetToken(out token, out authError))
+            {
+                Fail(authError);
+                yield break;
+            }
 
             var body = new CreateRoomRequestDto
             {
                 name = trimmedName,
-                maxPlayers = (int)mode,
+                maxPlayers = maxPlayers,
                 password = hostPassword,
                 address = hostAddress,
-                port = freePort
+                port = hostPort
             };
 
             bool done = false;
@@ -268,15 +319,17 @@ namespace CapsuleArena.Core.Networking.Runtime
             currentRoom = ToDescriptor(result.data.room);
             string roomId = currentRoom.roomId;
 
-            bool ok = NetworkSessionManager.Instance.StartHostWithPassword(hostPassword, freePort);
-            if (!ok)
+            bool okHost = NetworkSessionManager.Instance.StartHostWithPassword(hostPassword, hostPort, bindLan);
+            if (!okHost)
             {
                 AccountApiClient.EnsureInstance().DeleteRoom(token, roomId, _ => { });
                 currentRoom = null;
                 Fail(
-                    $"Failed to start host on {hostAddress}:{freePort}. " +
-                    "The port may already be in use or Netcode failed to initialize the transport. " +
-                    "The room entry was rolled back.");
+                    bindLan
+                        ? $"Failed to start host on {hostAddress}:{hostPort}. " +
+                          "The port may already be in use or Netcode failed to initialize the transport. " +
+                          "The room entry was rolled back."
+                        : "Failed to start host on Unity Relay. The room entry was rolled back.");
                 yield break;
             }
 
@@ -336,6 +389,13 @@ namespace CapsuleArena.Core.Networking.Runtime
             _preMatchStarted = false;
             _tearingDown = false;
 
+            if (NetworkSessionManager.Instance != null &&
+                NetworkManager.Singleton != null &&
+                NetworkManager.Singleton.IsListening)
+            {
+                NetworkSessionManager.Instance.Shutdown();
+            }
+
             bool done = false;
             AccountApiResult<RoomResponseDto> result = null;
             AccountApiClient.EnsureInstance().JoinRoom(token, room.roomId, password ?? "", r =>
@@ -358,7 +418,38 @@ namespace CapsuleArena.Core.Networking.Runtime
             HookNetcode();
             OnlinePreMatchService.EnsureInstance().PrepareForNetworkSession();
 
-            bool netOk = NetworkSessionManager.Instance.StartClientWithPassword(password ?? "", currentRoom.address, currentRoom.port);
+            bool useRelay = UnityRelaySession.TryGetJoinCode(currentRoom.address, out string joinCode);
+            bool netOk;
+            if (useRelay)
+            {
+                bool joinDone = false;
+                bool joinOk = false;
+                string joinErr = null;
+                yield return UnityRelaySession.JoinAllocation(joinCode, (ok, _, error) =>
+                {
+                    joinDone = true;
+                    joinOk = ok;
+                    joinErr = error;
+                });
+                while (!joinDone)
+                    yield return null;
+
+                if (!joinOk)
+                {
+                    AccountApiClient.EnsureInstance().LeaveRoom(token, currentRoom.roomId, _ => { });
+                    currentRoom = null;
+                    Fail("No se pudo unir al Relay: " + (joinErr ?? "error desconocido") +
+                         ". Activa Relay y Anonymous Auth en el dashboard de Unity.");
+                    yield break;
+                }
+
+                netOk = NetworkSessionManager.Instance.StartClientWithPassword(password ?? "", currentRoom.address, currentRoom.port, configureEndpoint: false);
+            }
+            else
+            {
+                netOk = NetworkSessionManager.Instance.StartClientWithPassword(password ?? "", currentRoom.address, currentRoom.port);
+            }
+
             if (!netOk)
             {
                 AccountApiClient.EnsureInstance().LeaveRoom(token, currentRoom.roomId, _ => { });
@@ -368,7 +459,7 @@ namespace CapsuleArena.Core.Networking.Runtime
             }
 
             // StartClient solo arranca el intento; hay que esperar la conexión real.
-            const float connectTimeoutSeconds = 12f;
+            float connectTimeoutSeconds = useRelay ? 25f : 12f;
             float elapsed = 0f;
             while (elapsed < connectTimeoutSeconds)
             {
@@ -383,14 +474,18 @@ namespace CapsuleArena.Core.Networking.Runtime
             var nmAfter = NetworkManager.Singleton;
             if (nmAfter == null || !nmAfter.IsConnectedClient)
             {
-                string endpoint = $"{currentRoom.address}:{currentRoom.port}";
+                string endpoint = useRelay
+                    ? currentRoom.address
+                    : $"{currentRoom.address}:{currentRoom.port}";
                 string roomId = currentRoom.roomId;
                 NetworkSessionManager.Instance.Shutdown();
                 AccountApiClient.EnsureInstance().LeaveRoom(token, roomId, _ => { });
                 currentRoom = null;
                 Fail(
                     $"No se pudo conectar al host en {endpoint}. " +
-                    "Comprueba que el host sigue en lobby, misma LAN, contraseña Netcode y firewall UDP.");
+                    (useRelay
+                        ? "Comprueba Unity Relay (dashboard), el join code y que el host sigue en lobby."
+                        : "Comprueba que el host sigue en lobby, misma LAN, contraseña Netcode y firewall UDP."));
                 yield break;
             }
 
@@ -773,7 +868,14 @@ namespace CapsuleArena.Core.Networking.Runtime
                 return null;
 
             int max = dto.maxPlayers == 4 ? 4 : 2;
-            ushort port = dto.port <= 0 || dto.port > 65535 ? (ushort)7777 : (ushort)dto.port;
+            string address = string.IsNullOrWhiteSpace(dto.address) ? "127.0.0.1" : dto.address;
+            ushort port;
+            if (UnityRelaySession.IsRelayAddress(address))
+                port = 0;
+            else if (dto.port <= 0 || dto.port > 65535)
+                port = 7777;
+            else
+                port = (ushort)dto.port;
 
             return new RoomDescriptor
             {

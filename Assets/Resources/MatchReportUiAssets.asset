@@ -13,9 +13,9 @@ MonoBehaviour:
   m_Name: MatchReportUiAssets
   m_EditorClassIdentifier: Assembly-CSharp::CapsuleArena.UI.Networking.MatchReportUiAssets
   victoryBackground: {fileID: 21300000, guid: 0aa9bb6f41525254e8bd292b2dc6be0c, type: 3}
-  evenBackground: {fileID: 21300000, guid: 5054bdb60b6f24543a0cde1fe4dfcff7, type: 3}
+  evenBackground: {fileID: 21300000, guid: 2b6e1b24c3926444e85d2ce8c0543249, type: 3}
   coronaSprite: {fileID: 21300000, guid: 61378849ceddac34f9d1a833b834846f, type: 3}
-  churroSprite: {fileID: 21300000, guid: 583a3143d9a009941b9607ca17ac2236, type: 3}
+  loserSprite: {fileID: 21300000, guid: d4bd51cc7757df048a09b04102c1f472, type: 3}
   churroChocolateSprite: {fileID: 21300000, guid: 7cc4f4f58216d014e9ca270755e4d4ec, type: 3}
   titleSprite: {fileID: 21300000, guid: 21a8925958c6cb04e9a4b2af2f177c39, type: 3}
   sendChatSprite: {fileID: 21300000, guid: a114451531264ce4b9b23cfa43e46b32, type: 3}

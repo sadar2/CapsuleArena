@@ -31,13 +31,13 @@ namespace Gameplay.Match.Hazards
         public AudioClip windLoopClip;
 
         [Header("Inundación (Ruis)")]
-        [Tooltip("Prefabs/ExternalResources/Water/Simple Water Shader/Prefabs/WaterBlock_50m")]
+        [Tooltip("Resources/Water/Simple Water Shader/Prefabs/WaterBlock_50m")]
         public GameObject floodWaterPrefab;
         [Tooltip("Cámara de reflexión del pack Simple Water Shader.")]
         public GameObject floodReflectionCameraPrefab;
 
         [Header("Explosión de pelota")]
-        [Tooltip("Prefabs HQ Explosions (ExternalResources/Explosions). Se elige uno al azar.")]
+        [Tooltip("Prefabs HQ Explosions (Resources/Explosions). Se elige uno al azar.")]
         public GameObject[] explosionVfxPrefabs;
         [Tooltip("Escala mundial. Los prefabs vienen a escala 10 (demo enorme).")]
         public float explosionVfxScale = 1.5f;

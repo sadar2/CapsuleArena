@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 486225393afd4f6889c93e2057293976, type: 3}
+  m_Name: ArenaCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::Gameplay.Match.Arenas.ArenaCatalog
+  entries:
+  - arenaId: chinese_castle
+    displayName: Chinese Castle
+    preview: {fileID: 2800000, guid: b5884d12d5806c94a8859c479609c632, type: 3}
+    themePrefab: {fileID: 8977953789450827572, guid: 58ad4fd04e877624897f5a6c8a5972b9, type: 3}
+    enabled: 1
+  - arenaId: japanese_hood
+    displayName: Japanesse Hood
+    preview: {fileID: 2800000, guid: bb33403fe9b24a143b4719b26d4e4d30, type: 3}
+    themePrefab: {fileID: 3600827711444202597, guid: 691c06c047049374e813053ec62afbe7, type: 3}
+    enabled: 1
+  - arenaId: old_ruins
+    displayName: Old Ruins
+    preview: {fileID: 2800000, guid: 95abaa9ccc0aa364ab543f8a69bde74e, type: 3}
+    themePrefab: {fileID: 7399095744820283923, guid: 480455228d22865419e5de4ee6273cac, type: 3}
+    enabled: 1

@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: b26db2a53eac3264dbc7e68188426cf2
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 2100000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 170162
+  packageName: Japanese Street
+  packageVersion: 1.6
+  assetPath: Assets/Materials/AE_Ground.mat
+  uploadId: 666761

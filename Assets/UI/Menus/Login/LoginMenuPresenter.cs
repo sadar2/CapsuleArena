@@ -9,16 +9,11 @@ using CapsuleArena.UI;
 namespace CapsuleArena.UI.Menus.Login
 {
     /// <summary>
-    /// Pantalla de arranque (Scene_Login): Login o Registro contra CapsuleArena-Server.
+    /// Pantalla de arranque (Scene_Login): login contra CapsuleArena-Server.
+    /// El registro vive en RegisterPanel.
     /// </summary>
     public sealed class LoginMenuPresenter : MonoBehaviour
     {
-        private enum Mode
-        {
-            Login,
-            Register
-        }
-
         [Header("UI References")]
         [SerializeField] private TMP_InputField emailInput;
         [SerializeField] private TMP_InputField passwordInput;
@@ -36,35 +31,31 @@ namespace CapsuleArena.UI.Menus.Login
         [Header("Scenes")]
         [SerializeField] private string mainMenuSceneName = "Scene_MainMenu";
 
-        private Mode _mode = Mode.Login;
         private bool _busy;
         private CapsulesDto _pendingCapsules;
-        private TMP_InputField _displayNameInput;
-        private GameObject _displayNameLabel;
-        private Vector2 _passwordOriginalPos;
-        private Vector2 _passwordLabelOriginalPos;
-        private RectTransform _passwordLabelRect;
 
         private void Awake()
         {
             if (errorText != null)
                 errorText.text = "";
 
-            BuildDisplayNameField();
             HideButtonOverlayTexts();
+            RegisterPanelController.EnsureInstance();
 
             if (panelBackground == null)
                 panelBackground = GetComponent<Image>();
 
-            if (passwordInput != null)
-                _passwordOriginalPos = passwordInput.GetComponent<RectTransform>().anchoredPosition;
+            if (panelBackground != null && loginBackground != null)
+                panelBackground.sprite = loginBackground;
 
             acceptButton.onClick.AddListener(OnAccept);
             quitButton.onClick.AddListener(OnQuit);
-            registerButton.onClick.AddListener(OnToggleRegister);
+            registerButton.onClick.AddListener(OnOpenRegister);
             forgotPasswordButton.onClick.AddListener(OnForgotPassword);
 
-            SetMode(Mode.Login);
+            if (forgotPasswordButton != null)
+                forgotPasswordButton.gameObject.SetActive(true);
+
             ShowPendingFeedback();
         }
 
@@ -137,12 +128,6 @@ namespace CapsuleArena.UI.Menus.Login
         {
             if (_busy)
                 return;
-
-            if (_mode == Mode.Register)
-            {
-                OnRegisterSubmit();
-                return;
-            }
 
             OnLoginSubmit();
         }
@@ -232,58 +217,21 @@ namespace CapsuleArena.UI.Menus.Login
                 });
         }
 
-        private void OnRegisterSubmit()
-        {
-            string email = emailInput != null ? emailInput.text : "";
-            string password = passwordInput != null ? passwordInput.text : "";
-            string displayName = _displayNameInput != null ? _displayNameInput.text : "";
-
-            if (string.IsNullOrWhiteSpace(email) ||
-                string.IsNullOrWhiteSpace(password) ||
-                string.IsNullOrWhiteSpace(displayName))
-            {
-                errorText.text = "Email, contraseña y nombre son obligatorios.";
-                return;
-            }
-
-            if (password.Length < 8)
-            {
-                errorText.text = "La contraseña debe tener al menos 8 caracteres.";
-                return;
-            }
-
-            SetBusy(true);
-            errorText.text = "Creando cuenta...";
-            AuthTrace.Info($"UI REGISTER email={email} displayName={displayName}");
-
-            AccountApiClient.EnsureInstance().Register(email, password, displayName, result =>
-            {
-                SetBusy(false);
-
-                if (result == null || !result.ok)
-                {
-                    errorText.text = result != null
-                        ? result.userMessage
-                        : "No se pudo crear la cuenta.";
-                    AuthTrace.Warn("UI REGISTER falló → " + (result != null ? result.errorCode + " " + result.userMessage : "sin resultado"));
-                    return;
-                }
-
-                string createdName = result.data != null && result.data.user != null
-                    ? result.data.user.displayName
-                    : displayName;
-                AuthTrace.Info($"UI REGISTER OK user={createdName} → vuelve a login");
-                SetMode(Mode.Login);
-                errorText.text = "Cuenta creada. Inicia sesión.";
-            });
-        }
-
-        private void OnToggleRegister()
+        private void OnOpenRegister()
         {
             if (_busy)
                 return;
 
-            SetMode(_mode == Mode.Login ? Mode.Register : Mode.Login);
+            var register = RegisterPanelController.EnsureInstance();
+            if (register == null)
+            {
+                errorText.text = "No está disponible el panel de registro.";
+                return;
+            }
+
+            if (errorText != null)
+                errorText.text = "";
+            register.Open();
         }
 
         private void OnQuit()
@@ -306,48 +254,14 @@ namespace CapsuleArena.UI.Menus.Login
             recovery.Open();
         }
 
-        private void SetMode(Mode mode)
-        {
-            _mode = mode;
-            bool register = mode == Mode.Register;
-
-            if (_displayNameInput != null)
-                _displayNameInput.gameObject.SetActive(register);
-            if (_displayNameLabel != null)
-                _displayNameLabel.SetActive(register);
-
-            ShiftPassword(register);
-
-            if (forgotPasswordButton != null)
-                forgotPasswordButton.gameObject.SetActive(!register);
-
-            // Las imágenes de Accept/Register/Forgot/Quit ya llevan el texto;
-            // no sobrescribir TMP hijos.
-
-            AuthTrace.Info("UI modo=" + (register ? "REGISTER" : "LOGIN"));
-
-            if (errorText != null && (errorText.text == "Creando cuenta..." || string.IsNullOrEmpty(errorText.text)))
-                errorText.text = "";
-        }
-
-        private void ApplyBackground(bool registerMode)
-        {
-            if (panelBackground == null)
-                return;
-
-            Sprite sprite = registerMode ? registerBackground : loginBackground;
-            if (sprite != null)
-                panelBackground.sprite = sprite;
-        }
-
         private void SetBusy(bool busy)
         {
             _busy = busy;
             if (acceptButton != null) acceptButton.interactable = !busy;
             if (registerButton != null) registerButton.interactable = !busy;
+            if (forgotPasswordButton != null) forgotPasswordButton.interactable = !busy;
             if (emailInput != null) emailInput.interactable = !busy;
             if (passwordInput != null) passwordInput.interactable = !busy;
-            if (_displayNameInput != null) _displayNameInput.interactable = !busy;
         }
 
         /// <summary>
@@ -359,14 +273,6 @@ namespace CapsuleArena.UI.Menus.Login
             HideButtonTexts(registerButton);
             HideButtonTexts(forgotPasswordButton);
             HideButtonTexts(quitButton);
-
-            var passwordLabel = FindNamedUnderPanel("PasswordText");
-            if (passwordLabel != null)
-            {
-                _passwordLabelRect = passwordLabel.GetComponent<RectTransform>();
-                if (_passwordLabelRect != null)
-                    _passwordLabelOriginalPos = _passwordLabelRect.anchoredPosition;
-            }
         }
 
         private static void HideButtonTexts(Button button)
@@ -382,76 +288,6 @@ namespace CapsuleArena.UI.Menus.Login
                 labels[i].text = "";
                 labels[i].enabled = false;
             }
-        }
-
-        /// <summary>
-        /// Clona el campo de email para no rediseñar Scene_Login a mano.
-        /// Solo se muestra en modo registro.
-        /// </summary>
-        private void BuildDisplayNameField()
-        {
-            if (emailInput == null)
-                return;
-
-            var clone = Instantiate(emailInput.gameObject, emailInput.transform.parent);
-            clone.name = "DisplayNameInput";
-
-            var emailRect = emailInput.GetComponent<RectTransform>();
-            var cloneRect = clone.GetComponent<RectTransform>();
-            cloneRect.anchoredPosition = emailRect.anchoredPosition + new Vector2(0f, -70f);
-
-            _displayNameInput = clone.GetComponent<TMP_InputField>();
-            _displayNameInput.contentType = TMP_InputField.ContentType.Standard;
-            _displayNameInput.characterLimit = 24;
-            _displayNameInput.text = "";
-            if (_displayNameInput.placeholder is TMP_Text placeholder)
-                placeholder.text = "Nombre público";
-
-            var emailLabel = FindNamedUnderPanel("EmailText");
-            if (emailLabel != null)
-            {
-                _displayNameLabel = Instantiate(emailLabel, emailLabel.transform.parent);
-                _displayNameLabel.name = "DisplayNameText";
-                var src = emailLabel.GetComponent<RectTransform>();
-                var dst = _displayNameLabel.GetComponent<RectTransform>();
-                dst.anchoredPosition = src.anchoredPosition + new Vector2(0f, -70f);
-                var label = _displayNameLabel.GetComponent<TMP_Text>();
-                if (label != null)
-                    label.text = "Nombre";
-            }
-
-            clone.SetActive(false);
-            if (_displayNameLabel != null)
-                _displayNameLabel.SetActive(false);
-        }
-
-        private void ShiftPassword(bool registerMode)
-        {
-            const float extra = 70f;
-
-            if (passwordInput != null)
-            {
-                var rt = passwordInput.GetComponent<RectTransform>();
-                rt.anchoredPosition = _passwordOriginalPos + (registerMode ? new Vector2(0f, -extra) : Vector2.zero);
-            }
-
-            if (_passwordLabelRect != null)
-            {
-                _passwordLabelRect.anchoredPosition = _passwordLabelOriginalPos + (registerMode ? new Vector2(0f, -extra) : Vector2.zero);
-            }
-        }
-
-        private GameObject FindNamedUnderPanel(string name)
-        {
-            Transform root = transform;
-            var all = root.GetComponentsInChildren<Transform>(true);
-            for (int i = 0; i < all.Length; i++)
-            {
-                if (all[i].name == name)
-                    return all[i].gameObject;
-            }
-
-            return null;
         }
     }
 }

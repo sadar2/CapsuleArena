@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Text;
 using CapsuleArena.Core.Auth;
 using CapsuleArena.UI;
@@ -29,6 +30,17 @@ namespace CapsuleArena.UI.Menus.Rankings
         private const string ListTextName = "ListArenaText";
         private const string StatusTextName = "StatusText";
         private const string ErrorTextName = "ErrorText";
+        private const string ContinentDropdownName = "ContinentDropdown";
+
+        private static readonly string[] ContinentLabels =
+        {
+            "America", "Europe", "Africa", "Asia", "Oceania"
+        };
+
+        private static readonly string[] ContinentValues =
+        {
+            "america", "europe", "africa", "asia", "oceania"
+        };
 
         [Header("Panel overlay")]
         [SerializeField] private GameObject panelRoot;
@@ -43,6 +55,7 @@ namespace CapsuleArena.UI.Menus.Rankings
         [SerializeField] private TMP_Text listArenaText;
         [SerializeField] private TMP_Text statusText;
         [SerializeField] private TMP_Text errorText;
+        [SerializeField] private TMP_Dropdown continentDropdown;
 
         [Header("API")]
         [SerializeField] private int limit = 10;
@@ -55,6 +68,7 @@ namespace CapsuleArena.UI.Menus.Rankings
         private void Awake()
         {
             ResolveBindings();
+            FillContinentDropdown();
             WireClicks();
 
             if (panelRoot != null)
@@ -70,6 +84,7 @@ namespace CapsuleArena.UI.Menus.Rankings
         public void Open()
         {
             ResolveBindings();
+            FillContinentDropdown();
             WireClicks();
             if (panelRoot == null)
             {
@@ -155,7 +170,13 @@ namespace CapsuleArena.UI.Menus.Rankings
 
             if (_regional)
             {
-                api.GetRegionalRanking(session.Token, continent: null, limit, result => OnRankingLoaded(id, result));
+                if (!TryGetSelectedContinent(out string continent))
+                {
+                    SetError("Selecciona un continente.");
+                    return;
+                }
+
+                api.GetRegionalRanking(session.Token, continent, limit, result => OnRankingLoaded(id, result));
             }
             else
             {
@@ -191,9 +212,7 @@ namespace CapsuleArena.UI.Menus.Rankings
 
             if (_regional)
             {
-                string continent = string.IsNullOrWhiteSpace(result.data.continent)
-                    ? "tu region"
-                    : result.data.continent;
+                string continent = ContinentLabelOf(result.data.continent);
                 SetStatus($"Regional — {continent}");
             }
             else
@@ -273,6 +292,8 @@ namespace CapsuleArena.UI.Menus.Rankings
                 statusText = FindTmp(root, StatusTextName);
             if (errorText == null)
                 errorText = FindTmp(root, ErrorTextName);
+            if (continentDropdown == null)
+                continentDropdown = FindDropdown(root, ContinentDropdownName);
         }
 
         private void WireClicks()
@@ -284,7 +305,57 @@ namespace CapsuleArena.UI.Menus.Rankings
             WireGraphicClick(closeImage, Close);
             WireGraphicClick(tabInternationalImage, ShowInternational);
             WireGraphicClick(tabRegionalImage, ShowRegional);
+            if (continentDropdown != null)
+                continentDropdown.onValueChanged.AddListener(_ => OnContinentChanged());
             _wired = true;
+        }
+
+        private void FillContinentDropdown()
+        {
+            if (continentDropdown == null)
+                return;
+
+            if (continentDropdown.options.Count != ContinentLabels.Length)
+            {
+                continentDropdown.ClearOptions();
+                continentDropdown.AddOptions(new List<string>(ContinentLabels));
+                continentDropdown.value = 1;
+            }
+
+            continentDropdown.RefreshShownValue();
+        }
+
+        private void OnContinentChanged()
+        {
+            if (!IsOpen || !_regional)
+                return;
+            Refresh();
+        }
+
+        private bool TryGetSelectedContinent(out string continent)
+        {
+            continent = null;
+            if (continentDropdown == null)
+                return false;
+            int i = continentDropdown.value;
+            if (i < 0 || i >= ContinentValues.Length)
+                return false;
+            continent = ContinentValues[i];
+            return true;
+        }
+
+        private static string ContinentLabelOf(string value)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+                return "region";
+            string key = value.Trim().ToLowerInvariant();
+            for (int i = 0; i < ContinentValues.Length; i++)
+            {
+                if (ContinentValues[i] == key)
+                    return ContinentLabels[i];
+            }
+
+            return value;
         }
 
         private static void WireGraphicClick(Graphic graphic, UnityAction onClick)
@@ -365,6 +436,17 @@ namespace CapsuleArena.UI.Menus.Rankings
                     continue;
                 if (graphic.gameObject.name.Trim() == exactName)
                     return graphic;
+            }
+
+            return null;
+        }
+
+        private static TMP_Dropdown FindDropdown(Transform root, string exactName)
+        {
+            foreach (var dropdown in root.GetComponentsInChildren<TMP_Dropdown>(true))
+            {
+                if (dropdown != null && dropdown.gameObject.name.Trim() == exactName)
+                    return dropdown;
             }
 
             return null;

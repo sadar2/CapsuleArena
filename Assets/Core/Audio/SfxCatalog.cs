@@ -35,6 +35,12 @@ namespace CapsuleArena.Core.Audio
         [Tooltip("Audio/SFX/walk — loop mientras camina.")]
         public AudioClip walk;
 
+        [Tooltip("Audio/SFX/ManOugh + manOugh2 — pelota golpea cápsula roja o amarilla.")]
+        public AudioClip[] manHit;
+
+        [Tooltip("Audio/SFX/WomanOugh + WomanOugh2 — pelota golpea cápsula azul o verde.")]
+        public AudioClip[] womanHit;
+
         public static SfxCatalog Load()
         {
             return Resources.Load<SfxCatalog>("SfxCatalog");

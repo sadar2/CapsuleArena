@@ -87,6 +87,9 @@ namespace CapsuleArena.UI.Networking
         private void Awake()
         {
             if (panelRoot == null)
+                panelRoot = ResolvePanelPreMatch();
+
+            if (panelRoot == null)
             {
                 Debug.LogError(
                     "[OnlinePreMatchPanelController] panelRoot no asignado. Arrastra PanelPreMatch.");
@@ -150,6 +153,9 @@ namespace CapsuleArena.UI.Networking
 
         public void Open()
         {
+            if (panelRoot == null)
+                panelRoot = ResolvePanelPreMatch();
+
             if (panelRoot == null)
             {
                 Debug.LogError("[OnlinePreMatchPanelController] No se puede abrir: panelRoot null.");
@@ -495,11 +501,31 @@ namespace CapsuleArena.UI.Networking
             ApplyStagePreview(0);
         }
 
+        private static GameObject ResolvePanelPreMatch()
+        {
+            const string panelName = "PanelPreMatch";
+            var transforms = FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            for (int i = 0; i < transforms.Length; i++)
+            {
+                var t = transforms[i];
+                if (t == null || t.name != panelName)
+                    continue;
+                if (!t.gameObject.scene.IsValid())
+                    continue;
+                return t.gameObject;
+            }
+
+            return null;
+        }
+
         /// <summary>
         /// Si faltan refs en el Inspector, las busca por nombre bajo PanelPreMatch.
         /// </summary>
         private void TryAutoWireFromHierarchy()
         {
+            if (panelRoot == null)
+                panelRoot = ResolvePanelPreMatch();
+
             if (panelRoot == null)
                 return;
 

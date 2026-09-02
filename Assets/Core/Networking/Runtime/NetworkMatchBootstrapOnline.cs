@@ -841,6 +841,19 @@ namespace CapsuleArena.Core.Networking.Runtime
             return null;
         }
 
+        public void NotifyPlayerHitVoice(bool woman)
+        {
+            if (!IsServer)
+                return;
+            PlayPlayerHitVoiceClientRpc(woman);
+        }
+
+        [ClientRpc]
+        private void PlayPlayerHitVoiceClientRpc(bool woman)
+        {
+            SfxService.EnsureInstance().PlayHitVoice(woman);
+        }
+
         public void BroadcastGoal(Gameplay.Match.Team team)
         {
             if (!IsServer) return;

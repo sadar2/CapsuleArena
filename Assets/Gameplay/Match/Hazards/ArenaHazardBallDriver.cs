@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace Gameplay.Match.Hazards
 {
@@ -35,6 +36,7 @@ namespace Gameplay.Match.Hazards
         private int _missileOwnerId = int.MinValue;
         private readonly HashSet<int> _armIgnoreColliderIds = new HashSet<int>();
         private readonly Collider[] _armOverlap = new Collider[32];
+        private static Material _fireSmokeMat;
 
         private void Awake()
         {
@@ -228,6 +230,14 @@ namespace Gameplay.Match.Hazards
             bool environment = motor == null;
             if (environment)
                 TrySpawnImpactDust(collision);
+
+            if (motor != null)
+            {
+                float impact = collision.relativeVelocity.magnitude;
+                if (_rb != null)
+                    impact = Mathf.Max(impact, _rb.linearVelocity.magnitude);
+                PlayerHitVoice.TryPlay(motor, impact);
+            }
 
             if (environment && collision.contactCount > 0)
             {
@@ -512,6 +522,7 @@ namespace Gameplay.Match.Hazards
                 return;
 
             var systems = root.GetComponentsInChildren<ParticleSystem>(true);
+            Material smokeMat = EnsureFireSmokeMaterial(systems);
             for (int i = 0; i < systems.Length; i++)
             {
                 var ps = systems[i];
@@ -526,14 +537,14 @@ namespace Gameplay.Match.Hazards
                 main.scalingMode = ParticleSystemScalingMode.Hierarchy;
                 main.startLifetime = 1.15f;
                 main.startSpeed = 0.08f;
-                main.startSize = 1.2f;
-                main.startColor = new Color(0.03f, 0.03f, 0.03f, 0.78f);
+                main.startSize = 1.35f;
+                main.startColor = new Color(0.02f, 0.02f, 0.02f, 0.9f);
                 main.maxParticles = 280;
                 main.gravityModifier = 0f;
 
                 var emission = ps.emission;
                 emission.enabled = true;
-                emission.rateOverTime = 95f;
+                emission.rateOverTime = 110f;
 
                 var shape = ps.shape;
                 shape.enabled = true;
@@ -552,30 +563,149 @@ namespace Gameplay.Match.Hazards
                 gradient.SetKeys(
                     new[]
                     {
-                        new GradientColorKey(new Color(0.04f, 0.04f, 0.04f), 0f),
-                        new GradientColorKey(new Color(0.07f, 0.07f, 0.07f), 1f)
+                        new GradientColorKey(new Color(0.03f, 0.03f, 0.03f), 0f),
+                        new GradientColorKey(new Color(0.06f, 0.06f, 0.06f), 1f)
                     },
                     new[]
                     {
-                        new GradientAlphaKey(0.5f, 0f),
-                        new GradientAlphaKey(0.82f, 0.22f),
-                        new GradientAlphaKey(0.72f, 0.65f),
-                        new GradientAlphaKey(0.18f, 1f)
+                        new GradientAlphaKey(0.55f, 0f),
+                        new GradientAlphaKey(0.92f, 0.22f),
+                        new GradientAlphaKey(0.82f, 0.65f),
+                        new GradientAlphaKey(0.22f, 1f)
                     });
                 color.color = gradient;
 
                 var size = ps.sizeOverLifetime;
                 size.enabled = true;
-                size.size = new ParticleSystem.MinMaxCurve(0.9f, 1.2f);
+                size.size = new ParticleSystem.MinMaxCurve(1f, 1.35f);
 
                 var renderer = ps.GetComponent<ParticleSystemRenderer>();
                 if (renderer != null)
                 {
                     renderer.maxParticleSize = 2.2f;
-                    renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    renderer.shadowCastingMode = ShadowCastingMode.Off;
                     renderer.receiveShadows = false;
+                    if (smokeMat != null)
+                    {
+                        var mats = renderer.sharedMaterials;
+                        if (mats == null || mats.Length == 0)
+                        {
+                            renderer.sharedMaterial = smokeMat;
+                        }
+                        else
+                        {
+                            for (int m = 0; m < mats.Length; m++)
+                                mats[m] = smokeMat;
+                            renderer.sharedMaterials = mats;
+                        }
+                    }
                 }
             }
+        }
+
+        private static Material EnsureFireSmokeMaterial(ParticleSystem[] systems)
+        {
+            if (_fireSmokeMat != null)
+                return _fireSmokeMat;
+
+            Texture tex = null;
+            if (systems != null)
+            {
+                for (int i = 0; i < systems.Length && tex == null; i++)
+                {
+                    if (systems[i] == null)
+                        continue;
+                    tex = ExtractParticleTexture(systems[i].GetComponent<ParticleSystemRenderer>());
+                }
+            }
+
+            Shader shader = Shader.Find("Universal Render Pipeline/Particles/Unlit")
+                ?? Shader.Find("Sprites/Default");
+            if (shader == null)
+                return null;
+
+            _fireSmokeMat = new Material(shader)
+            {
+                name = "HazardFireSmoke",
+                hideFlags = HideFlags.HideAndDontSave
+            };
+
+            if (tex != null)
+            {
+                _fireSmokeMat.mainTexture = tex;
+                if (_fireSmokeMat.HasProperty("_BaseMap"))
+                    _fireSmokeMat.SetTexture("_BaseMap", tex);
+                if (_fireSmokeMat.HasProperty("_MainTex"))
+                    _fireSmokeMat.SetTexture("_MainTex", tex);
+            }
+
+            ConfigureAlphaBlendUnlit(_fireSmokeMat);
+            return _fireSmokeMat;
+        }
+
+        private static Texture ExtractParticleTexture(ParticleSystemRenderer renderer)
+        {
+            if (renderer == null)
+                return null;
+            var src = renderer.sharedMaterial;
+            if (src == null)
+                return null;
+            if (src.HasProperty("_BaseMap"))
+            {
+                var tex = src.GetTexture("_BaseMap");
+                if (tex != null)
+                    return tex;
+            }
+            if (src.HasProperty("_MainTex"))
+            {
+                var tex = src.GetTexture("_MainTex");
+                if (tex != null)
+                    return tex;
+            }
+            return src.mainTexture;
+        }
+
+        private static void ConfigureAlphaBlendUnlit(Material mat)
+        {
+            if (mat == null)
+                return;
+
+            if (mat.HasProperty("_Surface"))
+                mat.SetFloat("_Surface", 1f);
+            if (mat.HasProperty("_Blend"))
+                mat.SetFloat("_Blend", 0f);
+            if (mat.HasProperty("_ColorMode"))
+                mat.SetFloat("_ColorMode", 0f);
+            if (mat.HasProperty("_SrcBlend"))
+                mat.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+            if (mat.HasProperty("_DstBlend"))
+                mat.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+            if (mat.HasProperty("_SrcBlendAlpha"))
+                mat.SetFloat("_SrcBlendAlpha", (float)BlendMode.One);
+            if (mat.HasProperty("_DstBlendAlpha"))
+                mat.SetFloat("_DstBlendAlpha", (float)BlendMode.OneMinusSrcAlpha);
+            if (mat.HasProperty("_ZWrite"))
+                mat.SetFloat("_ZWrite", 0f);
+            if (mat.HasProperty("_AlphaClip"))
+                mat.SetFloat("_AlphaClip", 0f);
+            if (mat.HasProperty("_BaseColor"))
+                mat.SetColor("_BaseColor", Color.white);
+            if (mat.HasProperty("_Color"))
+                mat.SetColor("_Color", Color.white);
+            if (mat.HasProperty("_BaseColorAddSubDiff"))
+                mat.SetVector("_BaseColorAddSubDiff", Vector4.zero);
+
+            mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            mat.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+            mat.DisableKeyword("_ALPHAMODULATE_ON");
+            mat.DisableKeyword("_ALPHATEST_ON");
+            mat.DisableKeyword("_COLOROVERLAY_ON");
+            mat.DisableKeyword("_COLORCOLOR_ON");
+            mat.DisableKeyword("_COLORADDSUBDIFF_ON");
+            mat.SetOverrideTag("RenderType", "Transparent");
+            mat.renderQueue = 3000;
+            mat.SetShaderPassEnabled("DepthOnly", false);
+            mat.SetShaderPassEnabled("SHADOWCASTER", false);
         }
 
         private void TrySpawnImpactDust(Collision collision)

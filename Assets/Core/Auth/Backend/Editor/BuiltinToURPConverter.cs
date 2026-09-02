@@ -27,16 +27,16 @@ public static class BuiltinToURPConverter
         ConvertFolder(folderPath, forceNonUrp: true);
     }
 
-    [MenuItem("Tools/Convert Built-in Materials to URP (ALL ExternalResources)")]
+    [MenuItem("Tools/Convert Built-in Materials to URP (ALL Resources art)")]
     public static void ConvertAllExternalResources()
     {
-        ConvertFolder("Assets/ExternalResources", forceNonUrp: true);
+        ConvertFolder("Assets/Resources", forceNonUrp: true);
     }
 
     [MenuItem("Tools/Convert Built-in Materials to URP (_DLNK only)")]
     public static void ConvertDlnkOnly()
     {
-        ConvertFolder("Assets/ExternalResources/_DLNK", forceNonUrp: true);
+        ConvertFolder("Assets/Resources/_DLNK", forceNonUrp: true);
     }
 
     private static void ConvertFolder(string folderPath, bool forceNonUrp)

@@ -21,3 +21,9 @@ MonoBehaviour:
   jump: {fileID: 8300000, guid: 7bf2faf68b17bae4994d3d6deb8248ef, type: 3}
   run: {fileID: 8300000, guid: be67577d66bd0424caad6ebba5e4389e, type: 3}
   walk: {fileID: 8300000, guid: 3df2876fee2abb74eb1ddaf199b748bc, type: 3}
+  manHit:
+  - {fileID: 8300000, guid: 3cc23ba5eee138a4fa8e7f6e32a33833, type: 3}
+  - {fileID: 8300000, guid: 1297adf0807751845a7f849adfaf2835, type: 3}
+  womanHit:
+  - {fileID: 8300000, guid: 3c9bed034d334774c875cd110cd797c5, type: 3}
+  - {fileID: 8300000, guid: 4a4214865fa7c9e4b992590f3b7fb0d3, type: 3}

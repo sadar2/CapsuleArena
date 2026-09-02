@@ -68,8 +68,20 @@ namespace CapsuleArena.Core.Auth
 
         public void Register(string email, string password, string displayName, Action<AccountApiResult<RegisterResponseDto>> onDone)
         {
+            Register(new RegisterRequestDto
+            {
+                email = email,
+                password = password,
+                displayName = displayName
+            }, onDone);
+        }
+
+        public void Register(RegisterRequestDto body, Action<AccountApiResult<RegisterResponseDto>> onDone)
+        {
+            string email = body != null ? body.email : "";
+            string displayName = body != null ? body.displayName : "";
             AuthTrace.Info($"HTTP register email={email} displayName={displayName}");
-            StartCoroutine(RegisterRoutine(email, password, displayName, onDone));
+            StartCoroutine(RegisterRoutine(body, onDone));
         }
 
         public void Login(string email, string password, Action<AccountApiResult<LoginResponseDto>> onDone)
@@ -218,7 +230,7 @@ namespace CapsuleArena.Core.Auth
                 });
         }
 
-        private IEnumerator RegisterRoutine(string email, string password, string displayName, Action<AccountApiResult<RegisterResponseDto>> onDone)
+        private IEnumerator RegisterRoutine(RegisterRequestDto body, Action<AccountApiResult<RegisterResponseDto>> onDone)
         {
             if (!TryGetConfig(out var fail))
             {
@@ -226,12 +238,8 @@ namespace CapsuleArena.Core.Auth
                 yield break;
             }
 
-            var body = new RegisterRequestDto
-            {
-                email = email ?? "",
-                password = password ?? "",
-                displayName = displayName ?? ""
-            };
+            if (body == null)
+                body = new RegisterRequestDto();
 
             yield return SendJson(
                 "POST",
@@ -730,7 +738,12 @@ namespace CapsuleArena.Core.Auth
                 req.method = method;
 
                 if (!string.IsNullOrEmpty(bearerToken))
+                {
+                    // Relay/UGS puede sustituir Authorization por su JWT.
+                    // X-Session-Token lleva siempre el token de CapsuleArena.
                     req.SetRequestHeader("Authorization", "Bearer " + bearerToken);
+                    req.SetRequestHeader("X-Session-Token", bearerToken);
+                }
 
                 AuthTrace.Info(
                     $"HTTP → {method} {url} timeout={_config.HttpTimeoutSeconds}s " +

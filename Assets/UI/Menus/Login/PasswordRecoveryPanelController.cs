@@ -84,6 +84,10 @@ namespace CapsuleArena.UI.Menus.Login
                 return;
             }
 
+            var register = FindFirstObjectByType<RegisterPanelController>(FindObjectsInactive.Include);
+            if (register != null && register.IsOpen)
+                register.CloseWithoutShowingLogin();
+
             if (loginPanel != null)
                 loginPanel.SetActive(false);
 
@@ -96,12 +100,22 @@ namespace CapsuleArena.UI.Menus.Login
 
         public void Close()
         {
+            CloseInternal(showLogin: true);
+        }
+
+        public void CloseWithoutShowingLogin()
+        {
+            CloseInternal(showLogin: false);
+        }
+
+        private void CloseInternal(bool showLogin)
+        {
             _requestId++;
             _busy = false;
             ClearMessages();
             if (panelRoot != null)
                 panelRoot.SetActive(false);
-            if (loginPanel != null)
+            if (showLogin && loginPanel != null)
                 loginPanel.SetActive(true);
         }
 

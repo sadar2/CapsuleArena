@@ -33,19 +33,18 @@ namespace CapsuleArena.UI
                 return Instance;
             }
 
-            // Preferir instancia DDOL ya creada; ignorar la del UIController de escena.
+            // Solo reutilizar un GO dedicado. UIController es raíz y no debe DDOL.
             var all = FindObjectsByType<PanelTransitionController>(FindObjectsInactive.Include, FindObjectsSortMode.None);
             for (int i = 0; i < all.Length; i++)
             {
                 var c = all[i];
-                if (c == null) continue;
-                if (c.gameObject.scene.name == "DontDestroyOnLoad" || c.transform.parent == null)
-                {
-                    Instance = c;
-                    DontDestroyOnLoad(c.gameObject);
-                    c.EnsureOverlay();
-                    return c;
-                }
+                if (c == null || !IsDedicatedRoot(c))
+                    continue;
+
+                Instance = c;
+                DontDestroyOnLoad(c.gameObject);
+                c.EnsureOverlay();
+                return c;
             }
 
             var go = new GameObject("PanelTransitionController");
@@ -62,8 +61,10 @@ namespace CapsuleArena.UI
                 return;
             }
 
-            // Si este vive bajo UIController, migrar a un GO raíz DDOL.
-            if (transform.parent != null)
+            // UIController es un GO raíz: si hacemos DDOL de este objeto,
+            // PanelPreMatch (en el Canvas) se destruye al cambiar de escena
+            // y Open() falla con panelRoot null.
+            if (!IsDedicatedRoot(this))
             {
                 var go = new GameObject("PanelTransitionController");
                 DontDestroyOnLoad(go);
@@ -82,6 +83,13 @@ namespace CapsuleArena.UI
             EnsureOverlay();
             if (!_pendingSceneFadeIn)
                 SetAlpha(0f);
+        }
+
+        private static bool IsDedicatedRoot(PanelTransitionController c)
+        {
+            return c != null
+                   && c.transform.parent == null
+                   && c.gameObject.name == "PanelTransitionController";
         }
 
         private void OnDestroy()

@@ -94,6 +94,14 @@ namespace CapsuleArena.Core.Audio
         public void PlayDash() => PlayLimited(catalog != null ? catalog.dash : null, 0.9f, 1f);
         public void PlayJump() => Play(catalog != null ? catalog.jump : null, 0.85f);
 
+        public void PlayHitVoice(bool woman)
+        {
+            AudioClip[] pool = catalog == null
+                ? null
+                : (woman ? catalog.womanHit : catalog.manHit);
+            PlayRandom(pool, 0.92f);
+        }
+
         public static float VolumeScale
         {
             get
@@ -117,6 +125,40 @@ namespace CapsuleArena.Core.Audio
             if (clip == null || sfxSource == null)
                 return;
             sfxSource.PlayOneShot(clip, volume * VolumeScale);
+        }
+
+        private void PlayRandom(AudioClip[] pool, float volume)
+        {
+            AudioClip clip = PickRandom(pool);
+            if (clip == null)
+                return;
+            Play(clip, volume);
+        }
+
+        private static AudioClip PickRandom(AudioClip[] pool)
+        {
+            if (pool == null || pool.Length == 0)
+                return null;
+
+            int count = 0;
+            for (int i = 0; i < pool.Length; i++)
+            {
+                if (pool[i] != null)
+                    count++;
+            }
+            if (count <= 0)
+                return null;
+
+            int pick = Random.Range(0, count);
+            for (int i = 0; i < pool.Length; i++)
+            {
+                if (pool[i] == null)
+                    continue;
+                if (pick == 0)
+                    return pool[i];
+                pick--;
+            }
+            return null;
         }
 
         private void PlayLimited(AudioClip clip, float volume, float maxSeconds)

@@ -15,7 +15,7 @@ namespace CapsuleArena.Core.Auth
         public const string ResourcesPath = "BackendConfig";
 
         [Header("Servidor (VM Linux / Docker)")]
-        [Tooltip("IP o hostname de la VM. Ejemplo: 192.168.1.73")]
+        [Tooltip("IP o hostname alcanzable por los clientes. LAN: 192.168.1.73. Internet (Fase 13): IP pública o dominio; el router debe reenviar TCP 8443 a la VM.")]
         [SerializeField] private string host = "192.168.1.73";
 
         [Tooltip("Puerto HTTP (API directa Node). Ejemplo dev: 3000")]

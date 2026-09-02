@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: 217be87c6593a4a469799aa528bc3898
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 100100000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 170162
+  packageName: Japanese Street
+  packageVersion: 1.6
+  assetPath: Assets/VFX/Smoke.prefab
+  uploadId: 666761
