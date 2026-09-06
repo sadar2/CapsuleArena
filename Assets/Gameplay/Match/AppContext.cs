@@ -1,17 +1,21 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 /// <summary>
-/// Global lightweight application context.
-/// Holds runtime session data that must persist between scenes.
-/// Does NOT contain gameplay logic.
+/// PROPÃ“SITO:
+/// Contexto global ligero de la aplicaciÃ³n CapsuleArena.
+/// Mantiene estados de sesiÃ³n de alto nivel que deben persistir entre transiciones de escena.
+/// No contiene lÃ³gica de simulaciÃ³n fÃ­sica ni reglas de gameplay.
+///
+/// DÃ“NDE SE COLOCA (UNITY):
+/// Singleton persistente (<see cref="Object.DontDestroyOnLoad"/>) adjunto al GameObject raÃ­z <c>AppContext</c>
+/// en la escena inicial de arranque.
 /// </summary>
 public sealed class AppContext : MonoBehaviour
 {
     public static AppContext Instance { get; private set; }
 
     /// <summary>
-    /// Current match configuration selected from UI.
-    /// This is separate from MatchConfigStore (which is scene-transition oriented).
+    /// ConfiguraciÃ³n de partida actualmente elegida desde los menÃºs de usuario.
     /// </summary>
     public MatchConfig CurrentMatchConfig { get; private set; } = new MatchConfig();
 
@@ -28,8 +32,9 @@ public sealed class AppContext : MonoBehaviour
     }
 
     /// <summary>
-    /// Sets the active match configuration for the next match.
+    /// Establece la configuraciÃ³n activa para el siguiente partido.
     /// </summary>
+    /// <param name="config">Objeto MatchConfig validado.</param>
     public void SetMatchConfig(MatchConfig config)
     {
         if (config == null)
@@ -42,7 +47,7 @@ public sealed class AppContext : MonoBehaviour
     }
 
     /// <summary>
-    /// Clears runtime match configuration (does not affect persisted records).
+    /// Restablece la configuraciÃ³n de partida a los valores por defecto.
     /// </summary>
     public void ClearMatchConfig()
     {

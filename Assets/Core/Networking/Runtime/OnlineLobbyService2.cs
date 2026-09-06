@@ -1,4 +1,4 @@
-using CapsuleArena.Core.Auth;
+﻿using CapsuleArena.Core.Auth;
 using CapsuleArena.Core.Networking.Models;
 using CapsuleArena.Core.Networking.Runtime.Relay;
 using CapsuleArena.Core.Networking.Runtime.Utils;
@@ -15,19 +15,48 @@ using System.Collections.Generic;
 
 namespace CapsuleArena.Core.Networking.Runtime
 {
+    /// <summary>
+    /// Estados de la mÃ¡quina de estados del lobby multijugador online.
+    /// </summary>
     public enum OnlineLobbyState2
     {
+        /// <summary>En reposo en el menÃº principal sin operaciones de red activas.</summary>
         Idle,
+        /// <summary>En proceso de creaciÃ³n de asignaciÃ³n Relay, publicaciÃ³n en backend e inicio de host.</summary>
         Hosting,
+        /// <summary>En proceso de resoluciÃ³n de Relay, registro de uniÃ³n en backend y conexiÃ³n de cliente.</summary>
         Joining,
+        /// <summary>Dentro de una sala de espera esperando a que se complete el aforo necesario.</summary>
         InLobby,
+        /// <summary>Sala completa; en la fase de preparaciÃ³n / pre-partida previa al arranque del partido.</summary>
         PreMatch,
+        /// <summary>Dentro de la escena de partido activo en tiempo real.</summary>
         InMatch,
+        /// <summary>Se produjo un fallo irrecuperable en la conexiÃ³n o creaciÃ³n de sala.</summary>
         Error
     }
 
     /// <summary>
-    /// Lobby online + teardown Fase 7.5 (leave, host perdido, heartbeat).
+    /// PROPÃ“SITO:
+    /// MÃ¡quina de estados principal del lobby multijugador online y coordinador de ciclo de vida de sesiones en CapsuleArena.
+    /// Administra:
+    /// 1. Consulta y filtrado de salas pÃºblicas/privadas mediante la API REST del backend propio (<see cref="AccountApiClient"/>).
+    /// 2. CreaciÃ³n de salas integrando Unity Relay (<see cref="UnityRelaySession"/>) con codificaciÃ³n "relay:JOINCODE" o fallback LAN UDP.
+    /// 3. EmisiÃ³n periÃ³dica de latidos de vida (Heartbeat cada 10 segundos) hacia el backend para evitar purga de salas activas.
+    /// 4. TransiciÃ³n hacia la sala previa <see cref="OnlinePreMatchService"/> cuando la sala alcanza su cupo completo.
+    /// 5. Protocolo de abandono y desmontaje limpio (<see cref="RequestLeave"/>, <see cref="TeardownAsHost"/>, <see cref="TeardownAsClient"/>)
+    ///    notificando a los clientes mediante mensajerÃ­a con nombre Netcode (<c>CA_SESS_GUEST_ABANDON</c>, <c>CA_SESS_HOST_CLOSING</c>).
+    /// 6. Retorno seguro al menÃº principal y restauraciÃ³n del cursor del ratÃ³n.
+    ///
+    /// DÃ“NDE SE COLOCA (UNITY):
+    /// Singleton persistente (<see cref="Object.DontDestroyOnLoad"/>) que se instancia en la escena inicial
+    /// o menÃº principal (<c>Scene_MainMenu</c>).
+    ///
+    /// DEPENDENCIAS:
+    /// - <see cref="NetworkSessionManager"/>: Administra el arranque y parada de Netcode NGO.
+    /// - <see cref="AccountApiClient"/>: Cliente HTTP REST contra el backend Node.js / PostgreSQL.
+    /// - <see cref="UnityRelaySession"/>: Conector de asignaciones de Unity Relay.
+    /// - <see cref="OnlinePreMatchService"/>: Coordinador de la sala de espera antes del partido.
     /// </summary>
     public sealed class OnlineLobbyService2 : MonoBehaviour
     {
@@ -42,12 +71,22 @@ namespace CapsuleArena.Core.Networking.Runtime
         [SerializeField] private RoomDescriptor currentRoom;
         [SerializeField] private string lastError;
 
+        /// <summary>Estado operativo actual del lobby.</summary>
         public OnlineLobbyState2 State => state;
+
+        /// <summary>Descriptor de la sala activa a la que se pertenece actualmente.</summary>
         public RoomDescriptor CurrentRoom => currentRoom;
+
+        /// <summary>Ãšltimo mensaje de error registrado.</summary>
         public string LastError => lastError;
 
+        /// <summary>Evento emitido al transicionar de estado en el lobby.</summary>
         public event Action<OnlineLobbyState2> OnStateChanged;
+
+        /// <summary>Evento emitido cuando la lista de salas disponibles ha sido actualizada desde el backend.</summary>
         public event Action<IReadOnlyList<RoomDescriptor>> OnRoomListChanged;
+
+        /// <summary>Evento emitido ante fallos de conexiÃ³n o validaciÃ³n.</summary>
         public event Action<string> OnError;
 
         [Header("Scenes")]
@@ -98,6 +137,9 @@ namespace CapsuleArena.Core.Networking.Runtime
                 Instance = null;
         }
 
+        /// <summary>
+        /// Suscribe callbacks a eventos de conexiÃ³n de clientes de Netcode.
+        /// </summary>
         private void HookNetcode()
         {
             if (_hooked) return;
@@ -110,6 +152,9 @@ namespace CapsuleArena.Core.Networking.Runtime
             _hooked = true;
         }
 
+        /// <summary>
+        /// Desvincula los callbacks del NetworkManager.
+        /// </summary>
         private void UnhookNetcode()
         {
             if (!_hooked) return;
@@ -126,6 +171,9 @@ namespace CapsuleArena.Core.Networking.Runtime
             _hooked = false;
         }
 
+        /// <summary>
+        /// Registra los mensajes de abandono y cierre en el CustomMessagingManager de Netcode.
+        /// </summary>
         private void HookLeaveMessaging()
         {
             var nm = NetworkManager.Singleton;
@@ -137,6 +185,9 @@ namespace CapsuleArena.Core.Networking.Runtime
             _leaveMessagingHooked = true;
         }
 
+        /// <summary>
+        /// Desvincula los mensajes de abandono del CustomMessagingManager.
+        /// </summary>
         private void UnhookLeaveMessaging()
         {
             var nm = NetworkManager.Singleton;
@@ -151,7 +202,12 @@ namespace CapsuleArena.Core.Networking.Runtime
             _leaveMessagingHooked = false;
         }
 
-        // ---- Directory API (for UI) ----
+        // ---- API de Directorio de Salas (para la Interfaz de Usuario) ----
+
+        /// <summary>
+        /// Solicita al backend la lista actualizada de salas que coincidan con la modalidad solicitada.
+        /// </summary>
+        /// <param name="modeFilter">Modalidad a filtrar (1vs1 o 2vs2).</param>
         public void RefreshRooms(OnlineQueueMode modeFilter)
         {
             StartCoroutine(RefreshRoomsRoutine(modeFilter));
@@ -200,7 +256,14 @@ namespace CapsuleArena.Core.Networking.Runtime
             OnRoomListChanged?.Invoke(filtered);
         }
 
-        // ---- Host Flow ----
+        // ---- Flujo del AnfitriÃ³n (Host) ----
+
+        /// <summary>
+        /// Crea una nueva sala pÃºblica o privada en el backend y levanta el servidor Host (vÃ­a Relay o LAN).
+        /// </summary>
+        /// <param name="matchName">Nombre descriptivo de la partida.</param>
+        /// <param name="mode">Modalidad competitiva (1vs1 o 2vs2).</param>
+        /// <param name="password">ContraseÃ±a opcional de acceso.</param>
         public void CreateAndHost(string matchName, OnlineQueueMode mode, string password)
         {
             StartCoroutine(CreateAndHostRoutine(matchName, mode, password));
@@ -263,7 +326,6 @@ namespace CapsuleArena.Core.Networking.Runtime
             if (relayOk && !string.IsNullOrWhiteSpace(relayJoin))
             {
                 hostAddress = UnityRelaySession.FormatAddress(relayJoin);
-                // El backend exige port >= 1; Relay no usa UDP local. 7777 es placeholder.
                 hostPort = 7777;
                 bindLan = false;
                 Debug.Log($"[OnlineLobbyService2] Relay host listo. {hostAddress}");
@@ -342,7 +404,11 @@ namespace CapsuleArena.Core.Networking.Runtime
             SetState(OnlineLobbyState2.InLobby);
         }
 
-        // ---- Join Flow ----
+        // ---- Flujo de UniÃ³n como Cliente (Join) ----
+
+        /// <summary>
+        /// Se une a una sala seleccionada, resolviendo la conexiÃ³n Relay o directa LAN y autenticando con la contraseÃ±a dada.
+        /// </summary>
         public void JoinSelectedRoom(RoomDescriptor room, string password)
         {
             StartCoroutine(JoinSelectedRoomRoutine(room, password));
@@ -458,7 +524,6 @@ namespace CapsuleArena.Core.Networking.Runtime
                 yield break;
             }
 
-            // StartClient solo arranca el intento; hay que esperar la conexión real.
             float connectTimeoutSeconds = useRelay ? 25f : 12f;
             float elapsed = 0f;
             while (elapsed < connectTimeoutSeconds)
@@ -485,7 +550,7 @@ namespace CapsuleArena.Core.Networking.Runtime
                     $"No se pudo conectar al host en {endpoint}. " +
                     (useRelay
                         ? "Comprueba Unity Relay (dashboard), el join code y que el host sigue en lobby."
-                        : "Comprueba que el host sigue en lobby, misma LAN, contraseña Netcode y firewall UDP."));
+                        : "Comprueba que el host sigue en lobby, misma LAN, contraseÃ±a Netcode y firewall UDP."));
                 yield break;
             }
 
@@ -495,14 +560,15 @@ namespace CapsuleArena.Core.Networking.Runtime
             SetState(OnlineLobbyState2.InLobby);
         }
 
-        /// <summary>Salida genérica legacy (decrementa jugadores). Preferir RequestLeave.</summary>
+        /// <summary>Salida genÃ©rica legacy. Invoca internamente <see cref="RequestLeave"/>.</summary>
         public void LeaveLobby()
         {
             RequestLeave();
         }
 
         /// <summary>
-        /// Fase 7.5: salir de Lobby / PreMatch / Match (host o guest).
+        /// Solicita el abandono limpio de la sesiÃ³n online (desde Lobby, PreMatch o InMatch).
+        /// Notifica al backend y a los compaÃ±eros de partida antes de desconectar.
         /// </summary>
         public void RequestLeave()
         {
@@ -538,7 +604,8 @@ namespace CapsuleArena.Core.Networking.Runtime
             FinishClientTeardown("Has abandonado la partida.");
         }
 
-        // ---- Heartbeat ----
+        // ---- Latidos PeriÃ³dicos (Heartbeat) ----
+
         private void StartHeartbeat()
         {
             StopHeartbeat();
@@ -560,17 +627,18 @@ namespace CapsuleArena.Core.Networking.Runtime
             while (currentRoom != null && !_tearingDown)
             {
                 var nm = NetworkManager.Singleton;
-                    if (nm != null && nm.IsServer && !string.IsNullOrEmpty(currentRoom.roomId))
-                    {
-                        if (TryGetToken(out string token, out _))
-                            AccountApiClient.EnsureInstance().HeartbeatRoom(token, currentRoom.roomId, _ => { });
-                    }
+                if (nm != null && nm.IsServer && !string.IsNullOrEmpty(currentRoom.roomId))
+                {
+                    if (TryGetToken(out string token, out _))
+                        AccountApiClient.EnsureInstance().HeartbeatRoom(token, currentRoom.roomId, _ => { });
+                }
 
                 yield return wait;
             }
         }
 
-        // ---- Disconnect ----
+        // ---- Callbacks de ConexiÃ³n y DesconexiÃ³n Netcode ----
+
         private void HandleClientConnected(ulong clientId)
         {
             var nm = NetworkManager.Singleton;
@@ -629,20 +697,18 @@ namespace CapsuleArena.Core.Networking.Runtime
 
             Debug.Log($"[OnlineLobbyService2] ClientDisconnected id={clientId} IsServer={nm.IsServer} scene={SceneManager.GetActiveScene().name}");
 
-            // Cliente perdió al host / servidor
             if (!nm.IsServer)
             {
                 TeardownAsClient("Host perdido");
                 return;
             }
 
-            // Host: se fue un guest (1v1 => cancelar)
             if (currentRoom != null && currentRoom.maxPlayers <= 2)
             {
                 string name = ResolveDisplayName(clientId);
                 string msg = string.IsNullOrWhiteSpace(name) || name.StartsWith("Player ", StringComparison.Ordinal)
                     ? "Rival desconectado"
-                    : $"{name} abandonó la partida";
+                    : $"{name} abandonÃ³ la partida";
 
                 TeardownAsHost(notifyClients: false, feedbackMessage: msg);
             }
@@ -675,7 +741,8 @@ namespace CapsuleArena.Core.Networking.Runtime
             go.AddComponent<CapsuleArena.UI.Networking.OnlineLeaveBannerPresenter>();
         }
 
-        // ---- Leave messaging ----
+        // ---- MensajerÃ­a de Abandono (Leave Messaging) ----
+
         private void NotifyHostGuestAbandon()
         {
             var nm = NetworkManager.Singleton;
@@ -724,8 +791,8 @@ namespace CapsuleArena.Core.Networking.Runtime
 
             string name = ReadString(reader);
             string msg = string.IsNullOrWhiteSpace(name)
-                ? "Un jugador abandonó la partida"
-                : $"{name} abandonó la partida";
+                ? "Un jugador abandonÃ³ la partida"
+                : $"{name} abandonÃ³ la partida";
 
             Debug.Log($"[OnlineLobbyService2] Guest abandon from {senderId}: {msg}");
             TeardownAsHost(notifyClients: false, feedbackMessage: msg);
@@ -738,7 +805,8 @@ namespace CapsuleArena.Core.Networking.Runtime
             TeardownAsClient("Host perdido");
         }
 
-        // ---- Teardown ----
+        // ---- Procedimientos de Desmontaje y Limpieza (Teardown) ----
+
         private void TeardownAsHost(bool notifyClients, string feedbackMessage)
         {
             if (_tearingDown) return;
@@ -801,7 +869,6 @@ namespace CapsuleArena.Core.Networking.Runtime
             if (!string.IsNullOrWhiteSpace(feedbackMessage))
                 OnlineLeaveFeedback.Set(feedbackMessage);
 
-            // Guest no borra la sala: el host DeleteRoom o stale 60s.
             if (currentRoom != null && !string.IsNullOrEmpty(currentRoom.roomId))
             {
                 if (TryGetToken(out string token, out _))
@@ -839,8 +906,7 @@ namespace CapsuleArena.Core.Networking.Runtime
         }
 
         /// <summary>
-        /// Tras partida online el cursor suele quedar Locked/invisible (CameraController / pause).
-        /// El menú necesita ratón visible.
+        /// Restablece el cursor del ratÃ³n haciÃ©ndolo visible y desbloqueado para navegar menÃºs UI.
         /// </summary>
         public static void RestoreMenuCursor()
         {
@@ -854,7 +920,7 @@ namespace CapsuleArena.Core.Networking.Runtime
             error = null;
             if (AuthSession.Instance == null || !AuthSession.Instance.IsAuthenticated)
             {
-                error = "Inicia sesión para jugar online.";
+                error = "Inicia sesiÃ³n para jugar online.";
                 return false;
             }
 

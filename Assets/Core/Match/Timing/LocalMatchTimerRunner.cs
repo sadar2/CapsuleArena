@@ -1,17 +1,38 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace CapsuleArena.Core.Match.Timing
 {
+    /// <summary>
+    /// PROPÃ“SITO:
+    /// Componente anfitriÃ³n y runner del servicio <see cref="MatchTimerService"/> para partidas locales:
+    /// 1. Localiza el componente <see cref="LocalMatchClock"/> en el mismo GameObject o jerarquÃ­a.
+    /// 2. Resuelve la duraciÃ³n del partido desde <see cref="MatchConfigStore.Current"/> (o <see cref="MatchConfigReceiver"/>).
+    /// 3. Instancia el servicio de dominio <see cref="MatchTimerService"/> con la duraciÃ³n resuelta.
+    /// 4. Lo expone mediante la propiedad <see cref="Service"/> para que otros sistemas (<see cref="Adapters.LocalMatchTimerGameStateAdapter"/>,
+    ///    <see cref="Results.Runtime.MatchEndCoordinator"/>, etc.) se enganchen limpiamente.
+    ///
+    /// DÃ“NDE SE COLOCA (UNITY):
+    /// En el GameObject "MatchSystems" de la escena local ("Training2players").
+    ///
+    /// DEPENDENCIAS E INSPECTOR:
+    /// - <see cref="localClock"/>: Referencia al reloj fÃ­sico MonoBehaviour.
+    /// </summary>
     public sealed class LocalMatchTimerRunner : MonoBehaviour
     {
+        /// <summary>Instancia del servicio de tiempo de partido inicializada.</summary>
         public MatchTimerService Service { get; private set; }
 
         [Header("References")]
+        [Tooltip("Reloj local de partido IMatchClock.")]
         [SerializeField] private LocalMatchClock localClock;
 
         [Header("Debug")]
+        [Tooltip("Si es true, busca automÃ¡ticamente el componente LocalMatchClock en este GameObject al arrancar.")]
         [SerializeField] private bool autoFindClockOnStart = true;
 
+        /// <summary>
+        /// Resuelve referencias, configura el reloj para usar tiempo no escalado e inicializa el servicio.
+        /// </summary>
         private void Start()
         {
             Debug.Log("[LocalMatchTimerRunner] Start() called", this);
@@ -77,8 +98,9 @@ namespace CapsuleArena.Core.Match.Timing
             Debug.Log($"[LocalMatchTimerRunner] Service initialized. Duration={minutes}min ({durationSeconds}s)", this);
         }
 
-
-
+        /// <summary>
+        /// Libera el servicio de tiempo al destruirse.
+        /// </summary>
         private void OnDestroy()
         {
             Service?.Dispose();

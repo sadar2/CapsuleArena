@@ -1,42 +1,61 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Reflection;
-using UnityEngine;
 using CapsuleArena.Core.Match.Results.Persistence;
 using CapsuleArena.Core.Match.Timing;
+using Gameplay.Match;
+using UnityEngine;
 
 namespace CapsuleArena.Core.Match.Results.Runtime
 {
     /// <summary>
-    /// Orchestrates match end (Phase 7.2): builds and persists a MatchRecord when the match ends
-    /// either by time expiration or by exiting to menu early.
-    /// UI and navigation are handled elsewhere (GameState/PostMatch, Scene load).
+    /// PROPÃ“SITO:
+    /// Coordinador central responsable de compilar, generar y persistir en disco el acta final de partido (<see cref="MatchRecord"/>):
+    /// - Escucha la expiraciÃ³n de tiempo de <see cref="MatchTimerService.OnMatchEnded"/> (motivo: <see cref="MatchEndReason.TimeExpired"/>, clasificada: true).
+    /// - Escucha la solicitud de salida voluntaria de <see cref="ExitToMenuHandler.OnExitRequested"/> (motivo: <see cref="MatchEndReason.ExitToMenu"/>, clasificada: false).
+    /// - Resuelve la configuraciÃ³n del partido desde <see cref="MatchConfigStore"/> o <see cref="MatchConfigReceiver"/>.
+    /// - Lee por reflexiÃ³n el marcador final de goles del gestor de puntuaciÃ³n (<see cref="ScoreManager"/>).
+    /// - Guarda el registro localmente mediante <see cref="MatchFileRepository"/> y notifica el evento <see cref="OnMatchRecordSaved"/>.
+    ///
+    /// DÃ“NDE SE COLOCA (UNITY):
+    /// En el GameObject "MatchSystems" o gestor de partido en las escenas de juego.
+    ///
+    /// DEPENDENCIAS E INSPECTOR:
+    /// - <see cref="timerRunner"/>: Referencia al ejecutor del temporizador de partido.
+    /// - <see cref="scoreManager"/>: Componente de puntuaciÃ³n (se detecta automÃ¡ticamente si es null).
+    /// - <see cref="MatchFileRepository"/> para la persistencia en disco.
     /// </summary>
     public sealed class MatchEndCoordinator : MonoBehaviour
     {
-        [Header("Sources")]
+        [Header("References")]
+        [Tooltip("Ejecutor del temporizador del cual se escucha la seÃ±al de tiempo agotado.")]
         [SerializeField] private LocalMatchTimerRunner timerRunner;
 
-        [Tooltip("Reference to the ScoreManager (drag the real component). Scores are read by reflection to avoid compile-time coupling.")]
+        [Header("Score Source (Optional)")]
+        [Tooltip("MonoBehaviour que mantiene los tanteos (ej. ScoreManager).")]
         [SerializeField] private MonoBehaviour scoreManager;
-
-        [Header("Score Reflection (optional overrides)")]
-        [Tooltip("Property/field name for Team A score. If empty, auto-detection is used.")]
+        [Tooltip("Nombre de propiedad o campo para el marcador del Equipo A.")]
         [SerializeField] private string teamAScoreMemberName = "";
-
-        [Tooltip("Property/field name for Team B score. If empty, auto-detection is used.")]
+        [Tooltip("Nombre de propiedad o campo para el marcador del Equipo B.")]
         [SerializeField] private string teamBScoreMemberName = "";
 
         [Header("Persistence")]
+        [Tooltip("Si es true, guarda el acta cuando se agota el tiempo reglamentario.")]
         [SerializeField] private bool saveOnTimeExpired = true;
+        [Tooltip("Si es true, guarda el acta si el jugador sale voluntariamente al menÃº.")]
         [SerializeField] private bool saveOnExitToMenu = true;
 
+        /// <summary>Evento emitido cuando el acta de partido ha sido persistida en disco con Ã©xito.</summary>
         public event Action<MatchRecord> OnMatchRecordSaved;
 
         private MatchTimerService _timer;
         private IMatchRepository _repo;
         private bool _saved;
 
+        /// <summary>
+        /// Inicializa el repositorio de archivos, espera a que el timer runner arranque el servicio
+        /// y se suscribe a los eventos de fin de partido y salida al menÃº.
+        /// </summary>
         private IEnumerator Start()
         {
             if (timerRunner == null)
@@ -77,6 +96,9 @@ namespace CapsuleArena.Core.Match.Results.Runtime
             Debug.Log("[MatchEndCoordinator] Wired to MatchTimerService.OnMatchEnded (and ExitToMenu if enabled).", this);
         }
 
+        /// <summary>
+        /// Desvincula los eventos al destruirse el objeto.
+        /// </summary>
         private void OnDestroy()
         {
             if (_timer != null)
@@ -89,6 +111,9 @@ namespace CapsuleArena.Core.Match.Results.Runtime
         // --------------------
         // End triggers
         // --------------------
+        /// <summary>
+        /// Callback de tiempo finalizado: guarda el acta marcada como competitiva/clasificada (isRanked: true).
+        /// </summary>
         private void HandleTimeExpired()
         {
             Debug.Log("[MatchEndCoordinator] Match ended by time.", this);
@@ -96,6 +121,9 @@ namespace CapsuleArena.Core.Match.Results.Runtime
             SaveRecordOnce(MatchEndReason.TimeExpired, isRanked: true, logTag: "TimeExpired");
         }
 
+        /// <summary>
+        /// Callback de abandono voluntario al menÃº: guarda el acta marcada como no clasificada (isRanked: false).
+        /// </summary>
         private void HandleExitToMenu()
         {
             if (!saveOnExitToMenu) return;
@@ -105,6 +133,9 @@ namespace CapsuleArena.Core.Match.Results.Runtime
         // --------------------
         // Save pipeline
         // --------------------
+        /// <summary>
+        /// Construye y persiste en disco el acta <see cref="MatchRecord"/> de forma idempotente (solo una vez por partida).
+        /// </summary>
         private void SaveRecordOnce(MatchEndReason reason, bool isRanked, string logTag)
         {
             if (_saved) return;
@@ -141,6 +172,9 @@ namespace CapsuleArena.Core.Match.Results.Runtime
         // --------------------
         // Config resolving
         // --------------------
+        /// <summary>
+        /// Resuelve la configuraciÃ³n activa del partido consultando el receptor o la tienda estÃ¡tica.
+        /// </summary>
         private (string sessionType, string mode, string arenaId, string arenaScene, int durationMinutes) ResolveMatchConfig()
         {
             MatchConfig cfg = null;
@@ -165,6 +199,9 @@ namespace CapsuleArena.Core.Match.Results.Runtime
         // --------------------
         // Score reading (reflection)
         // --------------------
+        /// <summary>
+        /// Lee los tanteos de ambos equipos del componente gestor de puntuaciÃ³n mediante reflexiÃ³n dinÃ¡mica.
+        /// </summary>
         private void ReadScores(out int aScore, out int bScore)
         {
             aScore = 0;

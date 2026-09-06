@@ -1,4 +1,4 @@
-using Gameplay.Match;
+﻿using Gameplay.Match;
 using CapsuleArena.Core.Match.Timing;
 using CapsuleArena.Core.Networking.Runtime;
 using TMPro;
@@ -10,12 +10,28 @@ using UnityEngine.UI;
 namespace CapsuleArena.UI.HUD
 {
     /// <summary>
-    /// PanelHUD del MainMenu: marcador y tiempo restante durante la partida
-    /// (local y online, todos los jugadores). Se preserva al cambiar de escena
-    /// y se oculta cuando aparece el reporte de fin.
+    /// PROPÃ“SITO:
+    /// Controlador del HUD superior de partido (PanelHUD). Muestra de forma sincronizada
+    /// el marcador de goles de ambos equipos (Team A y Team B) y el tiempo restante del partido
+    /// (MM:SS), tanto en partidos locales como en partidas multijugador online.
+    /// Se preserva entre escenas de juego y menÃº mediante DontDestroyOnLoad dentro de un Canvas
+    /// dedicado con SortingOrder elevado (5350) y se oculta al finalizar el partido.
+    /// 
+    /// DÃ“NDE SE COLOCA (UNITY):
+    /// Se ubica en el GameObject "PanelHUD" dentro del Canvas de menÃºs en Scene_MainMenu.
+    /// Al iniciar un partido, se extrae a un Canvas raÃ­z persistente "MatchHudCanvas" mediante
+    /// MatchHudController.PreserveAcrossMatch().
+    /// 
+    /// DEPENDENCIAS E INSPECTOR:
+    /// - panelRoot: GameObject raÃ­z del panel HUD.
+    /// - teamAGoalsText / teamBGoalsText: Etiquetas de texto TMP para goles.
+    /// - timerText: Etiqueta de texto TMP para el cronÃ³metro regresivo.
+    /// - ScoreManager: Fuente de datos para el marcador en tiempo real.
+    /// - NetworkMatchBootstrapOnline / LocalMatchTimerRunner: Proveedores del tiempo restante.
     /// </summary>
     public sealed class MatchHudController : MonoBehaviour
     {
+        /// <summary>Instancia singleton activa del controlador del HUD.</summary>
         public static MatchHudController Instance { get; private set; }
 
         private const string PanelObjectName = "PanelHUD";
@@ -23,11 +39,15 @@ namespace CapsuleArena.UI.HUD
         private const int SortingOrder = 5350;
 
         [Header("Root")]
+        [Tooltip("GameObject raÃ­z del contenedor del HUD.")]
         [SerializeField] private GameObject panelRoot;
 
         [Header("UpperFrame")]
+        [Tooltip("Texto TMP para el conteo de goles del Equipo A.")]
         [SerializeField] private TMP_Text teamAGoalsText;
+        [Tooltip("Texto TMP para el conteo de goles del Equipo B.")]
         [SerializeField] private TMP_Text teamBGoalsText;
+        [Tooltip("Texto TMP para el minutero regresivo del partido.")]
         [SerializeField] private TMP_Text timerText;
 
         private static GameObject _preservedCanvas;
@@ -39,6 +59,10 @@ namespace CapsuleArena.UI.HUD
         private int _lastShownB = int.MinValue;
         private int _lastShownSeconds = int.MinValue;
 
+        /// <summary>
+        /// Preserva el PanelHUD a travÃ©s de la transiciÃ³n de escena hacia el partido de juego.
+        /// Crea un Canvas DontDestroyOnLoad dedicado para garantizar que el HUD sobreviva.
+        /// </summary>
         public static void PreserveAcrossMatch()
         {
             var panel = ResolvePanelHud();
@@ -63,6 +87,9 @@ namespace CapsuleArena.UI.HUD
             Debug.Log("[MatchHud] PanelHUD preservado (DontDestroyOnLoad).");
         }
 
+        /// <summary>
+        /// Libera y destruye el Canvas persistente y el PanelHUD al regresar a Scene_MainMenu.
+        /// </summary>
         public static void ReleasePreserved()
         {
             Hide();
@@ -84,6 +111,9 @@ namespace CapsuleArena.UI.HUD
                 Object.Destroy(leftover);
         }
 
+        /// <summary>
+        /// Oculta el HUD inmediatamente (ej. al mostrar el reporte de final de partido).
+        /// </summary>
         public static void Hide()
         {
             if (Instance != null)
@@ -92,6 +122,9 @@ namespace CapsuleArena.UI.HUD
                 _preservedPanel.SetActive(false);
         }
 
+        /// <summary>
+        /// Muestra el HUD si la escena activa actual es una escena de partido de juego vÃ¡lida.
+        /// </summary>
         public static void TryShowForCurrentScene()
         {
             if (!IsMatchScene(SceneManager.GetActiveScene().name))
@@ -110,12 +143,18 @@ namespace CapsuleArena.UI.HUD
             Instance?.SetVisible(true);
         }
 
+        /// <summary>
+        /// Asocia el GameObject contenedor y resuelve los componentes hijos por jerarquÃ­a.
+        /// </summary>
         public void BindPanelRoot(GameObject root)
         {
             panelRoot = root;
             WireFromHierarchy();
         }
 
+        /// <summary>
+        /// Inicializa el controlador y oculta el HUD si no estÃ¡ en una escena de partido.
+        /// </summary>
         private void Awake()
         {
             Boot();
@@ -123,6 +162,9 @@ namespace CapsuleArena.UI.HUD
                 SetVisible(false);
         }
 
+        /// <summary>
+        /// Limpia la suscripciÃ³n a eventos de cambio de escena y referencias estÃ¡ticas.
+        /// </summary>
         private void OnDestroy()
         {
             if (Instance == this)
@@ -131,6 +173,9 @@ namespace CapsuleArena.UI.HUD
             SceneManager.sceneLoaded -= HandleSceneLoaded;
         }
 
+        /// <summary>
+        /// En cada frame, si estÃ¡ visible, refresca el marcador de goles y el temporizador.
+        /// </summary>
         private void Update()
         {
             if (!_visible)
@@ -140,6 +185,9 @@ namespace CapsuleArena.UI.HUD
             RefreshTimer();
         }
 
+        /// <summary>
+        /// Configura el estado inicial del HUD, desactiva raycasts molestos y suscribe carga de escenas.
+        /// </summary>
         private void Boot()
         {
             if (_booted)
@@ -158,6 +206,10 @@ namespace CapsuleArena.UI.HUD
             SceneManager.sceneLoaded += HandleSceneLoaded;
         }
 
+        /// <summary>
+        /// Manejador de evento al cargarse una nueva escena. Activa el HUD si es partida,
+        /// o lo destruye si se retorna a la escena de menÃº principal.
+        /// </summary>
         private void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
         {
             if (IsMatchScene(scene.name))
@@ -171,6 +223,9 @@ namespace CapsuleArena.UI.HUD
                 ReleasePreserved();
         }
 
+        /// <summary>
+        /// Modifica la visibilidad del HUD y fuerza la actualizaciÃ³n de valores al mostrarse.
+        /// </summary>
         private void SetVisible(bool visible)
         {
             _visible = visible;
@@ -189,6 +244,9 @@ namespace CapsuleArena.UI.HUD
             RefreshTimer();
         }
 
+        /// <summary>
+        /// Consulta el ScoreManager de la escena y actualiza los textos de goles si hubo cambios.
+        /// </summary>
         private void RefreshScore()
         {
             if (_score == null)
@@ -207,6 +265,9 @@ namespace CapsuleArena.UI.HUD
                 teamBGoalsText.text = b.ToString();
         }
 
+        /// <summary>
+        /// Consulta el tiempo restante de la partida y formatea los minutos y segundos.
+        /// </summary>
         private void RefreshTimer()
         {
             float remaining = ReadRemainingSeconds();
@@ -219,6 +280,10 @@ namespace CapsuleArena.UI.HUD
                 timerText.text = FormatClock(total);
         }
 
+        /// <summary>
+        /// Lee los segundos restantes desde NetworkMatchBootstrapOnline (online)
+        /// o desde LocalMatchTimerRunner (local).
+        /// </summary>
         private static float ReadRemainingSeconds()
         {
             var online = NetworkMatchBootstrapOnline.Instance;
@@ -233,6 +298,9 @@ namespace CapsuleArena.UI.HUD
             return FallbackDurationSeconds();
         }
 
+        /// <summary>
+        /// Obtiene la duraciÃ³n configurada de respaldo si no hay runner en escena.
+        /// </summary>
         private static float FallbackDurationSeconds()
         {
             if (MatchConfigStore.HasConfig && MatchConfigStore.Current != null)
@@ -244,6 +312,9 @@ namespace CapsuleArena.UI.HUD
             return 2f * 60f;
         }
 
+        /// <summary>
+        /// Formatea un valor total de segundos en formato "MM:SS".
+        /// </summary>
         private static string FormatClock(int totalSeconds)
         {
             int m = totalSeconds / 60;
@@ -251,6 +322,9 @@ namespace CapsuleArena.UI.HUD
             return $"{m:00}:{s:00}";
         }
 
+        /// <summary>
+        /// Localiza automÃ¡ticamente los componentes TMP de goles y tiempo por nombre.
+        /// </summary>
         private void WireFromHierarchy()
         {
             var root = panelRoot != null ? panelRoot.transform : transform;
@@ -262,6 +336,9 @@ namespace CapsuleArena.UI.HUD
                 timerText = FindTmp(root, "TimerText");
         }
 
+        /// <summary>
+        /// Desactiva raycastTarget en todos los elementos del HUD para que no bloqueen clics de juego.
+        /// </summary>
         private void DisableRaycasts()
         {
             var images = GetComponentsInChildren<Image>(true);
@@ -279,6 +356,9 @@ namespace CapsuleArena.UI.HUD
             }
         }
 
+        /// <summary>
+        /// Busca un componente TMP_Text por nombre de GameObject en la jerarquÃ­a.
+        /// </summary>
         private static TMP_Text FindTmp(Transform root, string objectName)
         {
             if (root == null)
@@ -294,6 +374,9 @@ namespace CapsuleArena.UI.HUD
             return null;
         }
 
+        /// <summary>
+        /// Localiza el GameObject del PanelHUD incluso si estÃ¡ inactivo en la escena.
+        /// </summary>
         private static GameObject ResolvePanelHud()
         {
             if (_preservedPanel != null)
@@ -327,6 +410,9 @@ namespace CapsuleArena.UI.HUD
             return null;
         }
 
+        /// <summary>
+        /// Garantiza la existencia del Canvas MatchHudCanvas con DontDestroyOnLoad.
+        /// </summary>
         private static void EnsureHudCanvas()
         {
             if (_preservedCanvas != null)
@@ -347,6 +433,9 @@ namespace CapsuleArena.UI.HUD
             _preservedCanvas = canvasGo;
         }
 
+        /// <summary>
+        /// Comprueba si el nombre de la escena corresponde a una escena de juego activa.
+        /// </summary>
         private static bool IsMatchScene(string sceneName)
         {
             return sceneName == "Training2players" || sceneName == "SceneOnlineMatch";

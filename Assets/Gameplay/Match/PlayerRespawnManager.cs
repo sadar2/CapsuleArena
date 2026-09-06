@@ -1,173 +1,154 @@
-using System.Collections.Generic;
-using Unity.Netcode;
+﻿using System.Collections.Generic;
 using UnityEngine;
+using Unity.Netcode;
 using CapsuleArena.Core.Networking.Runtime;
 
 namespace Gameplay.Match
 {
+    /// <summary>
+    /// PROPÃ“SITO:
+    /// Gestor centralizado de teletransporte y reposicionamiento de jugadores para saques iniciales,
+    /// saques neutrales tras gol y caÃ­das al vacÃ­o.
+    /// Resuelve de forma autoritativa:
+    /// 1. Puntos de spawn segÃºn equipo (<see cref="Team.TeamA"/> vs <see cref="Team.TeamB"/>) y slot competitivo.
+    /// 2. OrientaciÃ³n angular hacia el centro de la arena (<see cref="ResolveSpawnFacing"/>).
+    /// 3. Reseteo de velocidades fÃ­sicas cinemÃ¡ticas en los Rigidbodies de los jugadores.
+    /// 4. SincronizaciÃ³n y reseteo de orientaciÃ³n de las cÃ¡maras locales (<see cref="NotifyLocalCameraReset"/>).
+    ///
+    /// DÃ“NDE SE COLOCA (UNITY):
+    /// Adjunto al GameObject de control de arena o gestor de partido en la escena activa.
+    /// </summary>
     public class PlayerRespawnManager : MonoBehaviour
     {
-        [Header("Spawn Roots")]
-        [SerializeField] private Transform playerSpawns1v1Root;
-        [SerializeField] private Transform playerSpawns2v2Root;
-
-        [Header("Auto-discovery")]
-        [SerializeField] private bool autoFindPlayers = true;
-
-        [Header("Debug")]
+        [Header("Settings")]
+        [Tooltip("Si es verdadero, anula velocidades residuales en el Rigidbody al teletransportar.")]
+        [SerializeField] private bool resetRigidbodyVelocities = true;
         [SerializeField] private bool debugLogs = false;
 
-        [Header("Debug (Inspector)")]
-        [SerializeField] private List<PlayerTeam> teamAPlayers = new();
-        [SerializeField] private List<PlayerTeam> teamBPlayers = new();
-
-        [Header("Physics Reset")]
-        [SerializeField] private bool resetRigidbodyVelocities = true;
+        private readonly List<PlayerTeam> teamAPlayers = new();
+        private readonly List<PlayerTeam> teamBPlayers = new();
 
         private Transform _localSpawnTeamA;
         private Transform _localSpawnTeamB;
 
+        private void Awake()
+        {
+            RefreshPlayers();
+        }
+
         /// <summary>
-        /// Spawns exactos del arranque 1v1 (local u online). El kickoff tras gol reutiliza estos.
+        /// Registra puntos de spawn fijos para partidas 1v1 locales u online.
         /// </summary>
-        public void RegisterLocal1v1Spawns(Transform teamA, Transform teamB)
+        public void RegisterLocal1v1Spawns(Transform spawnA, Transform spawnB)
         {
-            _localSpawnTeamA = teamA;
-            _localSpawnTeamB = teamB;
-        }
-
-        private void Start()
-        {
-            if (autoFindPlayers)
-                RefreshPlayers();
-        }
-
-        [ContextMenu("Refresh Players Now")]
-        public void RefreshPlayers()
-        {
-            teamAPlayers.Clear();
-            teamBPlayers.Clear();
-
-            var found = Object.FindObjectsByType<PlayerTeam>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
-            bool online = IsOnlineSession();
-            foreach (var pt in found)
-            {
-                if (pt == null || !pt.gameObject.activeInHierarchy) continue;
-
-                // Online: ignorar clones del LocalMatchBootstrap (sin NetworkObject).
-                if (online)
-                {
-                    var no = pt.GetComponentInParent<NetworkObject>();
-                    if (no == null || !no.IsSpawned)
-                        continue;
-                }
-
-                if (ResolveTeam(pt) == Team.TeamA) teamAPlayers.Add(pt);
-                else teamBPlayers.Add(pt);
-            }
-
-            if (debugLogs || teamAPlayers.Count + teamBPlayers.Count == 0)
-                Debug.Log(
-                    $"[PlayerRespawnManager] Detectados -> TeamA: {teamAPlayers.Count} | TeamB: {teamBPlayers.Count}",
-                    this);
+            _localSpawnTeamA = spawnA;
+            _localSpawnTeamB = spawnB;
+            if (debugLogs)
+                Debug.Log($"[PlayerRespawnManager] RegisterLocal1v1Spawns A={spawnA?.name} B={spawnB?.name}");
         }
 
         /// <summary>
-        /// Punto de spawn 1v1 bajo TeamX_Spawn.
-        /// Prefiere el hijo TeamX_Spawn_0 si es un marcador 1v1 (offset sobre todo en Z,
-        /// p.ej. (0,0,±5)). Si el hijo parece layout 2v2 (offset lateral en X), usa el padre.
+        /// Localiza el transform hoja efectivo del spawn para el formato 1v1.
         /// </summary>
-        public static Transform Resolve1v1SpawnPoint(Transform teamSpawnRoot)
+        public static Transform Resolve1v1SpawnPoint(Transform teamRoot)
         {
-            if (teamSpawnRoot == null)
-                return null;
-
-            var child = teamSpawnRoot.Find(teamSpawnRoot.name + "_0");
-            if (child == null)
-                return teamSpawnRoot;
-
-            Vector3 lp = child.localPosition;
-            if (lp.sqrMagnitude <= 0.0001f)
-                return child;
-
-            // Marcador 1v1 típico: centrado en X, separado en Z hacia la portería.
-            if (Mathf.Abs(lp.x) < 0.1f && Mathf.Abs(lp.z) > 0.1f)
-                return child;
-
-            // Offset lateral (p.ej. ±7.5): layout 2v2 colgado bajo el root 1v1 → padre.
-            return teamSpawnRoot;
+            if (teamRoot == null) return null;
+            Transform child = teamRoot.Find($"{teamRoot.name}_0");
+            return child != null ? child : teamRoot;
         }
 
         /// <summary>
-        /// Team B en 1v1 debe mirar hacia el rival. Algunos prefabs ya rotan TeamB_Spawn_0 (Y=180);
-        /// en otros el marcador va a Y=0 y hay que girar aquí. Evitar doble giro de 180°.
+        /// Calcula la rotaciÃ³n adecuada para que el jugador mire hacia la porterÃ­a rival al reaparecer.
         /// </summary>
         public static Quaternion ResolveSpawnFacing(Transform spawn, Team team, MatchMode mode)
         {
             if (spawn == null)
                 return Quaternion.identity;
 
-            if (mode == MatchMode.OneVsOne && team == Team.TeamB)
+            if (mode == MatchMode.OneVsOne)
             {
-                float yaw = spawn.rotation.eulerAngles.y;
-                if (Mathf.Abs(Mathf.DeltaAngle(yaw, 180f)) > 45f)
-                    return spawn.rotation * Quaternion.Euler(0f, 180f, 0f);
+                Vector3 fwd = spawn.forward;
+                fwd.y = 0f;
+                if (fwd.sqrMagnitude > 0.001f)
+                    return Quaternion.LookRotation(fwd.normalized, Vector3.up);
+
+                return team == Team.TeamA
+                    ? Quaternion.Euler(0f, 90f, 0f)
+                    : Quaternion.Euler(0f, -90f, 0f);
             }
 
             return spawn.rotation;
         }
 
-        public void RespawnAllPlayers(MatchMode mode)
+        /// <summary>
+        /// Re-escanea la escena buscando componentes <see cref="PlayerTeam"/> para actualizar las listas de equipos.
+        /// </summary>
+        public void RefreshPlayers()
         {
-            // Siempre re-descubrir: en online los players spawnean tarde y el team
-            // puede llegar por NetworkVariable un frame despues.
-            if (autoFindPlayers)
-                RefreshPlayers();
+            teamAPlayers.Clear();
+            teamBPlayers.Clear();
 
-            Transform root = (mode == MatchMode.TwoVsTwo) ? playerSpawns2v2Root : playerSpawns1v1Root;
-            if (root == null)
+            var all = Object.FindObjectsByType<PlayerTeam>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            foreach (var pt in all)
             {
-                Debug.LogError($"[PlayerRespawnManager] Root spawns NULL para modo {mode}.", this);
-                return;
+                if (pt == null) continue;
+                Team team = ResolveTeam(pt);
+                if (team == Team.TeamA) teamAPlayers.Add(pt);
+                else teamBPlayers.Add(pt);
             }
-
-            if (debugLogs || teamAPlayers.Count + teamBPlayers.Count == 0)
-                Debug.Log(
-                    $"[PlayerRespawnManager] RespawnAllPlayers mode={mode} root={root.name} A={teamAPlayers.Count} B={teamBPlayers.Count}",
-                    this);
-
-            int moved = 0;
-            moved += RespawnTeam(teamAPlayers, root, mode);
-            moved += RespawnTeam(teamBPlayers, root, mode);
-
-            if (moved > 0)
-                Debug.Log($"[PlayerRespawnManager] Kickoff respawn: {moved} jugador(es) teletransportados.", this);
-            else
-                Debug.LogWarning(
-                    $"[PlayerRespawnManager] Kickoff respawn: 0 jugadores (A={teamAPlayers.Count} B={teamBPlayers.Count}).",
-                    this);
         }
 
         /// <summary>
-        /// Teleporta a un jugador a su spawn de kickoff (fuera de campo).
+        /// Reposiciona a todos los jugadores de ambos equipos en sus marcas de spawn.
+        /// </summary>
+        public void RespawnAllPlayers(MatchMode mode)
+        {
+            RefreshPlayers();
+
+            var arena = FindFirstObjectByType<ArenaConfigurator>();
+            if (arena == null)
+            {
+                Debug.LogError("[PlayerRespawnManager] No se encontrÃ³ ArenaConfigurator.", this);
+                return;
+            }
+
+            string containerName = (mode == MatchMode.TwoVsTwo)
+                ? "PlayerSpawns_2v2"
+                : "PlayerSpawns_1v1";
+
+            Transform spawnsRoot = arena.transform.Find(containerName);
+            if (spawnsRoot == null)
+                spawnsRoot = arena.transform.Find($"Spawns/{containerName}");
+
+            if (spawnsRoot == null)
+            {
+                Debug.LogError($"[PlayerRespawnManager] No se encontrÃ³ '{containerName}' en '{arena.name}'.", this);
+                return;
+            }
+
+            RespawnTeam(teamAPlayers, spawnsRoot, mode);
+            RespawnTeam(teamBPlayers, spawnsRoot, mode);
+        }
+
+        /// <summary>
+        /// Reposiciona a un jugador individual (por ejemplo, tras caer al vacÃ­o).
         /// </summary>
         public void RespawnPlayer(PlayerTeam pt)
         {
-            if (pt == null)
-                return;
-            if (autoFindPlayers)
-                RefreshPlayers();
+            if (pt == null) return;
 
             MatchMode mode = MatchRuntime.Mode;
-            Transform root = (mode == MatchMode.TwoVsTwo) ? playerSpawns2v2Root : playerSpawns1v1Root;
-            if (root == null)
-                return;
+            var arena = FindFirstObjectByType<ArenaConfigurator>();
+            if (arena == null) return;
+
+            string containerName = (mode == MatchMode.TwoVsTwo) ? "PlayerSpawns_2v2" : "PlayerSpawns_1v1";
+            Transform root = arena.transform.Find(containerName) ?? arena.transform.Find($"Spawns/{containerName}");
+            if (root == null) return;
 
             Team team = ResolveTeam(pt);
             int slot = ResolveSlot(pt);
             Transform spawn = FindSpawn(root, team, slot, mode);
-            if (spawn == null)
-                return;
+            if (spawn == null) return;
 
             TeleportPlayer(pt, spawn);
         }
@@ -189,13 +170,7 @@ namespace Gameplay.Match
                 Team team = ResolveTeam(pt);
                 int slot = ResolveSlot(pt);
                 Transform spawn = FindSpawn(root, team, slot, mode);
-                if (spawn == null)
-                {
-                    Debug.LogWarning(
-                        $"[PlayerRespawnManager] Sin spawn para '{pt.name}' team={team} slot={slot}.",
-                        this);
-                    continue;
-                }
+                if (spawn == null) continue;
 
                 TeleportPlayer(pt, spawn);
                 moved++;
@@ -236,7 +211,6 @@ namespace Gameplay.Match
 
         private Transform FindSpawn(Transform root, Team team, int slotIndex, MatchMode mode)
         {
-            // Mismos transforms que el spawn inicial (local u online).
             if (mode == MatchMode.OneVsOne)
             {
                 if (team == Team.TeamA && _localSpawnTeamA != null)
@@ -248,38 +222,16 @@ namespace Gameplay.Match
             if (mode == MatchMode.OneVsOne)
             {
                 Transform teamRoot = root.Find($"{team}_Spawn");
-                if (teamRoot == null)
-                {
-                    Debug.LogWarning(
-                        $"[PlayerRespawnManager] No existe '{team}_Spawn' bajo '{root.name}'.",
-                        this);
-                    return null;
-                }
+                if (teamRoot == null) return null;
 
                 Transform spawn = Resolve1v1SpawnPoint(teamRoot);
-                if (spawn == null)
-                    spawn = teamRoot;
-
-                if (debugLogs)
-                    Debug.Log($"[PlayerRespawnManager] Spawn 1v1 -> {root.name}/{spawn.name}", spawn);
+                if (spawn == null) spawn = teamRoot;
 
                 return spawn;
             }
 
             string path = $"{team}_Spawn/{team}_Spawn_{slotIndex}";
-            Transform t = root.Find(path);
-
-            if (t == null)
-            {
-                if (debugLogs)
-                    Debug.LogError($"[PlayerRespawnManager] NO spawn 2v2 '{root.name}/{path}'", root);
-            }
-            else if (debugLogs)
-            {
-                Debug.Log($"[PlayerRespawnManager] Spawn 2v2 -> {root.name}/{path}", t);
-            }
-
-            return t;
+            return root.Find(path);
         }
 
         private void TeleportPlayer(PlayerTeam playerTeam, Transform spawn)

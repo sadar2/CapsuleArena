@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -8,14 +8,30 @@ using CapsuleArena.Core.Auth;
 namespace CapsuleArena.UI.Menus.Login
 {
     /// <summary>
-    /// Diálogo de session_challenge (Fase 8.3.6).
+    /// =================================================================================================
+    /// PROPÃ“SITO:
+    /// Presentador de interfaz de usuario para el diÃ¡logo modal de desafÃ­o de sesiÃ³n concurrente (session_challenge).
+    /// Forma parte del sistema de sesiÃ³n Ãºnica activa (Fase 8.3.6).
+    /// Cuando otro dispositivo intenta iniciar sesiÃ³n con la misma cuenta del jugador, el backend emite
+    /// una advertencia al cliente activo. Este componente muestra una ventana emergente de alta prioridad
+    /// visual con una cuenta regresiva que refleja exactamente el tiempo lÃ­mite dictado por el servidor
+    /// (~20 segundos), permitiendo:
+    /// - Aceptar: Cede la sesiÃ³n al nuevo dispositivo, desconectando este cliente.
+    /// - Denegar: Rechaza la peticiÃ³n del intruso y conserva la sesiÃ³n en este dispositivo.
     ///
-    /// Cuando otro cliente intenta el mismo login, el servidor pregunta
-    /// a esta sesión LIVE. Aceptar = el otro entra; Denegar = este se queda.
-    /// El timeout lo marca expiresAt del servidor (~20 s), no un timer inventado.
+    /// DÃ“NDE SE COLOCA (UNITY):
+    /// Singleton persistente en el GameObject "SessionChallengePresenter" creado dinÃ¡micamente mediante
+    /// EnsureInstance(). Permanece activo entre escenas mediante DontDestroyOnLoad y genera su propio Canvas
+    /// en tiempo de ejecuciÃ³n con sortingOrder 6000.
+    ///
+    /// DEPENDENCIAS E INSPECTOR:
+    /// - AccountSessionWebSocketClient: Se suscribe al evento OnSessionChallenge y despacha la respuesta
+    ///   mediante SendChallengeResponse(challengeId, accept).
+    /// =================================================================================================
     /// </summary>
     public sealed class SessionChallengePresenter : MonoBehaviour
     {
+        /// <summary>Instancia singleton accesible globalmente.</summary>
         public static SessionChallengePresenter Instance { get; private set; }
 
         private GameObject _root;
@@ -26,6 +42,7 @@ namespace CapsuleArena.UI.Menus.Login
         private DateTime _expiresAtUtc;
         private bool _open;
 
+        /// <summary>Garantiza la existencia del singleton en memoria.</summary>
         public static SessionChallengePresenter EnsureInstance()
         {
             if (Instance != null)
@@ -35,6 +52,7 @@ namespace CapsuleArena.UI.Menus.Login
             return go.AddComponent<SessionChallengePresenter>();
         }
 
+        /// <summary>Inicializa el singleton y construye la interfaz grÃ¡fica programÃ¡tica.</summary>
         private void Awake()
         {
             if (Instance != null && Instance != this)
@@ -60,6 +78,9 @@ namespace CapsuleArena.UI.Menus.Login
                 AccountSessionWebSocketClient.Instance.OnSessionChallenge -= HandleChallenge;
         }
 
+        /// <summary>
+        /// Actualiza la cuenta regresiva visual y cierra automÃ¡ticamente el diÃ¡logo si vence el tiempo lÃ­mite.
+        /// </summary>
         private void Update()
         {
             TryBindWs();
@@ -78,6 +99,7 @@ namespace CapsuleArena.UI.Menus.Login
             RefreshText(remain);
         }
 
+        /// <summary>Vincula los eventos de desafÃ­o procedentes del cliente WebSocket.</summary>
         private void TryBindWs()
         {
             var ws = AccountSessionWebSocketClient.Instance;
@@ -88,6 +110,7 @@ namespace CapsuleArena.UI.Menus.Login
             ws.OnSessionChallenge += HandleChallenge;
         }
 
+        /// <summary>Manejador disparado cuando el backend emite un desafÃ­o de concurrencia.</summary>
         private void HandleChallenge(AccountWsMessage msg)
         {
             if (msg == null || string.IsNullOrEmpty(msg.challengeId))
@@ -103,16 +126,10 @@ namespace CapsuleArena.UI.Menus.Login
             RefreshText((_expiresAtUtc - DateTime.UtcNow).TotalSeconds);
         }
 
-        private void OnAccept()
-        {
-            Respond(true);
-        }
+        private void OnAccept() => Respond(true);
+        private void OnDeny() => Respond(false);
 
-        private void OnDeny()
-        {
-            Respond(false);
-        }
-
+        /// <summary>Transmite la decisiÃ³n del usuario al servidor a travÃ©s del WebSocket y cierra el diÃ¡logo.</summary>
         private void Respond(bool accept)
         {
             if (!_open || string.IsNullOrEmpty(_challengeId))
@@ -122,10 +139,11 @@ namespace CapsuleArena.UI.Menus.Login
             if (ws != null)
                 ws.SendChallengeResponse(_challengeId, accept);
 
-            AuthTrace.Info($"Challenge UI → {(accept ? "accept" : "deny")} id={_challengeId}");
+            AuthTrace.Info($"Challenge UI â†’ {(accept ? "accept" : "deny")} id={_challengeId}");
             Hide();
         }
 
+        /// <summary>Oculta el modal de desafÃ­o.</summary>
         private void Hide()
         {
             _open = false;
@@ -134,6 +152,7 @@ namespace CapsuleArena.UI.Menus.Login
                 _root.SetActive(false);
         }
 
+        /// <summary>Actualiza el texto descriptivo y los segundos restantes en el panel.</summary>
         private void RefreshText(double remainSeconds)
         {
             if (_message == null)
@@ -141,11 +160,12 @@ namespace CapsuleArena.UI.Menus.Login
 
             int sec = Mathf.Max(0, Mathf.CeilToInt((float)remainSeconds));
             _message.text =
-                "Alguien está intentando iniciar sesión con tu cuenta.\n" +
-                "Si aceptas, se te desconectará.\n\n" +
+                "Alguien estÃ¡ intentando iniciar sesiÃ³n con tu cuenta.\n" +
+                "Si aceptas, se te desconectarÃ¡.\n\n" +
                 $"Tiempo para decidir: {sec}s";
         }
 
+        /// <summary>Parsea la fecha de expiraciÃ³n en formato ISO-8601 a DateTime UTC.</summary>
         private static DateTime ParseExpiresAt(string iso)
         {
             if (DateTime.TryParse(iso, null, System.Globalization.DateTimeStyles.RoundtripKind, out var dt))
@@ -158,6 +178,7 @@ namespace CapsuleArena.UI.Menus.Login
             return DateTime.UtcNow.AddSeconds(20);
         }
 
+        /// <summary>Construye la jerarquÃ­a visual del modal y sus botones dinÃ¡micamente si no existen.</summary>
         private void EnsureUi()
         {
             if (_root != null)

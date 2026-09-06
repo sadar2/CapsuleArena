@@ -1,4 +1,4 @@
-using TMPro;
+﻿using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
@@ -9,67 +9,59 @@ using CapsuleArena.UI;
 namespace CapsuleArena.UI.Menus.Closet
 {
     /// <summary>
-    /// Controlador del panel "Armario / Closet" del menú principal.
+    /// =================================================================================================
+    /// PROPÃ“SITO:
+    /// Controlador del panel del armario y vestidor de cÃ¡psulas (Closet) en Scene_MainMenu.
+    /// Permite al jugador personalizar su identidad y apariencia antes de entrar a las partidas:
+    /// - Modificar su nombre pÃºblico (displayName Ãºnico en la base de datos para chat, clasificaciones y HUD).
+    /// - Elegir entre 4 ranuras de cÃ¡psula (slot 0: Standard por defecto; slots 1 a 3: variantes cosmÃ©ticas).
+    /// - Visualizar feedback visual instantÃ¡neo (escalado y brillo de la cÃ¡psula seleccionada).
+    /// - Guardar los cambios directamente en el backend mediante PUT /me/profile a travÃ©s de UserDataManager.
+    /// - Cerrar y abrir el panel con animaciones de fundido suave mediante PanelTransitionController.
     ///
-    /// CÓMO SE USA EN LA ESCENA (Fase B):
-    /// 1) En Scene_MainMenu crea un GameObject PanelCloset (hijo del Canvas).
-    /// 2) Déjalo desactivado por defecto (overlay cerrado).
-    /// 3) Añade este script al PanelCloset (o a un hijo).
-    /// 4) Asigna en el Inspector IMÁGENES (UnityEngine.UI.Image), no Buttons:
-    ///    - panelRoot           → GameObject del panel overlay
-    ///    - openImage           → Image del Main Menu que abre el armario
-    ///    - closeImage          → Image X / Volver
-    ///    - displayNameInput    → TMP_InputField del nombre público
-    ///    - saveNameImage       → Image "Guardar nombre" (opcional)
-    ///    - capsuleImages[4]    → 4 Images (slot 0..3). El 0 es Standard.
-    ///    - capsuleLabels[4]    → textos opcionales
-    ///    - selectedHighlights  → marcas de selección (opcional)
-    ///    - applyImage          → Image Aplicar (opcional)
-    ///    - statusText / errorText
+    /// DÃ“NDE SE COLOCA (UNITY):
+    /// Se adjunta al GameObject "PanelCloset" (o componente del menÃº principal) en Scene_MainMenu.
     ///
-    /// IMPORTANTE:
-    /// - En cada Image, deja "Raycast Target" ACTIVADO (si no, no recibe clics).
-    /// - Este script añade un Button invisible en runtime si hace falta,
-    ///   para poder escuchar el clic sin que tengas que convertir la Image en Button a mano.
-    /// - No hace falta cablear OnClick en el Inspector: lo hace Awake().
-    ///
-    /// COMPORTAMIENTO:
-    /// - Al abrir: carga datos desde UserDataManager (servidor + caché local).
-    /// - El jugador elige 1 de 4 cápsulas. Si no elige, queda la 0 (Standard).
-    /// - displayName es ÚNICO por cuenta (no por cápsula).
-    /// - Al guardar: PUT /me/profile (Postgres). El JSON local es solo caché.
+    /// DEPENDENCIAS E INSPECTOR:
+    /// - panelRoot: GameObject raÃ­z del panel overlay que se activa/desactiva.
+    /// - openImage / closeImage / cancelImage: GrÃ¡ficos de apertura y cierre del armario.
+    /// - displayNameInput: Campo de texto para escribir el nuevo nombre pÃºblico.
+    /// - capsuleImages: Arreglo de 4 componentes Image que representan cada ranura de cÃ¡psula.
+    /// - selectedHighlights: Objetos de resaltado visual sobre la cÃ¡psula activa.
+    /// - applyImage: BotÃ³n para persistir los cambios y cerrar el armario.
+    /// =================================================================================================
     /// </summary>
     public sealed class ClosetPanelController : MonoBehaviour
     {
         [Header("Panel overlay")]
-        [Tooltip("GameObject raíz del formulario del armario (se activa/desactiva).")]
+        [Tooltip("GameObject raÃ­z del formulario del armario (se activa/desactiva).")]
         [SerializeField] private GameObject panelRoot;
 
         [Header("Main Menu entry (Images clicables)")]
-        [Tooltip("Image del menú principal que abre este panel.")]
+        [Tooltip("Image del menÃº principal que abre este panel.")]
         [SerializeField] private Image openImage;
 
         [Tooltip("Image para cerrar el panel (Return / Volver).")]
         [SerializeField] private Image closeImage;
 
-        [Tooltip("Opcional: otra Image que también cierra (Quit / Cancel).")]
+        [Tooltip("Opcional: otra Image que tambiÃ©n cierra (Quit / Cancel).")]
         [SerializeField] private Image cancelImage;
 
-        [Header("Display Name (único por cuenta)")]
-        [Tooltip("Campo donde el jugador escribe su nombre público (chat, marcadores, etc.).")]
+        [Header("Display Name (Ãºnico por cuenta)")]
+        [Tooltip("Campo donde el jugador escribe su nombre pÃºblico (chat, marcadores, etc.).")]
         [SerializeField] private TMP_InputField displayNameInput;
 
         [Tooltip("Opcional: Image que guarda solo el nombre sin cerrar el panel.")]
         [SerializeField] private Image saveNameImage;
 
         [Header("Capsule slots (siempre 4 Images)")]
-        [Tooltip("Images de las 4 cápsulas. Índice 0 = Standard. Arrastra aquí componentes Image.")]
+        [Tooltip("Images de las 4 cÃ¡psulas. Ãndice 0 = Standard. Arrastra aquÃ­ componentes Image.")]
         [SerializeField] private Image[] capsuleImages = new Image[UserProfile.SlotCount];
 
-        [Tooltip("Etiquetas opcionales bajo cada cápsula (Standard, Slot 2...).")]
+        [Tooltip("Etiquetas opcionales bajo cada cÃ¡psula (Standard, Slot 2...).")]
         [SerializeField] private TMP_Text[] capsuleLabels = new TMP_Text[UserProfile.SlotCount];
 
-        [Tooltip("Marcas visuales de selección (mismo orden que capsuleImages). Opcional.")]
+        [Tooltip("Marcas visuales de selecciÃ³n (mismo orden que capsuleImages). Opcional.")]
         [SerializeField] private GameObject[] selectedHighlights = new GameObject[UserProfile.SlotCount];
 
         [Header("Actions / Feedback")]
@@ -79,7 +71,7 @@ namespace CapsuleArena.UI.Menus.Closet
         [SerializeField] private TMP_Text statusText;
         [SerializeField] private TMP_Text errorText;
 
-        [Header("Labels por defecto (si el catálogo no tiene displayName)")]
+        [Header("Labels por defecto (si el catÃ¡logo no tiene displayName)")]
         [SerializeField] private string[] defaultSlotNames =
         {
             "Standard",
@@ -88,28 +80,21 @@ namespace CapsuleArena.UI.Menus.Closet
             "Green"
         };
 
-        // Selección temporal en UI (aún no guardada hasta Apply / SaveClosetToServer)
         private int _pendingSlotIndex = UserProfile.DefaultActiveSlotIndex;
         private CapsuleModelCatalog _catalog;
         private bool _busy;
 
         private void Awake()
         {
-            // IMPORTANTE:
-            // Si ClosetPanelController vive en UIController (activo), panelRoot DEBE
-            // apuntar a PanelCloset. Ya NO hacemos fallback a "este GameObject",
-            // porque eso apagaría UIController y dejaría PanelCloset abierto.
             if (panelRoot == null)
             {
                 Debug.LogError(
                     "[ClosetPanelController] panelRoot no asignado. " +
-                    "Arrastra PanelCloset aquí. Sin eso, Open/Close no pueden mostrar/ocultar el panel.");
+                    "Arrastra PanelCloset aquÃ­. Sin eso, Open/Close no pueden mostrar/ocultar el panel.");
             }
 
             _catalog = CapsuleModelCatalog.LoadDefault();
 
-            // Enlaza clics sobre Images (añade Button en runtime si hace falta).
-            // Quita EventTriggers heredados (OpenCreation / ExitGame) antes de cablear.
             if (openImage != null) StripConflictingTriggers(openImage.gameObject);
             if (closeImage != null) StripConflictingTriggers(closeImage.gameObject);
             if (cancelImage != null) StripConflictingTriggers(cancelImage.gameObject);
@@ -122,19 +107,16 @@ namespace CapsuleArena.UI.Menus.Closet
             WireImageClick(saveNameImage, OnSaveNameClicked);
             WireImageClick(applyImage, OnApplyClicked);
 
-            // Cada Image de cápsula selecciona su índice (0..3)
             for (int i = 0; i < UserProfile.SlotCount; i++)
             {
-                int captured = i; // captura local para el lambda
+                int captured = i;
                 if (capsuleImages != null && i < capsuleImages.Length && capsuleImages[i] != null)
                 {
-                    // Quita EventTriggers viejos (p.ej. OpenCreation al duplicar botones del menú)
                     StripConflictingTriggers(capsuleImages[i].gameObject);
                     WireImageClick(capsuleImages[i], () => OnCapsuleClicked(captured));
                 }
             }
 
-            // Estado inicial: panel cerrado (el Main Menu queda visible debajo)
             if (panelRoot != null)
                 panelRoot.SetActive(false);
 
@@ -155,12 +137,8 @@ namespace CapsuleArena.UI.Menus.Closet
                 UserDataManager.Instance.OnProfileChanged -= HandleProfileChanged;
         }
 
-        // =====================================================================
-        // API PÚBLICA (también usable desde un evento OnClick del Inspector)
-        // =====================================================================
-
         /// <summary>
-        /// Abre el panel del armario SOBRE el menú principal.
+        /// Despliega el panel del armario cargando la informaciÃ³n activa del perfil de usuario.
         /// </summary>
         public void Open()
         {
@@ -203,14 +181,12 @@ namespace CapsuleArena.UI.Menus.Closet
             });
         }
 
-        /// <summary>
-        /// Cierra el panel overlay. No guarda cambios pendientes.
-        /// </summary>
+        /// <summary>Cierra el panel del armario sin guardar cambios no confirmados.</summary>
         public void Close()
         {
             if (panelRoot == null)
             {
-                Debug.LogError("[ClosetPanelController] Close() falló: panelRoot es null. Asigna PanelCloset.");
+                Debug.LogError("[ClosetPanelController] Close() fallÃ³: panelRoot es null. Asigna PanelCloset.");
                 return;
             }
 
@@ -226,12 +202,10 @@ namespace CapsuleArena.UI.Menus.Closet
             });
         }
 
+        /// <summary>Indica si el panel estÃ¡ actualmente visible.</summary>
         public bool IsOpen => panelRoot != null && panelRoot.activeSelf;
 
-        // =====================================================================
-        // HANDLERS DE UI
-        // =====================================================================
-
+        /// <summary>Responde al clic sobre una miniatura de cÃ¡psula seleccionÃ¡ndola temporalmente.</summary>
         private void OnCapsuleClicked(int slotIndex)
         {
             ClearMessages();
@@ -283,6 +257,9 @@ namespace CapsuleArena.UI.Menus.Closet
             PersistCloset(closeAfterSuccess: true);
         }
 
+        /// <summary>
+        /// Guarda el nombre y la ranura activa en el backend mediante UserDataManager.SaveClosetToServer.
+        /// </summary>
         private void PersistCloset(bool closeAfterSuccess)
         {
             var data = UserDataManager.Instance;
@@ -322,7 +299,6 @@ namespace CapsuleArena.UI.Menus.Closet
             if (!IsOpen || profile == null)
                 return;
 
-            // No tocar _pendingSlotIndex: la selección en UI puede no estar guardada aún.
             if (displayNameInput != null && !displayNameInput.isFocused)
                 displayNameInput.text = profile.displayName ?? "";
 
@@ -331,37 +307,25 @@ namespace CapsuleArena.UI.Menus.Closet
             PaintSelectionEmphasis();
         }
 
-        // =====================================================================
-        // CLICS SOBRE IMAGE (sin convertirlas a Button a mano en el Editor)
-        // =====================================================================
-
         /// <summary>
-        /// Hace que una Image sea clicable:
-        /// 1) Comprueba Raycast Target.
-        /// 2) Reutiliza un Button si ya existe en el mismo GameObject.
-        /// 3) Si no, añade un Button con transición None (no cambia el aspecto).
-        /// 4) Suscribe el callback al onClick.
-        ///
-        /// Así puedes arrastrar Images al Inspector y el clic funciona igual.
+        /// Hace que un Graphic Image reciba eventos de clic agregÃ¡ndole un Button con transiciÃ³n None si no lo tiene.
         /// </summary>
         private static void WireImageClick(Image image, UnityAction onClick)
         {
             if (image == null || onClick == null)
                 return;
 
-            // Sin Raycast Target el EventSystem ignora la Image
             if (!image.raycastTarget)
             {
                 image.raycastTarget = true;
                 Debug.Log($"[ClosetPanelController] Raycast Target activado en '{image.name}'.");
             }
 
-            // Button en el mismo GO: permite recibir clics de UI
             var button = image.GetComponent<Button>();
             if (button == null)
             {
                 button = image.gameObject.AddComponent<Button>();
-                button.transition = Selectable.Transition.None; // no altera el sprite/color
+                button.transition = Selectable.Transition.None;
                 button.targetGraphic = image;
             }
 
@@ -379,10 +343,6 @@ namespace CapsuleArena.UI.Menus.Closet
             Debug.Log($"[ClosetPanelController] EventTrigger limpiado en '{go.name}' (evita OpenCreation u otros).");
         }
 
-        // =====================================================================
-        // PINTADO / HELPERS
-        // =====================================================================
-
         private void PaintSelectionHighlights()
         {
             if (selectedHighlights == null)
@@ -395,9 +355,7 @@ namespace CapsuleArena.UI.Menus.Closet
             }
         }
 
-        /// <summary>
-        /// Feedback visual sin Highlights: la elegida a escala normal, el resto atenuada.
-        /// </summary>
+        /// <summary>Aplica escala 1.08x y color blanco a la cÃ¡psula elegida, atenuando las demÃ¡s en gris.</summary>
         private void PaintSelectionEmphasis()
         {
             if (capsuleImages == null) return;
@@ -415,13 +373,10 @@ namespace CapsuleArena.UI.Menus.Closet
 
         private void RefreshSlotVisuals()
         {
-            // No pisamos capsuleLabels ni el color de las capturas:
-            // las imágenes/nombres los pones tú en el Editor (Amarilli, Rogelio...).
         }
 
         private string GetSlotLabel(int slotIndex)
         {
-            // Prioridad: texto que pusiste en Capsule Labels (Amarilli, Rogelio...)
             if (capsuleLabels != null &&
                 slotIndex >= 0 &&
                 slotIndex < capsuleLabels.Length &&
@@ -472,10 +427,7 @@ namespace CapsuleArena.UI.Menus.Closet
             return slotIndex == 0 ? UserProfile.DefaultModelId : $"slot_{slotIndex}";
         }
 
-        private void SetStatus(string msg)
-        {
-            WriteTmpOrInput(statusText, msg);
-        }
+        private void SetStatus(string msg) => WriteTmpOrInput(statusText, msg);
 
         private void SetError(string msg)
         {
@@ -489,10 +441,6 @@ namespace CapsuleArena.UI.Menus.Closet
             WriteTmpOrInput(errorText, "");
         }
 
-        /// <summary>
-        /// Si Status Text apunta al Text hijo de un TMP_InputField, hay que escribir
-        /// en el InputField; si no, el placeholder ("Enter text...") tapa el mensaje.
-        /// </summary>
         private static void WriteTmpOrInput(TMP_Text tmp, string msg)
         {
             if (tmp == null) return;

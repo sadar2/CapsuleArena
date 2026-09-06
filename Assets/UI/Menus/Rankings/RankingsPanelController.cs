@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Text;
 using CapsuleArena.Core.Auth;
 using CapsuleArena.UI;
@@ -11,14 +11,27 @@ using UnityEngine.UI;
 namespace CapsuleArena.UI.Menus.Rankings
 {
     /// <summary>
-    /// Overlay de rankings en Scene_MainMenu (Fase 9.2).
+    /// =================================================================================================
+    /// PROPÃ“SITO:
+    /// Controlador del panel de tablas de clasificaciÃ³n y marcadores competitivos (PanelRankings en Scene_MainMenu).
+    /// Permite consultar el ranking de mejores jugadores (Fase 9.2 y Fase 13.1):
+    /// - PestaÃ±a Internacional: ClasificaciÃ³n mundial global mediante GET /rankings/international.
+    /// - PestaÃ±a Regional: ClasificaciÃ³n segmentada por continente mediante GET /rankings/regional,
+    ///   seleccionando el continente deseado mediante un menÃº desplegable (TMP_Dropdown).
+    /// - Formatea la lista con espaciado monoespaciado (<mspace>) para asegurar una alineaciÃ³n columnar perfecta.
+    /// - Resalta en color amarillo/oro (<color=#FFD24A>) la fila perteneciente al jugador local.
+    /// - Conmuta la mÃºsica ambiental a la pista de rankings mediante MusicService.PlayRankings().
     ///
-    /// Vive en UIController (activo). PanelRankings queda desactivado por defecto.
-    /// Busca objetos por nombre si el Inspector está vacío:
-    ///   PanelRankings, RankingsButton, TabInternationalImage, TabRegionalImage,
-    ///   ReturnButton, ListArenaText, StatusText, ErrorText.
+    /// DÃ“NDE SE COLOCA (UNITY):
+    /// Se adjunta al GameObject "PanelRankings" en Scene_MainMenu (hijo del Canvas principal).
     ///
-    /// No toca las cabeceras (PositionColumText, NameColumText, etc.).
+    /// DEPENDENCIAS E INSPECTOR:
+    /// - panelRoot: Contenedor GameObject del panel.
+    /// - tabInternationalImage / tabRegionalImage: PestaÃ±as de alternancia de vista.
+    /// - listArenaText: Componente TextMeshPro donde se proyectan las filas del marcador.
+    /// - continentDropdown: Desplegable con las opciones de continentes.
+    /// - limit: NÃºmero mÃ¡ximo de clasificados a listar (por defecto 10).
+    /// =================================================================================================
     /// </summary>
     public sealed class RankingsPanelController : MonoBehaviour
     {
@@ -81,6 +94,9 @@ namespace CapsuleArena.UI.Menus.Rankings
 
         public bool IsOpen => panelRoot != null && panelRoot.activeSelf;
 
+        /// <summary>
+        /// Abre el panel de rankings, reproduce la mÃºsica correspondiente y consulta los marcadores.
+        /// </summary>
         public void Open()
         {
             ResolveBindings();
@@ -110,6 +126,9 @@ namespace CapsuleArena.UI.Menus.Rankings
             });
         }
 
+        /// <summary>
+        /// Cierra el panel de rankings y restaura el menÃº principal y su mÃºsica.
+        /// </summary>
         public void Close()
         {
             if (PanelTransitionController.Instance != null && PanelTransitionController.Instance.IsBusy)
@@ -133,6 +152,7 @@ namespace CapsuleArena.UI.Menus.Rankings
             });
         }
 
+        /// <summary>Cambia la visualizaciÃ³n a la clasificaciÃ³n internacional.</summary>
         public void ShowInternational()
         {
             if (!IsOpen)
@@ -142,6 +162,7 @@ namespace CapsuleArena.UI.Menus.Rankings
             Refresh();
         }
 
+        /// <summary>Cambia la visualizaciÃ³n a la clasificaciÃ³n regional por continente.</summary>
         public void ShowRegional()
         {
             if (!IsOpen)
@@ -151,6 +172,9 @@ namespace CapsuleArena.UI.Menus.Rankings
             Refresh();
         }
 
+        /// <summary>
+        /// Consulta la API HTTP REST del backend para recuperar las entradas actualizadas del ranking.
+        /// </summary>
         private void Refresh()
         {
             ClearMessages();
@@ -184,6 +208,7 @@ namespace CapsuleArena.UI.Menus.Rankings
             }
         }
 
+        /// <summary>Procesa la respuesta del ranking y proyecta las filas en pantalla.</summary>
         private void OnRankingLoaded(int requestId, AccountApiResult<RankingResponseDto> result)
         {
             if (requestId != _requestId || !IsOpen)
@@ -213,7 +238,7 @@ namespace CapsuleArena.UI.Menus.Rankings
             if (_regional)
             {
                 string continent = ContinentLabelOf(result.data.continent);
-                SetStatus($"Regional — {continent}");
+                SetStatus($"Regional â€” {continent}");
             }
             else
             {
@@ -221,6 +246,7 @@ namespace CapsuleArena.UI.Menus.Rankings
             }
         }
 
+        /// <summary>Compone el texto formateado en columnas con etiquetas TMP para el ranking.</summary>
         private void PaintList(RankingEntryDto[] entries, string currentUserId)
         {
             if (listArenaText == null)
@@ -237,7 +263,7 @@ namespace CapsuleArena.UI.Menus.Rankings
                 if (e == null)
                     continue;
 
-                string name = Truncate(string.IsNullOrWhiteSpace(e.displayName) ? "—" : e.displayName.Trim(), 18);
+                string name = Truncate(string.IsNullOrWhiteSpace(e.displayName) ? "â€”" : e.displayName.Trim(), 18);
                 string line =
                     $"{e.rank,2}  {name,-18}  {e.points,4}  {e.wins,3}  {e.draws,3}  {e.losses,3}";
 
@@ -259,6 +285,7 @@ namespace CapsuleArena.UI.Menus.Rankings
             listArenaText.text = _listBuilder.ToString();
         }
 
+        /// <summary>Resalta cromÃ¡ticamente la pestaÃ±a activa y atenÃºa la inactiva.</summary>
         private void PaintTabEmphasis()
         {
             if (tabInternationalImage != null)
@@ -301,7 +328,6 @@ namespace CapsuleArena.UI.Menus.Rankings
             if (_wired)
                 return;
 
-            // RankingsButton se abre desde MainMenuController.OpenRankings (EventTrigger).
             WireGraphicClick(closeImage, Close);
             WireGraphicClick(tabInternationalImage, ShowInternational);
             WireGraphicClick(tabRegionalImage, ShowRegional);
@@ -404,7 +430,7 @@ namespace CapsuleArena.UI.Menus.Rankings
                 return value;
             if (max <= 1)
                 return value.Substring(0, max);
-            return value.Substring(0, max - 1) + "…";
+            return value.Substring(0, max - 1) + "â€¦";
         }
 
         private static GameObject FindNamed(string exactName)

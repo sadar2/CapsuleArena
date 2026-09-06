@@ -1,12 +1,28 @@
-using UnityEditor;
+﻿using UnityEditor;
 using UnityEngine;
 
 /// <summary>
-/// Convierte materiales Built-in / ASE (rosa en URP) a Universal Render Pipeline/Lit.
-/// Menú: Tools → Convert Built-in Materials to URP (...)
+/// =================================================================================================
+/// PROPÃ“SITO:
+/// Herramienta de mantenimiento y migraciÃ³n de materiales grÃ¡ficos en el Editor de Unity.
+/// Convierte masivamente materiales desarrollados para el pipeline Built-in tradicional o sombreadores
+/// externos (Amplify Shader Editor, DLNK, etc.) que se visualizan en color magenta/rosa al sombreador
+/// estÃ¡ndar "Universal Render Pipeline/Lit" de URP. Mapea y preserva mapas de albedo/base, normales,
+/// mapas metÃ¡licos y suavidad, mapas de oclusiÃ³n ambiental, emisiÃ³n y modos de corte alfa (Cutout).
+///
+/// DÃ“NDE SE COLOCA (UNITY):
+/// Script de editor en espacio de nombres global ubicado en "Assets/Core/Auth/Backend/Editor/".
+/// Se ejecuta exclusivamente a travÃ©s de los menÃºs de la barra superior:
+/// - Tools â†’ Convert Built-in Materials to URP (Selected Folder)
+/// - Tools â†’ Convert Built-in Materials to URP (ALL Resources art)
+/// - Tools â†’ Convert Built-in Materials to URP (_DLNK only)
+/// =================================================================================================
 /// </summary>
 public static class BuiltinToURPConverter
 {
+    /// <summary>
+    /// Convierte todos los materiales presentes en la carpeta actualmente seleccionada en el Project Browser.
+    /// </summary>
     [MenuItem("Tools/Convert Built-in Materials to URP (Selected Folder)")]
     public static void ConvertSelectedFolder()
     {
@@ -27,18 +43,29 @@ public static class BuiltinToURPConverter
         ConvertFolder(folderPath, forceNonUrp: true);
     }
 
+    /// <summary>
+    /// Convierte recursivamente todos los materiales de arte bajo la carpeta Assets/Resources.
+    /// </summary>
     [MenuItem("Tools/Convert Built-in Materials to URP (ALL Resources art)")]
     public static void ConvertAllExternalResources()
     {
         ConvertFolder("Assets/Resources", forceNonUrp: true);
     }
 
+    /// <summary>
+    /// Convierte especÃ­ficamente los materiales del paquete DLNK en Assets/Resources/_DLNK.
+    /// </summary>
     [MenuItem("Tools/Convert Built-in Materials to URP (_DLNK only)")]
     public static void ConvertDlnkOnly()
     {
         ConvertFolder("Assets/Resources/_DLNK", forceNonUrp: true);
     }
 
+    /// <summary>
+    /// Itera sobre los materiales encontrados en la ruta indicada, reemplaza su sombreador por URP/Lit y remapea propiedades.
+    /// </summary>
+    /// <param name="folderPath">Ruta de la carpeta a procesar.</param>
+    /// <param name="forceNonUrp">Indica si se deben forzar materiales que no pertenezcan expresamente a URP.</param>
     private static void ConvertFolder(string folderPath, bool forceNonUrp)
     {
         Shader urpLit = Shader.Find("Universal Render Pipeline/Lit");
@@ -46,7 +73,7 @@ public static class BuiltinToURPConverter
         {
             EditorUtility.DisplayDialog(
                 "Converter",
-                "No se encontró 'Universal Render Pipeline/Lit'. ¿URP instalado?",
+                "No se encontrÃ³ 'Universal Render Pipeline/Lit'. Â¿URP instalado?",
                 "OK");
             return;
         }
@@ -177,6 +204,7 @@ public static class BuiltinToURPConverter
             $"YaURP={alreadyUrp} Carpeta={folderPath}");
     }
 
+    /// <summary>Indica si el sombreador ya pertenece a la familia Universal Render Pipeline o Shader Graph.</summary>
     private static bool IsUrpShader(string name)
     {
         if (string.IsNullOrEmpty(name))
@@ -185,6 +213,7 @@ public static class BuiltinToURPConverter
                || name.StartsWith("Shader Graphs/");
     }
 
+    /// <summary>Indica si el sombreador pertenece a la familia estÃ¡ndar clÃ¡sica Built-in o Legacy.</summary>
     private static bool IsBuiltinStandardFamily(string name)
     {
         if (string.IsNullOrEmpty(name))
@@ -197,6 +226,7 @@ public static class BuiltinToURPConverter
                || name.StartsWith("Legacy Shaders/");
     }
 
+    /// <summary>Indica si el sombreador proviene del paquete de assets DLNK o de Amplify Shader Editor.</summary>
     private static bool IsDlnkOrAseShader(string name)
     {
         if (string.IsNullOrEmpty(name))
@@ -208,6 +238,7 @@ public static class BuiltinToURPConverter
                || name.Contains("WaterRefract");
     }
 
+    /// <summary>Indica si el sombreador estÃ¡ corrupto o es un Hidden/InternalErrorShader de Unity.</summary>
     private static bool IsMissingOrErrorShader(string name)
     {
         if (string.IsNullOrEmpty(name))
@@ -216,11 +247,13 @@ public static class BuiltinToURPConverter
                || name.Contains("InternalErrorShader");
     }
 
+    /// <summary>Determina si la cola de renderizado del material corresponde a prueba de alfa (AlphaTest).</summary>
     private static bool HasAlphaCutoutQueue(Material mat)
     {
         return mat.renderQueue >= 2450 && mat.renderQueue < 3000;
     }
 
+    /// <summary>Obtiene la primera textura vÃ¡lida coincidente con la lista de propiedades proporcionada.</summary>
     private static Texture GetTex(Material mat, params string[] names)
     {
         for (int i = 0; i < names.Length; i++)
@@ -236,6 +269,7 @@ public static class BuiltinToURPConverter
         return null;
     }
 
+    /// <summary>Obtiene el primer color coincidente con los nombres especificados, o blanco por defecto.</summary>
     private static Color GetColor(Material mat, params string[] names)
     {
         for (int i = 0; i < names.Length; i++)
@@ -247,6 +281,7 @@ public static class BuiltinToURPConverter
         return Color.white;
     }
 
+    /// <summary>Obtiene un valor flotante del material si la propiedad existe, o retorna un valor de respaldo.</summary>
     private static float GetFloat(Material mat, string name, float fallback)
     {
         if (mat.HasProperty(name))

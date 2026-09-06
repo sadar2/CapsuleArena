@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using UnityEngine;
 using Gameplay.Match.Arenas;
 using Gameplay.Match.Hazards;
@@ -9,22 +9,40 @@ using CapsuleArena.Core.Match.Timing;
 namespace Gameplay.Match
 {
     /// <summary>
-    /// Boot local de Training2players: aplica tema del catálogo, fuerza 1v1
-    /// y activa spawn/split-screen (los prefabs de tema los traen desactivados para online).
+    /// PROPÃ“SITO:
+    /// Bootstrap orquestador de inicio para partidas locales (modo entrenamiento y 1vs1 local con pantalla dividida).
+    /// Ejecutado con prioridad alta (<see cref="DefaultExecutionOrder"/> de -100):
+    /// 1. Cancela su ejecuciÃ³n si detecta una sesiÃ³n multijugador online activa (<see cref="Unity.Netcode.NetworkManager.IsListening"/>).
+    /// 2. Fuerza el modo de partido a 1vs1 (<see cref="MatchRuntime.Mode"/>).
+    /// 3. Aplica el tema visual de la arena mediante <see cref="ArenaThemeRuntime.ApplySelectedTheme"/>.
+    /// 4. Suprime scripts ajenos de assets de terceros (como puertas interactivas) y selectores residuales.
+    /// 5. Ajusta la geometrÃ­a fÃ­sica con <see cref="ArenaConfigurator"/>.
+    /// 6. Enlaza el balÃ³n al <see cref="BallRespawnManager"/> y ejecuta su reposicionamiento inicial.
+    /// 7. Conecta eventos entre el <see cref="GoalDetector"/> y el <see cref="GameStateManager"/>.
+    /// 8. Asegura la generaciÃ³n de jugadores y configuraciÃ³n de pantalla dividida (<see cref="SplitScreenConfigurator"/>).
+    /// 9. Genera de forma limpia el GameObject "MatchSystems" con reloj, timer, coordinador de fin de partida y peligros ambientales.
+    ///
+    /// DÃ“NDE SE COLOCA (UNITY):
+    /// En el GameObject "LocalArenaBootstrap" dentro de la escena local de entrenamiento/partida ("Training2players").
     /// </summary>
     [DefaultExecutionOrder(-100)]
     public sealed class LocalArenaBootstrap : MonoBehaviour
     {
         [Header("Fallback player prefabs (si el tema no trae LocalMatchBootstrap)")]
+        [Tooltip("Prefab del Jugador A (Equipo A) utilizado como respaldo si el tema carece de bootstrap propio.")]
         [SerializeField] private GameObject playerPrefabA;
+        [Tooltip("Prefab del Jugador B (Equipo B) utilizado como respaldo si el tema carece de bootstrap propio.")]
         [SerializeField] private GameObject playerPrefabB;
 
+        /// <summary>
+        /// Inicializa secuencialmente la configuraciÃ³n del estadio, tema, geometrÃ­a y jugadores locales.
+        /// </summary>
         private void Awake()
         {
             var nm = Unity.Netcode.NetworkManager.Singleton;
             if (nm != null && nm.IsListening)
             {
-                Debug.Log("[LocalArenaBootstrap] Skip: sesión Netcode activa.");
+                Debug.Log("[LocalArenaBootstrap] Skip: sesiÃ³n Netcode activa.");
                 enabled = false;
                 return;
             }
@@ -48,15 +66,22 @@ namespace Gameplay.Match
             EnsureLocalSpawn(root);
         }
 
+        /// <summary>
+        /// Muestra el HUD de partido local y arranca la corrutina que instancia los sistemas de tiempo tras el cambio de tema.
+        /// </summary>
         private void Start()
         {
             CapsuleArena.UI.HUD.MatchHudController.TryShowForCurrentScene();
             StartCoroutine(EnsureLocalMatchSystemsAfterThemeSwap());
         }
 
+        /// <summary>
+        /// Espera a que finalice el frame actual para garantizar que los GameObjects destruidos del tema previo
+        /// hayan sido eliminados completamente de la memoria antes de crear la instancia Ãºnica de "MatchSystems".
+        /// </summary>
         private static IEnumerator EnsureLocalMatchSystemsAfterThemeSwap()
         {
-            // Destroy() del tema Ruis ocurre al final del frame; Start() aún lo veía vivo.
+            // Destroy() del tema anterior ocurre al final del frame; Start() aÃºn lo veÃ­a vivo.
             yield return null;
 
             var runners = Object.FindObjectsByType<LocalMatchTimerRunner>(
@@ -74,6 +99,14 @@ namespace Gameplay.Match
             CreateMatchSystems();
         }
 
+        /// <summary>
+        /// Instancia el GameObject contenedor "MatchSystems" con todos los componentes requeridos para la partida local:
+        /// reloj (<see cref="LocalMatchClock"/>), ejecutor del temporizador (<see cref="LocalMatchTimerRunner"/>),
+        /// puente con el estado de juego (<see cref="LocalMatchTimerGameStateAdapter"/>),
+        /// coordinador de fin de encuentro (<see cref="MatchEndCoordinator"/>),
+        /// gestores de peligros ambientales (<see cref="ArenaHazardDirector"/>, <see cref="ArenaHazardPresentation"/>)
+        /// y ciclo de atmÃ³sfera diurna/vespertina (<see cref="MatchAtmosphere"/>).
+        /// </summary>
         private static void CreateMatchSystems()
         {
             if (Object.FindFirstObjectByType<LocalMatchTimerRunner>() != null)
@@ -95,6 +128,10 @@ namespace Gameplay.Match
             Debug.Log("[LocalArenaBootstrap] MatchSystems creado (timer + fin de partida local + hazards).");
         }
 
+        /// <summary>
+        /// Conecta las referencias entre el <see cref="GameStateManager"/>, el <see cref="GoalDetector"/>
+        /// y el <see cref="PlayerRespawnManager"/> dentro de la jerarquÃ­a de la arena.
+        /// </summary>
         private static void WireMatchGameplay(GameObject root)
         {
             var gsm = root.GetComponent<GameStateManager>()
@@ -116,6 +153,10 @@ namespace Gameplay.Match
                 respawn.RefreshPlayers();
         }
 
+        /// <summary>
+        /// Desactiva scripts ajenos procedentes de paquetes de assets 3D (por ejemplo interactores de puertas)
+        /// que interfieren con la fÃ­sica de la pelota o los jugadores.
+        /// </summary>
         private static void SuppressForeignArenaScripts(GameObject root)
         {
             var doors = root.GetComponentsInChildren<Door>(true);
@@ -126,10 +167,13 @@ namespace Gameplay.Match
             }
         }
 
+        /// <summary>
+        /// Desactiva sistemas de match embebidos en los prefabs originales de los temas para evitar timers duplicados.
+        /// </summary>
         private static void SuppressPrefabMatchSystems(GameObject root)
         {
             // Los temas Ruis/Japanese traen MatchSystems embebido. Destroy() es deferred
-            // y su Start() corría antes de que la coroutine lo eliminara → timer duplicado.
+            // y su Start() corrÃ­a antes de que la coroutine lo eliminara â†’ timer duplicado.
             var runners = root.GetComponentsInChildren<LocalMatchTimerRunner>(true);
             for (int i = 0; i < runners.Length; i++)
             {
@@ -138,6 +182,9 @@ namespace Gameplay.Match
             }
         }
 
+        /// <summary>
+        /// Desactiva selectores de modo manuales incrustados en los temas para no sobreescribir la configuraciÃ³n local.
+        /// </summary>
         private static void SuppressMatchModeSelector(GameObject root)
         {
             var selectors = root.GetComponentsInChildren<MatchModeSelector>(true);
@@ -148,6 +195,9 @@ namespace Gameplay.Match
             }
         }
 
+        /// <summary>
+        /// Ordena al componente <see cref="ArenaConfigurator"/> que aplique la escala y muros de 1vs1.
+        /// </summary>
         private static void ApplyArenaGeometry(GameObject root)
         {
             var cfg = root.GetComponent<ArenaConfigurator>();
@@ -157,6 +207,10 @@ namespace Gameplay.Match
                 cfg.Apply(MatchMode.OneVsOne);
         }
 
+        /// <summary>
+        /// Localiza el Rigidbody del balÃ³n en escena y lo vincula al <see cref="BallRespawnManager"/>
+        /// del tema activo, forzando el saque inicial.
+        /// </summary>
         private static void BindBall(GameObject root)
         {
             Rigidbody ballRb = null;
@@ -173,6 +227,10 @@ namespace Gameplay.Match
             }
         }
 
+        /// <summary>
+        /// Asegura la instanciaciÃ³n de los dos jugadores locales mediante <see cref="LocalMatchBootstrap"/>
+        /// o el mecanismo de fallback si el prefab del tema no lo incluye.
+        /// </summary>
         private void EnsureLocalSpawn(GameObject root)
         {
             var split = root.GetComponentInChildren<SplitScreenConfigurator>(true);
@@ -197,6 +255,10 @@ namespace Gameplay.Match
             SpawnFallback(root, split);
         }
 
+        /// <summary>
+        /// Crea e inyecta dinÃ¡micamente el componente <see cref="LocalMatchBootstrap"/> en tiempo de ejecuciÃ³n
+        /// si el prefab instanciado no lo incorporaba de serie.
+        /// </summary>
         private LocalMatchBootstrap TryCreateRuntimeBootstrap(GameObject root, SplitScreenConfigurator split)
         {
             if (playerPrefabA == null || playerPrefabB == null)
@@ -219,12 +281,19 @@ namespace Gameplay.Match
             return boot;
         }
 
+        /// <summary>
+        /// Busca los transforms correspondientes a los puntos de spawn 1v1 del equipo indicado.
+        /// </summary>
         private static Transform Find1v1TeamSpawn(Transform root, string teamSpawnName)
         {
             return ArenaThemeRuntime.FindSpawn(root, $"Spawns/PlayerSpawns_1v1/{teamSpawnName}")
                 ?? ArenaThemeRuntime.FindSpawn(root, $"PlayerSpawns_1v1/{teamSpawnName}");
         }
 
+        /// <summary>
+        /// MÃ©todo de rescate para generar manualmente a los dos jugadores y asignar la pantalla dividida
+        /// cuando no se puede crear un componente <see cref="LocalMatchBootstrap"/>.
+        /// </summary>
         private void SpawnFallback(GameObject root, SplitScreenConfigurator split)
         {
             if (playerPrefabA == null || playerPrefabB == null)

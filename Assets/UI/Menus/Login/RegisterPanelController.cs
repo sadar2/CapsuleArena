@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text.RegularExpressions;
@@ -13,14 +13,38 @@ using UnityEngine.UI;
 namespace CapsuleArena.UI.Menus.Login
 {
     /// <summary>
-    /// Overlay de registro en Scene_Login. LoginPanel queda solo para entrar.
-    /// Fecha de nacimiento en UI: dd/mm/yyyy. API/Postgres: yyyy-MM-dd.
+    /// =================================================================================================
+    /// PROPÃ“SITO:
+    /// Controlador del formulario de registro de nueva cuenta en Scene_Login (Fase 13.1).
+    /// Gestiona la validaciÃ³n exhaustiva de los campos del formulario antes del envÃ­o al backend:
+    /// - Nombre pÃºblico (Public Name): Entre 3 y 24 caracteres alfanumÃ©ricos vÃ¡lidos.
+    /// - Correo electrÃ³nico: ValidaciÃ³n de sintaxis mediante expresiÃ³n regular estÃ¡ndar.
+    /// - ContraseÃ±a: MÃ­nimo 8 caracteres con requerimiento de letras, dÃ­gitos y sÃ­mbolos.
+    /// - ConfirmaciÃ³n de contraseÃ±a: Coincidencia exacta con el campo principal.
+    /// - Fecha de nacimiento: Entrada en formato visual local (dd/mm/yyyy), verificaciÃ³n de no futuridad
+    ///   y conversiÃ³n transparente al estÃ¡ndar ISO (yyyy-MM-dd) exigido por PostgreSQL.
+    /// - TelÃ©fono: ValidaciÃ³n de formato numÃ©rico internacional.
+    /// - PaÃ­s y RegiÃ³n (Continente): SelecciÃ³n obligatoria para la segmentaciÃ³n de rankings territoriales.
+    ///
+    /// DÃ“NDE SE COLOCA (UNITY):
+    /// Se ubica en el GameObject "RegisterPanel" hijo del Canvas "LoginCanvas" en Scene_Login.
+    ///
+    /// DEPENDENCIAS E INSPECTOR:
+    /// - panelRoot / loginPanel: Referencias a los contenedores GameObject que se muestran/ocultan alternativamente.
+    /// - Campos de entrada TMP_InputField para cada dato solicitado.
+    /// - Desplegables TMP_Dropdown para paÃ­s y continente.
+    /// - GrÃ¡ficos acceptButton y quitButton con escucha de eventos de clic.
+    /// - Etiquetas de estado y error para retroalimentaciÃ³n visual al usuario.
+    /// =================================================================================================
     /// </summary>
     public sealed class RegisterPanelController : MonoBehaviour
     {
         public const string PanelObjectName = "RegisterPanel";
         public const string LoginPanelName = "LoginPanel";
 
+        /// <summary>
+        /// Entrada de paÃ­s en el catÃ¡logo configurable desde el Inspector de Unity.
+        /// </summary>
         [Serializable]
         public sealed class CountryOption
         {
@@ -46,7 +70,7 @@ namespace CapsuleArena.UI.Menus.Login
         [SerializeField] private TMP_Text errorText;
         [SerializeField] private TMP_Text errorLabel;
 
-        [Header("Country codes (añade filas aquí)")]
+        [Header("Country codes (aÃ±ade filas aquÃ­)")]
         [SerializeField] private CountryOption[] countries = DefaultCountries();
 
         private static readonly string[] RegionLabels =
@@ -63,8 +87,12 @@ namespace CapsuleArena.UI.Menus.Login
         private bool _busy;
         private int _requestId;
 
+        /// <summary>Indica si el panel de registro se encuentra visible actualmente.</summary>
         public bool IsOpen => panelRoot != null && panelRoot.activeSelf;
 
+        /// <summary>
+        /// Garantiza la existencia del controlador en la escena buscando o instanciÃ¡ndolo en el Canvas de Login.
+        /// </summary>
         public static RegisterPanelController EnsureInstance()
         {
             var existing = FindFirstObjectByType<RegisterPanelController>(FindObjectsInactive.Include);
@@ -87,13 +115,16 @@ namespace CapsuleArena.UI.Menus.Login
 
             if (loginCanvas == null)
             {
-                Debug.LogError("[RegisterPanel] No hay Canvas para añadir el controlador.");
+                Debug.LogError("[RegisterPanel] No hay Canvas para aÃ±adir el controlador.");
                 return null;
             }
 
             return loginCanvas.gameObject.AddComponent<RegisterPanelController>();
         }
 
+        /// <summary>
+        /// Inicializa bindings, desplegables y asegura que el panel inicie cerrado.
+        /// </summary>
         private void Awake()
         {
             ResolveBindings();
@@ -105,6 +136,9 @@ namespace CapsuleArena.UI.Menus.Login
             ClearMessages();
         }
 
+        /// <summary>
+        /// Despliega el panel de registro sobre el Canvas ocultando el panel de login.
+        /// </summary>
         public void Open()
         {
             ResolveBindings();
@@ -134,16 +168,19 @@ namespace CapsuleArena.UI.Menus.Login
                 errorLabel.transform.SetAsLastSibling();
         }
 
+        /// <summary>Cierra el panel y vuelve a mostrar el formulario de login.</summary>
         public void Close()
         {
             CloseInternal(showLogin: true);
         }
 
+        /// <summary>Cierra el panel sin reactivar el formulario de login (por ejemplo al cambiar a recuperaciÃ³n).</summary>
         public void CloseWithoutShowingLogin()
         {
             CloseInternal(showLogin: false);
         }
 
+        /// <summary>Cierre interno del panel.</summary>
         private void CloseInternal(bool showLogin)
         {
             _requestId++;
@@ -156,6 +193,9 @@ namespace CapsuleArena.UI.Menus.Login
                 loginPanel.SetActive(true);
         }
 
+        /// <summary>
+        /// Valida los campos ingresados y envÃ­a la solicitud de registro a AccountApiClient.Register.
+        /// </summary>
         private void OnAccept()
         {
             if (_busy)
@@ -263,6 +303,7 @@ namespace CapsuleArena.UI.Menus.Login
             });
         }
 
+        /// <summary>Puebla los desplegables de paÃ­s y regiÃ³n y ajusta formatos de entrada.</summary>
         private void FillDropdowns()
         {
             if (countries == null || countries.Length == 0)
@@ -319,6 +360,7 @@ namespace CapsuleArena.UI.Menus.Login
                 publicNameInput.characterLimit = 24;
         }
 
+        /// <summary>Obtiene el cÃ³digo ISO del paÃ­s seleccionado en el menÃº desplegable.</summary>
         private bool TryGetSelectedCountry(out string code)
         {
             code = null;
@@ -344,6 +386,7 @@ namespace CapsuleArena.UI.Menus.Login
             return false;
         }
 
+        /// <summary>Obtiene el identificador del continente seleccionado.</summary>
         private bool TryGetSelectedRegion(out string continent)
         {
             continent = null;
@@ -356,6 +399,7 @@ namespace CapsuleArena.UI.Menus.Login
             return true;
         }
 
+        /// <summary>Valida que el correo cumpla con el formato estÃ¡ndar.</summary>
         private static bool IsValidEmail(string email)
         {
             if (string.IsNullOrWhiteSpace(email) || email.Length > 120)
@@ -363,6 +407,7 @@ namespace CapsuleArena.UI.Menus.Login
             return Regex.IsMatch(email, @"^[^@\s]+@[^@\s]+\.[^@\s]+$");
         }
 
+        /// <summary>Valida que la contraseÃ±a posea al menos 8 caracteres, combinando letras, nÃºmeros y sÃ­mbolos.</summary>
         private static bool IsStrongPassword(string password)
         {
             if (string.IsNullOrEmpty(password) || password.Length < 8)
@@ -381,6 +426,7 @@ namespace CapsuleArena.UI.Menus.Login
             return letter && digit && symbol;
         }
 
+        /// <summary>Valida que el telÃ©fono tenga entre 8 y 15 dÃ­gitos.</summary>
         private static bool IsValidPhone(string phone)
         {
             if (string.IsNullOrWhiteSpace(phone))
@@ -389,6 +435,7 @@ namespace CapsuleArena.UI.Menus.Login
             return Regex.IsMatch(compact, @"^\+?[0-9]{8,15}$");
         }
 
+        /// <summary>Parsea la fecha de nacimiento en formatos dd/MM/yyyy y la convierte a ISO yyyy-MM-dd.</summary>
         private static bool TryParseBirthDate(string raw, out DateTime date, out string iso)
         {
             date = default;
@@ -409,6 +456,7 @@ namespace CapsuleArena.UI.Menus.Login
             return true;
         }
 
+        /// <summary>Resuelve las referencias a los componentes de interfaz por nombre si no estÃ¡n asignados.</summary>
         private void ResolveBindings()
         {
             if (panelRoot == null)
@@ -447,6 +495,7 @@ namespace CapsuleArena.UI.Menus.Login
                 errorLabel = FindTmp(root, "ErrorLabel") ?? FindCanvasTmp("ErrorLabel");
         }
 
+        /// <summary>Vincula los eventos de clic a los botones Accept y Quit.</summary>
         private void WireClicks()
         {
             if (_wired)
@@ -457,6 +506,7 @@ namespace CapsuleArena.UI.Menus.Login
             _wired = acceptButton != null || quitButton != null;
         }
 
+        /// <summary>Configura un componente Graphic para responder a eventos de clic de interfaz.</summary>
         private static void WireGraphicClick(Graphic graphic, UnityAction onClick)
         {
             if (graphic == null || onClick == null)
@@ -480,6 +530,7 @@ namespace CapsuleArena.UI.Menus.Login
             trigger.triggers.Add(entry);
         }
 
+        /// <summary>Limpia todos los campos de texto del formulario.</summary>
         private void ClearInputs()
         {
             if (publicNameInput != null) publicNameInput.text = "";
@@ -492,6 +543,7 @@ namespace CapsuleArena.UI.Menus.Login
             if (regionDropdown != null) regionDropdown.value = 0;
         }
 
+        /// <summary>Establece un mensaje de error o estado en las etiquetas designadas.</summary>
         private void SetError(string msg, bool useLabel = false)
         {
             string text = msg ?? "";
@@ -516,6 +568,7 @@ namespace CapsuleArena.UI.Menus.Login
                 target.text = text;
         }
 
+        /// <summary>Borra los textos de error.</summary>
         private void ClearMessages()
         {
             if (errorText != null)
@@ -524,6 +577,7 @@ namespace CapsuleArena.UI.Menus.Login
                 errorLabel.text = "";
         }
 
+        /// <summary>Oculta el texto de error compartido si estÃ¡ presente.</summary>
         private void HideSharedError(bool hide)
         {
             var shared = FindCanvasTmp("ErrorText");
@@ -534,10 +588,7 @@ namespace CapsuleArena.UI.Menus.Login
             }
         }
 
-        private static string TextOf(TMP_InputField input)
-        {
-            return input != null ? input.text : "";
-        }
+        private static string TextOf(TMP_InputField input) => input != null ? input.text : "";
 
         private static GameObject FindNamed(string exactName)
         {
@@ -636,6 +687,7 @@ namespace CapsuleArena.UI.Menus.Login
             return null;
         }
 
+        /// <summary>Lista de paÃ­ses por defecto incorporada en la configuraciÃ³n.</summary>
         private static CountryOption[] DefaultCountries()
         {
             return new[]

@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Collections.Generic;
 using System.Text;
 using CapsuleArena.Core.Networking.Runtime;
@@ -14,24 +14,47 @@ using UnityEngine.UI;
 namespace CapsuleArena.UI.Networking
 {
     /// <summary>
-    /// Cablea el PanelReportEndGame creado en el Editor (nombres fijos).
-    /// Preservar el panel al entrar en partida (DontDestroyOnLoad) para poder
-    /// mostrarlo al acabar en SceneOnlineMatch.
+    /// PROPÃ“SITO:
+    /// Controlador central de la pantalla de informe de final de partido (PanelReportEndGame).
+    /// Se preserva entre escenas (DontDestroyOnLoad) para presentarse al concluir el encuentro
+    /// (tras la cinemÃ¡tica de Game Over y la fanfarria de fin de juego).
+    /// Muestra el resultado global (fondo y coronas/churros segÃºn victoria o empate), marcador
+    /// de goles por equipo y desglose por jugador (consultando el Roster de OnlinePreMatchService),
+    /// y gestiona el chat post-partida sincronizado en red y el retorno ordenado al menÃº principal.
+    /// 
+    /// DÃ“NDE SE COLOCA (UNITY):
+    /// Se adjunta al GameObject "PanelReportEndGame" en Scene_MainMenu o al GameObject auxiliar
+    /// "OnlineMatchReportEndPanel" generado dinÃ¡micamente con DontDestroyOnLoad.
+    /// 
+    /// DEPENDENCIAS E INSPECTOR:
+    /// - panelRoot: GameObject raÃ­z del panel de reporte de partido.
+    /// - backgroundImage / teamAImage / teamBImage: Componentes grÃ¡ficos para fondo e insignias.
+    /// - MatchReportUiAssets: ScriptableObject con las texturas y coronas.
+    /// - OnlinePreMatchService: Proveedor del roster de jugadores y sus nombres.
+    /// - NetworkMatchBootstrapOnline: Canal de transporte RPC para el chat post-partida.
+    /// - MatchHudController: Ocultado y liberado al abrir el reporte.
     /// </summary>
     public sealed class OnlineMatchReportEndPanelController : MonoBehaviour
     {
+        /// <summary>Instancia singleton activa del controlador de informe de final de partida.</summary>
         public static OnlineMatchReportEndPanelController Instance { get; private set; }
 
         [Header("Root")]
+        [Tooltip("GameObject raÃ­z del panel de reporte.")]
         [SerializeField] private GameObject panelRoot;
 
         [Header("Fondo / resultado equipo")]
+        [Tooltip("Imagen de fondo donde se proyecta el fondo temÃ¡tico de victoria o empate.")]
         [SerializeField] private Image backgroundImage;
+        [Tooltip("GrÃ¡fico donde se proyecta la insignia del Equipo A (corona, perdedor o churro).")]
         [SerializeField] private Graphic teamAImage;
+        [Tooltip("GrÃ¡fico donde se proyecta la insignia del Equipo B.")]
         [SerializeField] private Graphic teamBImage;
 
         [Header("Goles de equipo")]
+        [Tooltip("Marcador de goles del Equipo A.")]
         [SerializeField] private TMP_Text teamAGoalsText;
+        [Tooltip("Marcador de goles del Equipo B.")]
         [SerializeField] private TMP_Text teamBGoalsText;
 
         [Header("TEAM A jugadores")]
@@ -47,12 +70,17 @@ namespace CapsuleArena.UI.Networking
         [SerializeField] private TMP_Text teamBPlayer1GoalsText;
 
         [Header("Volver")]
+        [Tooltip("BotÃ³n o grÃ¡fico interactivo para regresar al menÃº principal.")]
         [SerializeField] private Graphic returnButton;
 
         [Header("Chat opcional")]
+        [Tooltip("Registro de mensajes del chat post-partida.")]
         [SerializeField] private TMP_Text chatLogText;
+        [Tooltip("Campo para escribir mensajes de chat tras el partido.")]
         [SerializeField] private TMP_InputField chatInput;
+        [Tooltip("BotÃ³n para enviar el mensaje de chat.")]
         [SerializeField] private Graphic sendChatImage;
+        [Tooltip("LÃ­mite de lÃ­neas retenidas en el chat.")]
         [SerializeField] private int maxChatLines = 40;
 
         private readonly StringBuilder _chatBuilder = new StringBuilder(2048);
@@ -68,9 +96,14 @@ namespace CapsuleArena.UI.Networking
         private const string HelperObjectName = "OnlineMatchReportEndPanel";
         private const string PanelObjectName = "PanelReportEndGame";
 
+        /// <summary>GameObject raÃ­z del panel de reporte.</summary>
         public GameObject PanelRoot => panelRoot;
+        /// <summary>Indica si el panel de reporte estÃ¡ actualmente abierto y visible.</summary>
         public bool IsOpen => _open && panelRoot != null && panelRoot.activeInHierarchy;
 
+        /// <summary>
+        /// Garantiza la existencia de la instancia del controlador de reporte.
+        /// </summary>
         public static OnlineMatchReportEndPanelController EnsureInstance()
         {
             if (Instance != null)
@@ -89,7 +122,7 @@ namespace CapsuleArena.UI.Networking
         }
 
         /// <summary>
-        /// True si MainMenu aún tiene PanelReportEndGame (p. ej. no destruido tras partida anterior).
+        /// Comprueba si el GameObject PanelReportEndGame se encuentra disponible en la escena.
         /// </summary>
         public static bool IsPanelAvailableInScene()
         {
@@ -97,8 +130,7 @@ namespace CapsuleArena.UI.Networking
         }
 
         /// <summary>
-        /// Llamar al volver a MainMenu: destruye el panel DDOL y el helper efímero
-        /// para no bloquear raycasts ni pisar el UIController de la escena.
+        /// Destruye el panel preservado DDOL y helpers temporales al volver a MainMenu.
         /// </summary>
         public static void ReleasePreservedPanel()
         {
@@ -110,7 +142,6 @@ namespace CapsuleArena.UI.Networking
                 _preservedPanel = null;
             }
 
-            // Por si quedó un PanelReportEndGame huérfano con Canvas propio.
             var canvases = FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None);
             for (int i = 0; i < canvases.Length; i++)
             {
@@ -130,7 +161,7 @@ namespace CapsuleArena.UI.Networking
         }
 
         /// <summary>
-        /// Llamar justo antes de cargar SceneOnlineMatch para no perder el panel del MainMenu.
+        /// Preserva el PanelReportEndGame con DontDestroyOnLoad antes de cambiar de escena hacia el partido.
         /// </summary>
         public static void PreservePanelAcrossMatch()
         {
@@ -141,7 +172,7 @@ namespace CapsuleArena.UI.Networking
             {
                 Debug.LogWarning(
                     "[OnlineMatchReportEndPanel] PanelReportEndGame no encontrado al preservar " +
-                    "(incluye inactivos). El reporte no se podrá mostrar al final.");
+                    "(incluye inactivos). El reporte no se podrÃ¡ mostrar al final.");
                 return;
             }
 
@@ -152,14 +183,10 @@ namespace CapsuleArena.UI.Networking
             DontDestroyOnLoad(panel);
             Debug.Log("[OnlineMatchReportEndPanel] PanelReportEndGame preservado (DontDestroyOnLoad).");
 
-            // Usar helper DDOL, nunca promover el UIController del menú.
             var ctrl = EnsureHelperInstance();
             ctrl.BindPanelRoot(panel);
         }
 
-        /// <summary>
-        /// GameObject.Find ignora inactivos; el panel nace desactivado en MainMenu.
-        /// </summary>
         private static GameObject ResolvePanelReportEndGame()
         {
             if (_preservedPanel != null)
@@ -194,7 +221,6 @@ namespace CapsuleArena.UI.Networking
             if (Instance != null && IsEphemeralHelper(Instance))
                 return Instance;
 
-            // Si Instance es el del UIController de escena, no lo reutilizamos para DDOL.
             if (Instance != null && !IsEphemeralHelper(Instance))
                 Instance = null;
 
@@ -238,6 +264,9 @@ namespace CapsuleArena.UI.Networking
             }
         }
 
+        /// <summary>
+        /// Asocia el GameObject contenedor y re-conecta la jerarquÃ­a de UI.
+        /// </summary>
         public void BindPanelRoot(GameObject root)
         {
             panelRoot = root;
@@ -252,7 +281,6 @@ namespace CapsuleArena.UI.Networking
         {
             if (Instance != null && Instance != this)
             {
-                // El controlador de escena gana; nunca destruir UIController entero.
                 if (!IsEphemeralHelper(this) && IsEphemeralHelper(Instance))
                 {
                     var old = Instance;
@@ -275,7 +303,6 @@ namespace CapsuleArena.UI.Networking
                 Instance = this;
             }
 
-            // Nunca DontDestroyOnLoad(UIController): solo el helper efímero.
             if (IsEphemeralHelper(this))
                 DontDestroyOnLoad(gameObject);
 
@@ -307,6 +334,9 @@ namespace CapsuleArena.UI.Networking
                 Instance = null;
         }
 
+        /// <summary>
+        /// Permite cerrar el panel y regresar al menÃº pulsando Espacio, Enter o clic fuera de controles interactivos.
+        /// </summary>
         private void Update()
         {
             if (!_open || panelRoot == null || !panelRoot.activeInHierarchy)
@@ -351,6 +381,9 @@ namespace CapsuleArena.UI.Networking
             CloseAndReturnToMenu();
         }
 
+        /// <summary>
+        /// Inicia la secuencia de finalizaciÃ³n: cinemÃ¡tica de Game Over seguida del panel de resultados.
+        /// </summary>
         public void Show(int teamAScore, int teamBScore, int durationMinutes)
         {
             if (_showRoutine != null)
@@ -358,6 +391,9 @@ namespace CapsuleArena.UI.Networking
             _showRoutine = StartCoroutine(ShowAfterGameOver(teamAScore, teamBScore, durationMinutes));
         }
 
+        /// <summary>
+        /// Corrutina que muestra la cinemÃ¡tica de Game Over y reproduce la fanfarria de fin de juego.
+        /// </summary>
         private IEnumerator ShowAfterGameOver(int teamAScore, int teamBScore, int durationMinutes)
         {
             Gameplay.Match.MatchCinematicOverlay.ShowGameOver();
@@ -369,6 +405,9 @@ namespace CapsuleArena.UI.Networking
             _showRoutine = null;
         }
 
+        /// <summary>
+        /// Muestra el panel con el marcador, fondo de victoria/empate e insignias correspondientes.
+        /// </summary>
         private void ShowReportPanel(int teamAScore, int teamBScore, int durationMinutes)
         {
             MatchHudController.Hide();
@@ -387,13 +426,13 @@ namespace CapsuleArena.UI.Networking
             if (panelRoot == null)
             {
                 Debug.LogError(
-                    "[OnlineMatchReportEndPanel] panelRoot null al Show — uso overlay de fallback.");
+                    "[OnlineMatchReportEndPanel] panelRoot null al Show - uso overlay de fallback.");
                 string detail = draw
-                    ? $"Empate {teamAScore}-{teamBScore} · {durationMinutes} min"
+                    ? $"Empate {teamAScore}-{teamBScore} Â· {durationMinutes} min"
                     : teamAWins
-                        ? $"Gana Team A {teamAScore}-{teamBScore} · {durationMinutes} min"
-                        : $"Gana Team B {teamBScore}-{teamAScore} · {durationMinutes} min";
-                OnlineMatchEndOverlay.Show("¡Fin del Juego!", detail);
+                        ? $"Gana Team A {teamAScore}-{teamBScore} Â· {durationMinutes} min"
+                        : $"Gana Team B {teamBScore}-{teamAScore} Â· {durationMinutes} min";
+                OnlineMatchEndOverlay.Show("Â¡Fin del Juego!", detail);
                 CapsuleArena.Core.Audio.MusicService.EnsureInstance().PlayEndMatch();
                 _open = false;
                 return;
@@ -422,6 +461,9 @@ namespace CapsuleArena.UI.Networking
                 $"[OnlineMatchReportEndPanel] Open score={teamAScore}-{teamBScore} duration={durationMinutes}min draw={draw}");
         }
 
+        /// <summary>
+        /// Cierra y oculta el panel de informe.
+        /// </summary>
         public void Close()
         {
             _open = false;
@@ -429,10 +471,6 @@ namespace CapsuleArena.UI.Networking
                 panelRoot.SetActive(false);
         }
 
-        /// <summary>
-        /// Tras la 1ª partida ReleasePreservedPanel destruye el panel DDOL; en la 2ª hay que
-        /// volver a enlazarlo desde MainMenu o desde _preservedPanel.
-        /// </summary>
         private void EnsurePanelBound()
         {
             if (panelRoot != null)
@@ -446,6 +484,9 @@ namespace CapsuleArena.UI.Networking
             BindPanelRoot(panelRoot);
         }
 
+        /// <summary>
+        /// Asigna el sprite de fondo temÃ¡tico para victoria o empate.
+        /// </summary>
         private void ApplyBackgroundForResult(bool draw)
         {
             if (backgroundImage == null)
@@ -470,12 +511,14 @@ namespace CapsuleArena.UI.Networking
             }
             else if (draw)
             {
-                // Evita dejar el sprite de victoria de una partida anterior o del prefab.
                 backgroundImage.sprite = null;
                 backgroundImage.color = new Color(0.35f, 0.35f, 0.4f, 0.92f);
             }
         }
 
+        /// <summary>
+        /// Aplica la insignia visual (corona, perdedor o churro) al grÃ¡fico de cada equipo.
+        /// </summary>
         private void ApplyTeamResultIcon(Graphic graphic, bool draw, bool winner)
         {
             if (graphic == null || _assets == null)
@@ -529,6 +572,9 @@ namespace CapsuleArena.UI.Networking
             }
         }
 
+        /// <summary>
+        /// Dibuja los nombres de los jugadores y sus goles en los paneles de cada equipo.
+        /// </summary>
         private void PaintPlayers(int teamAScore, int teamBScore)
         {
             string a0 = "";
@@ -540,8 +586,6 @@ namespace CapsuleArena.UI.Networking
             var pre = OnlinePreMatchService.Instance;
             if (pre != null && pre.Roster != null)
             {
-                // Misma lógica que el spawn: jugadores ocupados en orden (ids ordenados → slots 0..n).
-                // OJO: Roster.Count es siempre 4; hay que usar el índice entre ocupados.
                 var occupied = new List<string>(4);
                 for (int i = 0; i < pre.Roster.Count; i++)
                 {
@@ -577,9 +621,6 @@ namespace CapsuleArena.UI.Networking
             SetText(teamAPlayer1NameText, a1);
             SetText(teamBPlayer1NameText, b1);
 
-            // Aún no hay goles por jugador en ScoreManager.
-            // 1v1: el único jugador lleva los goles del equipo.
-            // 2v2: goles individuales "-" hasta que se trackeen.
             if (!twoVsTwo)
             {
                 SetText(teamAPlayer0GoalsText, teamAScore.ToString());
@@ -634,6 +675,9 @@ namespace CapsuleArena.UI.Networking
             NetworkMatchBootstrapOnline.Instance?.SendPostMatchChat(msg);
         }
 
+        /// <summary>
+        /// Cierra el reporte, reproduce la mÃºsica de menÃº y orquesta la salida de la partida.
+        /// </summary>
         private void CloseAndReturnToMenu()
         {
             if (!_open)
@@ -718,7 +762,6 @@ namespace CapsuleArena.UI.Networking
 
             var root = panelRoot.transform;
 
-            // Siempre re-resolver fondo (puede quedar sprite de victoria de partida anterior).
             backgroundImage = panelRoot.GetComponent<Image>();
             if (backgroundImage == null)
                 backgroundImage = FindGraphic(root, "BackgroundImage", "Background", "PanelBackground") as Image;
@@ -736,7 +779,6 @@ namespace CapsuleArena.UI.Networking
             teamAImage = FindGraphic(root, "TeamAImage");
             teamBImage = FindGraphic(root, "TeamBImage");
 
-            // Nombres reales del Editor + alias legacy del cableado inicial.
             teamAGoalsText = FindTmp(root, "TeamAGoalsText", "Team_AGoalsText");
             teamBGoalsText = FindTmp(root, "TeamBGoalsText", "Team_BGoalsText");
 

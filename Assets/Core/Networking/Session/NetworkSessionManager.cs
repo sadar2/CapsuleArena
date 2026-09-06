@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Text;
 using UnityEngine;
 using Unity.Netcode;
@@ -8,10 +8,26 @@ using System.Collections.Generic;
 
 namespace CapsuleArena.Core.Networking.Session
 {
+    /// <summary>
+    /// PROPÃ“SITO:
+    /// Gestor de ciclo de vida de sesiones de red de bajo nivel sobre Unity Netcode for GameObjects (NGO).
+    /// Controla la transiciÃ³n de estados (<see cref="SessionState.Offline"/>, <see cref="SessionState.Hosting"/>, <see cref="SessionState.Client"/>),
+    /// administra el protocolo de aprobaciÃ³n de conexiÃ³n (<see cref="ApprovalCheck"/>) validando contraseÃ±as,
+    /// y configura los parÃ¡metros de escucha y transporte en <see cref="UnityTransport"/> (tanto para LAN como para Relay).
+    ///
+    /// DÃ“NDE SE COLOCA (UNITY):
+    /// Singleton persistente (<see cref="Object.DontDestroyOnLoad"/>) adjunto al GameObject raÃ­z del subsistema de red
+    /// (<c>NetworkManager</c> o <c>NetworkBootstrap</c>) en la escena inicial (<c>Scene_Startup</c> o <c>Scene_MainMenu</c>).
+    ///
+    /// DEPENDENCIAS:
+    /// - <see cref="NetworkManager"/>: Singleton central de Netcode asignado o resuelto dinÃ¡micamente.
+    /// - <see cref="UnityTransport"/>: Transporte UDP de red para configurar endpoints de socket o UGS Relay.
+    /// </summary>
     public sealed class NetworkSessionManager : MonoBehaviour
     {
         public static NetworkSessionManager Instance { get; private set; }
 
+        /// <summary>Estados operativos de la sesiÃ³n de red.</summary>
         public enum SessionState { Offline, Hosting, Client }
 
         [SerializeField] private NetworkManager networkManager;
@@ -21,13 +37,19 @@ namespace CapsuleArena.Core.Networking.Session
 
         private string _hostPassword = "";
 
+        /// <summary>Estado actual de la sesiÃ³n de red.</summary>
         public SessionState State => state;
+
+        /// <summary>Evento emitido al cambiar el estado de la sesiÃ³n.</summary>
         public event Action<SessionState> OnStateChanged;
 
         private UnityTransport Utp => networkManager != null
             ? networkManager.NetworkConfig.NetworkTransport as UnityTransport
             : null;
 
+        /// <summary>
+        /// Inicializa el singleton, asegura la aprobaciÃ³n de conexiones y enlaza eventos de red y escena.
+        /// </summary>
         private void Awake()
         {
             if (Instance != null)
@@ -48,14 +70,10 @@ namespace CapsuleArena.Core.Networking.Session
                 return;
             }
 
-            // Freeze baseline config ONCE (do not toggle per start)
+            // Fijar configuraciÃ³n base de aprobaciÃ³n (no alternar por cada arranque)
             networkManager.NetworkConfig.ConnectionApproval = true;
-
-            // Assign callback deterministically (no +=)
             networkManager.ConnectionApprovalCallback = ApprovalCheck;
 
-            // ❌ Importante: NO fijar aquí 127.0.0.1:7777
-            // El endpoint se configurará en StartHost/StartClient.
             var nm = networkManager;
 
             nm.OnClientConnectedCallback += OnClientConnected;
@@ -68,15 +86,20 @@ namespace CapsuleArena.Core.Networking.Session
             }
         }
 
+        /// <summary>
+        /// Inicia un Host con contraseÃ±a opcional y puerto LAN por defecto.
+        /// </summary>
         public bool StartHostWithPassword(string password, ushort port = 7777)
         {
             return StartHostWithPassword(password, port, bindLan: true);
         }
 
-        /// <param name="bindLan">
-        /// True: UDP en 0.0.0.0:port (LAN). False: el transport ya está
-        /// configurado (Unity Relay) y no se pisa con SetConnectionData.
-        /// </param>
+        /// <summary>
+        /// Inicia un Host con contraseÃ±a opcional, especificando si debe vincularse a la IP LAN o si ya fue configurado vÃ­a Unity Relay.
+        /// </summary>
+        /// <param name="password">ContraseÃ±a requerida a los clientes para conectarse.</param>
+        /// <param name="port">Puerto de escucha UDP.</param>
+        /// <param name="bindLan">True para escuchar en 0.0.0.0:port (LAN); False si el transporte ya fue configurado por Relay.</param>
         public bool StartHostWithPassword(string password, ushort port, bool bindLan)
         {
             if (networkManager == null)
@@ -97,14 +120,12 @@ namespace CapsuleArena.Core.Networking.Session
 
             _hostPassword = password ?? "";
 
-            // Important: host should not carry previous client payload
+            // El host no debe arrastrar payloads de cliente previos
             networkManager.NetworkConfig.ConnectionData = Array.Empty<byte>();
 
             if (bindLan)
             {
-                // Escuchar en todas las interfaces: el directorio publica la IP LAN
-                // (p.ej. 192.168.x.x). Si bind es solo 127.0.0.1, Join desde otro
-                // cliente (u otra máquina) nunca completa la conexión Netcode.
+                // Escuchar en todas las interfaces: el directorio publica la IP LAN (192.168.x.x).
                 utp.SetConnectionData("0.0.0.0", port);
             }
 
@@ -118,15 +139,21 @@ namespace CapsuleArena.Core.Networking.Session
             return ok;
         }
 
-        // ✅ Nuevo: Client con address/port
+        /// <summary>
+        /// Inicia la conexiÃ³n de un Cliente hacia una direcciÃ³n y puerto determinados con contraseÃ±a.
+        /// </summary>
         public bool StartClientWithPassword(string password, string address, ushort port)
         {
             return StartClientWithPassword(password, address, port, configureEndpoint: true);
         }
 
-        /// <param name="configureEndpoint">
-        /// True: SetConnectionData(address, port). False: Relay ya configurado.
-        /// </param>
+        /// <summary>
+        /// Inicia la conexiÃ³n de un Cliente configurando o preservando los parÃ¡metros de transporte de red.
+        /// </summary>
+        /// <param name="password">ContraseÃ±a enviada en el ConnectionData payload para aprobaciÃ³n.</param>
+        /// <param name="address">DirecciÃ³n IP o nombre de host de destino.</param>
+        /// <param name="port">Puerto UDP de destino.</param>
+        /// <param name="configureEndpoint">True para asignar address:port; False si ya fue inicializado por Relay.</param>
         public bool StartClientWithPassword(string password, string address, ushort port, bool configureEndpoint)
         {
             if (networkManager == null)
@@ -142,7 +169,6 @@ namespace CapsuleArena.Core.Networking.Session
                 return false;
             }
 
-            // Ya somos cliente conectado: NO hacer Shutdown (eso rompía el Join al pulsar dos veces)
             if (networkManager.IsClient && networkManager.IsConnectedClient)
             {
                 Debug.Log("[NetworkSessionManager] StartClientWithPassword ignored: already connected as client.");
@@ -160,7 +186,6 @@ namespace CapsuleArena.Core.Networking.Session
             string pw = password ?? "";
             var bytes = Encoding.UTF8.GetBytes(pw);
 
-            // Only set payload here
             networkManager.NetworkConfig.ConnectionData = bytes;
 
             Debug.Log(
@@ -175,12 +200,17 @@ namespace CapsuleArena.Core.Networking.Session
             return ok;
         }
 
-        // Mantengo tu firma anterior para no romper llamadas existentes (si aún quedan)
+        /// <summary>
+        /// Sobrecarga para conexiÃ³n de cliente a loopback local (127.0.0.1:7777).
+        /// </summary>
         public bool StartClientWithPassword(string password)
         {
             return StartClientWithPassword(password, "127.0.0.1", 7777);
         }
 
+        /// <summary>
+        /// Detiene la sesiÃ³n activa de host o cliente y restablece el estado a Offline.
+        /// </summary>
         public void Shutdown()
         {
             if (networkManager != null && networkManager.IsListening)
@@ -190,9 +220,12 @@ namespace CapsuleArena.Core.Networking.Session
             SetState(SessionState.Offline);
         }
 
+        /// <summary>
+        /// Callback de ConnectionApproval ejecutado en el servidor para aprobar o rechazar clientes.
+        /// </summary>
         private void ApprovalCheck(NetworkManager.ConnectionApprovalRequest request, NetworkManager.ConnectionApprovalResponse response)
         {
-            // ✅ Aprobar siempre al host/local para evitar warnings y payload vacío
+            // El host local siempre se aprueba a sÃ­ mismo
             if (request.ClientNetworkId == NetworkManager.ServerClientId)
             {
                 response.Approved = true;
@@ -222,6 +255,7 @@ namespace CapsuleArena.Core.Networking.Session
             state = s;
             OnStateChanged?.Invoke(state);
         }
+
         private void OnDestroy()
         {
             if (networkManager == null) return;

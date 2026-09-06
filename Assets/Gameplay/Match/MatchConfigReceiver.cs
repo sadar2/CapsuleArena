@@ -1,10 +1,25 @@
-using UnityEngine;
+﻿using UnityEngine;
 
+/// <summary>
+/// PROPÃ“SITO:
+/// Componente receptor y guardiÃ¡n persistente (<see cref="Object.DontDestroyOnLoad"/>) de la configuraciÃ³n de partida.
+/// En su inicializaciÃ³n temprana (<c>Awake</c>), lee la configuraciÃ³n depositada en <see cref="MatchConfigStore"/>
+/// o instaura valores predeterminados seguros de respaldo (1v1 Local, 2 minutos, Teclado vs Gamepad)
+/// si la escena de partido se ejecutÃ³ directamente desde el Editor sin pasar por el menÃº.
+///
+/// DÃ“NDE SE COLOCA (UNITY):
+/// Adjunto al GameObject gestor de configuraciÃ³n en la escena o instanciado dinÃ¡micamente como Singleton persistente.
+/// </summary>
 public class MatchConfigReceiver : MonoBehaviour
 {
     public static MatchConfigReceiver Instance { get; private set; }
+
+    /// <summary>ConfiguraciÃ³n activa de la partida en curso.</summary>
     public MatchConfig Config { get; private set; }
 
+    /// <summary>
+    /// Inicializa el singleton persistente y carga la configuraciÃ³n de partida.
+    /// </summary>
     private void Awake()
     {
         if (Instance != null)
@@ -38,7 +53,7 @@ public class MatchConfigReceiver : MonoBehaviour
     }
 
     /// <summary>
-    /// Relee MatchConfigStore (el Instance DDOL puede quedarse con una config antigua).
+    /// Re-lee la configuraciÃ³n desde <see cref="MatchConfigStore"/> para actualizar parÃ¡metros sin destruir el singleton.
     /// </summary>
     public void RefreshFromStore()
     {

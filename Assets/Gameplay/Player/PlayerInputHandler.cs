@@ -1,3 +1,11 @@
+﻿/*
+====================================================================================================
+NOTA HISTÃ“RICA / ARQUITECTURA PREVIA:
+El bloque comentado inferior contiene la primera iteraciÃ³n del controlador de entrada antes de la
+unificaciÃ³n del pipeline multiplataforma (Fase 13.2 / 13.3). Se conserva como referencia histÃ³rica
+del proyecto sin alterar su contenido original.
+====================================================================================================
+*/
 /*using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -130,7 +138,7 @@ public class PlayerInputHandler : MonoBehaviour
         if (hitStrongAction != null)
             hitStrongAction.performed -= OnHitStrongPerformed;
 
-        // ? Desuscripci�n correcta de c�mara
+        // ? Desuscripcin correcta de cmara
         if (camFirstAction != null) camFirstAction.performed -= OnCamFirstPerformed;
         if (camShoulderAction != null) camShoulderAction.performed -= OnCamShoulderPerformed;
         if (camThirdAction != null) camThirdAction.performed -= OnCamThirdPerformed;
@@ -139,7 +147,7 @@ public class PlayerInputHandler : MonoBehaviour
 
     private void DetectDashDoubleTap(float x)
     {
-        // Consideramos "neutral" cuando el eje est� casi a 0
+        // Consideramos "neutral" cuando el eje est casi a 0
         bool isNeutralNow = Mathf.Abs(x) < neutralThreshold;
 
         // Solo permitimos un "tap" cuando venimos de neutral (evita que mantener A cuente como taps)
@@ -157,7 +165,7 @@ public class PlayerInputHandler : MonoBehaviour
             return;
         }
 
-        // Aqu�: ven�amos de neutral y ahora estamos fuera -> es un tap
+        // Aqu: venamos de neutral y ahora estamos fuera -> es un tap
         float now = Time.time;
 
         if (x <= -tapThreshold) // tap a la izquierda
@@ -228,7 +236,7 @@ public class PlayerInputHandler : MonoBehaviour
             HitStrongPressed = true;
     }
 
-    // ? Callbacks de c�mara (para evitar lambdas)
+    // ? Callbacks de cmara (para evitar lambdas)
     private void OnCamFirstPerformed(InputAction.CallbackContext ctx)
     {
         if (ctx.ReadValueAsButton())
@@ -263,14 +271,14 @@ public class PlayerInputHandler : MonoBehaviour
 
     private void LateUpdate()
     {
-        // Reset botones que se usan como "pulsaci�n" (no mantienen)
+        // Reset botones que se usan como "pulsacin" (no mantienen)
         HitLightPressed = false;
         HitStrongPressed = false;
         JumpPressed = false;
         DashLeftPressed = false;
         DashRightPressed = false;
 
-        // ? Reset de c�mara (pulsaci�n)
+        // ? Reset de cmara (pulsacin)
         CamFirstPressed = false;
         CamShoulderPressed = false;
         CamThirdPressed = false;
@@ -282,35 +290,88 @@ public class PlayerInputHandler : MonoBehaviour
 using UnityEngine;
 using UnityEngine.InputSystem;
 
+/// <summary>
+/// PROPÃ“SITO:
+/// Concentrador y distribuidor unificado de entradas (Input Stream) para el jugador en CapsuleArena.
+/// ActÃºa como puente canÃ³nico entre los dispositivos fÃ­sicos (Teclado/RatÃ³n, Mando mediante el
+/// nuevo Unity Input System) o controles tÃ¡ctiles virtuales (<see cref="MobileTouchControls"/>)
+/// y los consumidores de lÃ³gica de gameplay (<see cref="PlayerMotor"/>, <see cref="PlayerJump"/>,
+/// <see cref="PlayerCombatAvanzado"/>, <see cref="PlayerBallCarry"/> y <see cref="CameraController"/>).
+///
+/// ORDEN DE EJECUCIÃ“N CRÃTICO (-100):
+/// Posee <c>[DefaultExecutionOrder(-100)]</c> para garantizar que las seÃ±ales de entrada se lean,
+/// procesen y normalicen ANTES de que los sistemas de movimiento, salto y combate evalÃºen sus estados en el frame.
+/// Cadena de ejecuciÃ³n canÃ³nica:
+/// <c>PlayerInputHandler (-100) -> MobileTouchControls (-50) -> CameraController / Motor (0)</c>.
+///
+/// DÃ“NDE SE COLOCA (UNITY):
+/// Adjunto al GameObject raÃ­z del jugador (<c>Player_Red.prefab</c>, <c>Player_Blue.prefab</c>).
+/// Debe coexistir con el componente <see cref="PlayerInput"/> de Unity.
+///
+/// DEPENDENCIAS E INSPECTOR:
+/// - <see cref="PlayerInput"/>: Componente nativo de Unity configurado con el asset de Input Actions.
+/// - InyecciÃ³n tÃ¡ctil: MÃ©todos pÃºblicos (<see cref="SetTouchMove"/>, <see cref="AddTouchLook"/>, etc.)
+///   invocados desde los gestores UI mÃ³viles.
+/// </summary>
 [DefaultExecutionOrder(-100)]
 public class PlayerInputHandler : MonoBehaviour
 {
-    // --- Dash (double tap) ---
+    // --- DetecciÃ³n de doble pulsaciÃ³n para Dash lateral ---
+    [Tooltip("Ventana temporal mÃ¡xima en segundos entre dos toques para considerar una doble pulsaciÃ³n (Dash).")]
     [SerializeField] private float doubleTapWindow = 0.28f;
+
+    [Tooltip("Umbral de deflexiÃ³n del eje horizontal para registrar un 'tap' de direcciÃ³n.")]
     [SerializeField] private float tapThreshold = 0.75f;
+
+    [Tooltip("Umbral de retorno al centro (zona muerta) para permitir el siguiente toque del doble tap.")]
     [SerializeField] private float neutralThreshold = 0.2f;
 
+    /// <summary>Bandera de impulso de esquiva / dash hacia la izquierda en este frame.</summary>
     public bool DashLeftPressed { get; private set; }
+
+    /// <summary>Bandera de impulso de esquiva / dash hacia la derecha en este frame.</summary>
     public bool DashRightPressed { get; private set; }
 
     private float lastLeftTapTime = -999f;
     private float lastRightTapTime = -999f;
     private bool wasNeutral = true;
 
-    // --- BASIC MOVES ---
+    // --- ACCIONES BÃSICAS DE MOVIMIENTO Y ACCIÃ“N ---
+    /// <summary>Vector 2D de movimiento (X = horizontal/strafe, Y = vertical/avance).</summary>
     public Vector2 Move { get; private set; }
+
+    /// <summary>Vector 2D de rotaciÃ³n / mirada de la cÃ¡mara (delta de ratÃ³n, stick analÃ³gico o arrastre tÃ¡ctil).</summary>
     public Vector2 Look { get; private set; }
+
+    /// <summary>Indica si el botÃ³n de esprintar / correr estÃ¡ siendo sostenido continuamente.</summary>
     public bool SprintHeld { get; private set; }
+
+    /// <summary>Pulso de un Ãºnico frame para disparo de golpe rÃ¡pido / ligero.</summary>
     public bool HitLightPressed { get; private set; }
+
+    /// <summary>Pulso de un Ãºnico frame para disparo de golpe fuerte / cargado.</summary>
     public bool HitStrongPressed { get; private set; }
+
+    /// <summary>Mantenimiento continuo del botÃ³n de golpe rÃ¡pido (crucial para la mecÃ¡nica Hold-to-Catch).</summary>
     public bool HitLightHeld { get; private set; }
+
+    /// <summary>Mantenimiento continuo del botÃ³n de golpe fuerte.</summary>
     public bool HitStrongHeld { get; private set; }
+
+    /// <summary>Pulso de un Ãºnico frame para solicitud de salto.</summary>
     public bool JumpPressed { get; private set; }
 
-    // --- CAMERA MODES ---
+    // --- SELECCIÃ“N Y CICLO DE MODOS DE CÃMARA ---
+    /// <summary>Solicitud de cambio a cÃ¡mara en primera persona.</summary>
     public bool CamFirstPressed { get; private set; }
+
+    /// <summary>Solicitud de cambio a cÃ¡mara sobre el hombro.</summary>
     public bool CamShoulderPressed { get; private set; }
+
+    /// <summary>Solicitud de cambio a cÃ¡mara en tercera persona.</summary>
     public bool CamThirdPressed { get; private set; }
+
+    /// <summary>Solicitud de rotaciÃ³n secuencial entre los 3 modos de cÃ¡mara (1Âª -> hombro -> 3Âª).</summary>
     public bool CamCyclePressed { get; private set; }
 
     private PlayerInput playerInput;
@@ -335,29 +396,41 @@ public class PlayerInputHandler : MonoBehaviour
     private bool _touchHitLightHeld;
     private bool _touchHitStrongHeld;
 
+    /// <summary>
+    /// Localiza el componente <see cref="PlayerInput"/> en el mismo GameObject.
+    /// </summary>
     private void Awake()
     {
         playerInput = GetComponent<PlayerInput>();
     }
 
+    /// <summary>
+    /// Suscribe los callbacks a las acciones del Input System al activarse el objeto.
+    /// </summary>
     private void OnEnable()
     {
         BindActionsAndSubscribe();
     }
 
+    /// <summary>
+    /// Desuscribe rigurosamente todos los eventos de InputAction para evitar memory leaks o callbacks huÃ©rfanos.
+    /// </summary>
     private void OnDisable()
     {
         Unsubscribe();
     }
 
+    /// <summary>
+    /// Vincula las acciones del asset de Input Actions por nombre a los manejadores de eventos.
+    /// Emplea mÃ©todos con nombre (en lugar de lambdas) para permitir desuscripciÃ³n segura en <see cref="Unsubscribe"/>.
+    /// </summary>
     private void BindActionsAndSubscribe()
     {
         if (playerInput == null || playerInput.actions == null) return;
 
-        // Evita doble suscripci�n si Unity re-enables sin pasar por OnDisable en alg�n edge-case
+        // Evita doble suscripciÃ³n si Unity reactiva el componente sin pasar por OnDisable
         if (subscribed) return;
 
-        // Busca acciones por nombre; ajusta si tu asset usa otros nombres
         moveAction = playerInput.actions.FindAction("Move", false);
         lookAction = playerInput.actions.FindAction("Look", false);
         sprintAction = playerInput.actions.FindAction("Sprint", false);
@@ -400,6 +473,9 @@ public class PlayerInputHandler : MonoBehaviour
         subscribed = true;
     }
 
+    /// <summary>
+    /// Libera todas las suscripciones a eventos de <see cref="InputAction"/>.
+    /// </summary>
     private void Unsubscribe()
     {
         if (!subscribed) return;
@@ -434,8 +510,14 @@ public class PlayerInputHandler : MonoBehaviour
         subscribed = false;
     }
 
-    // ---------------- Dash detection ----------------
+    // ---------------- DetecciÃ³n de doble toque (Dash) ----------------
 
+    /// <summary>
+    /// MÃ¡quina de estados para reconocer pulsaciones dobles rÃ¡pidas en los extremos del eje horizontal.
+    /// Exige que el eje regrese a la zona neutral (<see cref="neutralThreshold"/>) entre toques para
+    /// evitar que mantener la tecla o stick pulsado se interprete como rÃ¡fagas continuas de esquiva.
+    /// </summary>
+    /// <param name="x">Valor instantÃ¡neo del eje horizontal (-1..+1).</param>
     private void DetectDashDoubleTap(float x)
     {
         bool isNeutralNow = Mathf.Abs(x) < neutralThreshold;
@@ -479,7 +561,7 @@ public class PlayerInputHandler : MonoBehaviour
         }
     }
 
-    // ---------------- InputAction callbacks ----------------
+    // ---------------- Callbacks de Unity InputAction ----------------
 
     private void OnMovePerformed(InputAction.CallbackContext ctx)
     {
@@ -496,13 +578,21 @@ public class PlayerInputHandler : MonoBehaviour
     private void OnLookPerformed(InputAction.CallbackContext ctx) => Look = ctx.ReadValue<Vector2>();
     private void OnLookCanceled(InputAction.CallbackContext ctx) => Look = Vector2.zero;
 
-    /// <summary>Limpia Look pegado (p.ej. tras respawn / reset de c�mara).</summary>
+    /// <summary>
+    /// Limpia el vector de mirada residual acumulado (Look). Ãštil tras eventos de respawn o reinicios de cÃ¡mara.
+    /// </summary>
     public void ClearLook()
     {
         Look = Vector2.zero;
         _hasTouchLook = false;
     }
 
+    // ---------------- InyecciÃ³n de controles mÃ³viles / tÃ¡ctiles (Fase 13.2 / 13.3) ----------------
+
+    /// <summary>
+    /// Inyecta el vector de direcciÃ³n analÃ³gico proveniente del joystick virtual tÃ¡ctil.
+    /// </summary>
+    /// <param name="move">Vector 2D acotado a magnitud unitaria mÃ¡xima.</param>
     public void SetTouchMove(Vector2 move)
     {
         _touchMove = Vector2.ClampMagnitude(move, 1f);
@@ -511,6 +601,9 @@ public class PlayerInputHandler : MonoBehaviour
         DetectDashDoubleTap(Move.x);
     }
 
+    /// <summary>
+    /// Restablece el vector de movimiento tÃ¡ctil a cero cuando se suelta el joystick virtual.
+    /// </summary>
     public void ClearTouchMove()
     {
         if (!_hasTouchMove)
@@ -521,36 +614,65 @@ public class PlayerInputHandler : MonoBehaviour
         DetectDashDoubleTap(0f);
     }
 
+    /// <summary>
+    /// Inyecta el delta en pÃ­xeles registrado por el panel o dedo tÃ¡ctil de giro de cÃ¡mara.
+    /// </summary>
+    /// <param name="pixelDelta">Desplazamiento angular/pixel en X y Y.</param>
     public void AddTouchLook(Vector2 pixelDelta)
     {
         Look = pixelDelta;
         _hasTouchLook = true;
     }
 
+    /// <summary>Notifica pulso tÃ¡ctil de salto desde el botÃ³n virtual.</summary>
     public void NotifyTouchJump() => JumpPressed = true;
+
+    /// <summary>Notifica pulso tÃ¡ctil de golpe ligero desde el botÃ³n virtual.</summary>
     public void NotifyTouchHitLight() => HitLightPressed = true;
+
+    /// <summary>Notifica pulso tÃ¡ctil de golpe fuerte desde el botÃ³n virtual.</summary>
     public void NotifyTouchHitStrong() => HitStrongPressed = true;
+
+    /// <summary>Notifica solicitud de dash izquierdo disparado por doble tap tÃ¡ctil.</summary>
     public void NotifyTouchDashLeft() => DashLeftPressed = true;
+
+    /// <summary>Notifica solicitud de dash derecho disparado por doble tap tÃ¡ctil.</summary>
     public void NotifyTouchDashRight() => DashRightPressed = true;
+
+    /// <summary>Sustenta o cancela el estado de carrera/sprint continuo en mÃ³vil.</summary>
     public void SetTouchSprint(bool sprint) => SprintHeld = sprint;
 
+    /// <summary>
+    /// Controla el estado sostenido de golpe ligero en mÃ³vil para la retenciÃ³n fÃ­sica del balÃ³n (Hold-to-Catch).
+    /// </summary>
+    /// <param name="held">Verdadero mientras el usuario mantenga el botÃ³n pulsado.</param>
     public void SetTouchHitLightHeld(bool held)
     {
         _touchHitLightHeld = held;
         HitLightHeld = _touchHitLightHeld || (hitLightAction != null && hitLightAction.IsPressed());
     }
 
+    /// <summary>
+    /// Controla el estado sostenido de golpe fuerte en mÃ³vil.
+    /// </summary>
+    /// <param name="held">Verdadero mientras el usuario mantenga el botÃ³n pulsado.</param>
     public void SetTouchHitStrongHeld(bool held)
     {
         _touchHitStrongHeld = held;
         HitStrongHeld = _touchHitStrongHeld || (hitStrongAction != null && hitStrongAction.IsPressed());
     }
 
+    /// <summary>
+    /// EvaluaciÃ³n frame a frame de la mirada y estados sostenidos.
+    /// 
+    /// FLUJO Y POR QUÃ‰:
+    /// - Mouse.delta del Input System nativo no siempre envÃ­a el evento 'canceled' al detener el movimiento del ratÃ³n.
+    ///   Por ello, se hace un muestreo por sondeo (<see cref="InputAction.ReadValue{T}"/>) que evalÃºa a 0 en reposo
+    ///   evitando giros de cÃ¡mara orbitales infinitos.
+    /// - Prioriza los deltas tÃ¡ctiles consumidos en el frame previo y fusiona los estados 'Held' fÃ­sicos y tÃ¡ctiles.
+    /// </summary>
     private void Update()
     {
-        // Critico: <Mouse>/delta NO siempre dispara canceled al parar.
-        // Si nos quedamos con el último delta, CameraController orbita sin fin.
-        // ReadValue cada frame devuelve 0 cuando el ratón no se mueve; el stick sigue vivo.
         if (_hasTouchLook)
         {
             _hasTouchLook = false;
@@ -598,6 +720,11 @@ public class PlayerInputHandler : MonoBehaviour
     private void OnCamThirdPerformed(InputAction.CallbackContext ctx) { if (ctx.ReadValueAsButton()) CamThirdPressed = true; }
     private void OnCamCyclePerformed(InputAction.CallbackContext ctx) { if (ctx.ReadValueAsButton()) CamCyclePressed = true; }
 
+    /// <summary>
+    /// Limpieza de pulsos mono-frame en la fase tardÃ­a del frame (LateUpdate).
+    /// Garantiza que todas las clases de lÃ³gica que lean en Update hayan podido capturar los eventos
+    /// de pulsaciÃ³n instantÃ¡nea antes de ser reseteados a falso.
+    /// </summary>
     private void LateUpdate()
     {
         HitLightPressed = false;
@@ -612,4 +739,3 @@ public class PlayerInputHandler : MonoBehaviour
         CamCyclePressed = false;
     }
 }
-

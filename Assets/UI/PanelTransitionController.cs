@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
@@ -6,16 +6,38 @@ using UnityEngine.UI;
 namespace CapsuleArena.UI
 {
     /// <summary>
-    /// Fade de pantalla entre paneles / escenas de menú (DontDestroyOnLoad).
-    /// - Cambio de panel: negro 0.2s → swap → transparente 0.4s
-    /// - Login → MainMenu: fade out 0.2s, carga escena, fade in 0.4s
+    /// =================================================================================================
+    /// PROPÃ“SITO:
+    /// Controlador global de transiciones visuales mediante fundidos a negro (Fade In / Fade Out)
+    /// entre paneles del menÃº principal y durante la carga de escenas (DontDestroyOnLoad).
+    /// Evita parpadeos o saltos bruscos en pantalla al cambiar de estado:
+    /// - ConmutaciÃ³n de paneles: Fade Out a negro (0.2s) â†’ intercambio de objetos â†’ Fade In a transparente (0.4s).
+    /// - TransiciÃ³n entre escenas (Login â†’ MainMenu): Fade Out a negro, carga la escena con pantalla oscura,
+    ///   y realiza Fade In al completar la preparaciÃ³n.
+    /// - Bloquea raycasts de interfaz (blocksRaycasts = true) durante el fundido para prevenir dobles clics accidentales.
+    ///
+    /// DÃ“NDE SE COLOCA (UNITY):
+    /// Singleton persistente alojado en el GameObject dedicado "PanelTransitionController" (DontDestroyOnLoad).
+    /// Construye su propio Canvas de pantalla completa con orden de prioridad sortingOrder = 9000.
+    ///
+    /// DEPENDENCIAS E INSPECTOR:
+    /// - fadeOutSeconds: DuraciÃ³n del fundido a negro (0.2s por defecto).
+    /// - fadeInSeconds: DuraciÃ³n de la reapertura desde negro (0.4s por defecto).
+    /// - sortingOrder: Orden de renderizado del Canvas de overlay (9000).
+    /// =================================================================================================
     /// </summary>
     public sealed class PanelTransitionController : MonoBehaviour
     {
+        /// <summary>Instancia singleton accesible globalmente.</summary>
         public static PanelTransitionController Instance { get; private set; }
 
+        [Tooltip("DuraciÃ³n en segundos del fundido a negro.")]
         [SerializeField] private float fadeOutSeconds = 0.2f;
+
+        [Tooltip("DuraciÃ³n en segundos del fundido desde negro a transparente.")]
         [SerializeField] private float fadeInSeconds = 0.4f;
+
+        [Tooltip("Capa de ordenaciÃ³n del Canvas para situarse por encima de toda la UI.")]
         [SerializeField] private int sortingOrder = 9000;
 
         private CanvasGroup _group;
@@ -23,8 +45,12 @@ namespace CapsuleArena.UI
         private Coroutine _routine;
         private bool _pendingSceneFadeIn;
 
+        /// <summary>Indica si se estÃ¡ ejecutando una transiciÃ³n de fundido actualmente.</summary>
         public bool IsBusy => _busy;
 
+        /// <summary>
+        /// Garantiza la existencia del singleton en la escena, asegurando un GameObject dedicado con DontDestroyOnLoad.
+        /// </summary>
         public static PanelTransitionController EnsureInstance()
         {
             if (Instance != null)
@@ -33,7 +59,6 @@ namespace CapsuleArena.UI
                 return Instance;
             }
 
-            // Solo reutilizar un GO dedicado. UIController es raíz y no debe DDOL.
             var all = FindObjectsByType<PanelTransitionController>(FindObjectsInactive.Include, FindObjectsSortMode.None);
             for (int i = 0; i < all.Length; i++)
             {
@@ -54,16 +79,12 @@ namespace CapsuleArena.UI
 
         private void Awake()
         {
-            // Si ya hay un DDOL activo, este (p.ej. en UIController) sobra.
             if (Instance != null && Instance != this)
             {
                 Destroy(this);
                 return;
             }
 
-            // UIController es un GO raíz: si hacemos DDOL de este objeto,
-            // PanelPreMatch (en el Canvas) se destruye al cambiar de escena
-            // y Open() falla con panelRoot null.
             if (!IsDedicatedRoot(this))
             {
                 var go = new GameObject("PanelTransitionController");
@@ -98,6 +119,10 @@ namespace CapsuleArena.UI
                 Instance = null;
         }
 
+        /// <summary>
+        /// Ejecuta una transiciÃ³n completa: fundido a negro, ejecuciÃ³n de la acciÃ³n intermedia, y fundido a transparente.
+        /// </summary>
+        /// <param name="midChange">AcciÃ³n ejecutada mientras la pantalla estÃ¡ completamente negra.</param>
         public void Transition(Action midChange)
         {
             if (_busy)
@@ -108,7 +133,7 @@ namespace CapsuleArena.UI
         }
 
         /// <summary>
-        /// Fade a negro y luego ejecuta la acción (p.ej. LoadScene). Deja la pantalla negra.
+        /// Realiza fundido a negro y ejecuta una acciÃ³n (como LoadScene), manteniendo la pantalla negra.
         /// </summary>
         public void FadeOutThen(Action onBlack)
         {
@@ -124,6 +149,9 @@ namespace CapsuleArena.UI
             _routine = StartCoroutine(RunFadeOutThen(onBlack));
         }
 
+        /// <summary>
+        /// Restaura la visibilidad con fundido desde negro a transparente.
+        /// </summary>
         public void FadeInFromBlack(Action preparePanel = null)
         {
             EnsureOverlay();
@@ -134,7 +162,7 @@ namespace CapsuleArena.UI
         }
 
         /// <summary>
-        /// Al entrar en MainMenu: fade-in desde negro (0.4s).
+        /// Consume una transiciÃ³n pendiente de escena y realiza fundido desde negro.
         /// </summary>
         public void ConsumePendingSceneFadeIn()
         {

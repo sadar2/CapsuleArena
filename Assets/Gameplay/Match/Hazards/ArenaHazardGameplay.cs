@@ -1,14 +1,26 @@
-using Gameplay.Match.Arenas;
+﻿using Gameplay.Match.Arenas;
 using UnityEngine;
 
 namespace Gameplay.Match.Hazards
 {
     /// <summary>
-    /// Multiplicadores que leen PlayerMotor / PlayerJump. Sin UnityEngine.Physics global
-    /// (la baja gravedad se aplica por jugador para no romper la pelota).
+    /// PROPÃ“SITO:
+    /// Clase utilitaria con las reglas de cÃ¡lculo matemÃ¡tico y factores multiplicadores de jugabilidad
+    /// que alteran la motricidad de los jugadores (<see cref="Player.PlayerMotor"/>, <see cref="Player.PlayerJump"/>)
+    /// y de la pelota sin intervenir destructivamente sobre <see cref="Physics.gravity"/> global.
+    /// Permite resolver la compatibilidad de escenarios, inversiones de control por nÃ¡usea, restricciones de salto
+    /// por fatiga, deslizamiento sobre hielo y fuerzas cinemÃ¡ticas de viento o baja gravedad.
+    ///
+    /// DÃ“NDE SE COLOCA (UNITY):
+    /// Clase puramente estÃ¡tica de lÃ³gica de juego.
     /// </summary>
     public static class ArenaHazardGameplay
     {
+        /// <summary>
+        /// Determina quÃ© peligro Ãºnico de escenario le corresponde a un identificador de arena dado.
+        /// </summary>
+        /// <param name="arenaId">Identificador Ãºnico o nombre de la arena.</param>
+        /// <returns>Peligro asociado (Rocas/Terremoto para castillo chino, Hielo para japÃ³n, InundaciÃ³n para ruinas).</returns>
         public static UniqueScenarioHazard UniqueForArena(string arenaId)
         {
             if (string.IsNullOrWhiteSpace(arenaId))
@@ -23,6 +35,12 @@ namespace Gameplay.Match.Hazards
             return UniqueScenarioHazard.None;
         }
 
+        /// <summary>
+        /// Filtra y modifica el vector de desplazamiento de entrada del jugador;
+        /// invierte los ejes (-move) si el peligro de NÃ¡usea se encuentra activo.
+        /// </summary>
+        /// <param name="move">Vector 2D original procedente del stick o WASD.</param>
+        /// <returns>Vector 2D filtrado.</returns>
         public static Vector2 FilterMove(Vector2 move)
         {
             if (ArenaHazardRuntime.Has(ActivatableHazard.Nausea))
@@ -30,11 +48,20 @@ namespace Gameplay.Match.Hazards
             return move;
         }
 
+        /// <summary>
+        /// Determina si se le autoriza el salto al jugador (False si sufre el peligro de Fatiga).
+        /// </summary>
         public static bool AllowJump()
         {
             return !ArenaHazardRuntime.Has(ActivatableHazard.Fatigue);
         }
 
+        /// <summary>
+        /// Calcula el factor de escala sobre la fuerza de salto vertical del jugador.
+        /// Aplica reducciones por InundaciÃ³n o incrementos por Baja Gravedad.
+        /// </summary>
+        /// <param name="t">ParÃ¡metros de ajuste de peligros (<see cref="ArenaHazardDirector.Tuning"/>).</param>
+        /// <returns>Multiplicador escalar de salto.</returns>
         public static float JumpScale(ArenaHazardDirector.Tuning t)
         {
             if (t == null) return 1f;
@@ -46,6 +73,10 @@ namespace Gameplay.Match.Hazards
             return s;
         }
 
+        /// <summary>
+        /// Calcula el factor multiplicador sobre la velocidad de desplazamiento y esprint del jugador,
+        /// teniendo en cuenta InundaciÃ³n, Fatiga o Bebida EnergÃ©tica.
+        /// </summary>
         public static float MoveScale(ArenaHazardDirector.Tuning t, bool sprintHeld, float sprintMultiplier = 1.5f)
         {
             if (t == null) return sprintHeld ? sprintMultiplier : 1f;
@@ -70,6 +101,9 @@ namespace Gameplay.Match.Hazards
             return s;
         }
 
+        /// <summary>
+        /// Multiplicador de aceleraciÃ³n del avatar (drÃ¡sticamente reducido si el suelo estÃ¡ congelado por Hielo).
+        /// </summary>
         public static float AccelerationScale(ArenaHazardDirector.Tuning t)
         {
             if (t == null) return 1f;
@@ -78,6 +112,9 @@ namespace Gameplay.Match.Hazards
             return t.iceAccelerationMultiplier;
         }
 
+        /// <summary>
+        /// Multiplicador de frenado del avatar al soltar el stick (reducido para patinar si hay Hielo activo).
+        /// </summary>
         public static float BrakeScale(ArenaHazardDirector.Tuning t)
         {
             if (t == null) return 1f;
@@ -86,9 +123,18 @@ namespace Gameplay.Match.Hazards
             return t.iceBrakeMultiplier;
         }
 
+        /// <summary>
+        /// Indica si el peligro de pista helada estÃ¡ actualmente en su fase activa (no de advertencia).
+        /// </summary>
         public static bool IceActive =>
             ArenaHazardRuntime.Unique == UniqueScenarioHazard.Ice && !ArenaHazardRuntime.UniqueWarning;
 
+        /// <summary>
+        /// Calcula el vector 3D de aceleraciÃ³n por viento relativo al eje lateral de la arena activa.
+        /// </summary>
+        /// <param name="t">ConfiguraciÃ³n de director de peligros.</param>
+        /// <param name="forBall">True si la aceleraciÃ³n se aplica sobre la pelota (escalada por <see cref="ArenaHazardDirector.Tuning.windBallScale"/>).</param>
+        /// <returns>Vector de fuerza en el espacio mundial.</returns>
         public static Vector3 WindAcceleration(ArenaHazardDirector.Tuning t, bool forBall = false)
         {
             if (t == null || !ArenaHazardRuntime.Has(ActivatableHazard.Wind))
@@ -108,6 +154,9 @@ namespace Gameplay.Match.Hazards
             return right * (ArenaHazardRuntime.WindSign * mag);
         }
 
+        /// <summary>
+        /// Retorna el vector de velocidad continua de arrastre o deriva que el viento produce sobre los avatares.
+        /// </summary>
         public static Vector3 WindDriftVelocity(ArenaHazardDirector.Tuning t)
         {
             if (t == null || !ArenaHazardRuntime.Has(ActivatableHazard.Wind))
@@ -118,6 +167,9 @@ namespace Gameplay.Match.Hazards
             return dir * t.windDriftSpeed;
         }
 
+        /// <summary>
+        /// Retorna el vector director normalizado hacia donde sopla el viento en la escena activa.
+        /// </summary>
         public static Vector3 WindDirection()
         {
             var t = ArenaHazardDirector.Instance != null
@@ -139,6 +191,9 @@ namespace Gameplay.Match.Hazards
             return acc.normalized;
         }
 
+        /// <summary>
+        /// Calcula la fuerza de gravedad compensatoria necesaria para simular baja gravedad por cuerpo.
+        /// </summary>
         public static Vector3 ExtraGravity(ArenaHazardDirector.Tuning t)
         {
             if (t == null || !ArenaHazardRuntime.Has(ActivatableHazard.LowGravity))
@@ -146,6 +201,10 @@ namespace Gameplay.Match.Hazards
             return Physics.gravity * (t.lowGravityBodyMultiplier - 1f);
         }
 
+        /// <summary>
+        /// Comprueba si el equipo del jugador lidera el marcador por al menos 2 goles de ventaja,
+        /// utilizado para aplicar handicap en la probabilidad de tropezar por terremoto.
+        /// </summary>
         public static bool IsLeader(PlayerTeam team)
         {
             if (team == null) return false;

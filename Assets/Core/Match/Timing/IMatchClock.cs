@@ -1,40 +1,50 @@
-using System;
+﻿using System;
 
 namespace CapsuleArena.Core.Match.Timing
 {
     /// <summary>
-    /// Abstraction of a match clock. Local and network clocks must implement the same contract.
-    /// This interface is intentionally UI-agnostic and GameState-agnostic.
+    /// PROPÃ“SITO:
+    /// Interfaz de abstracciÃ³n para el reloj de partido.
+    /// Define el contrato que deben cumplir tanto los relojes locales como los relojes sincronizados por red.
+    /// DiseÃ±ada deliberadamente para ser agnÃ³stica de la interfaz de usuario (UI) y de la mÃ¡quina de estados (<c>GameStateManager</c>).
     /// </summary>
     public interface IMatchClock
     {
+        /// <summary>Indica si el reloj se encuentra en marcha activa.</summary>
         bool IsRunning { get; }
+
+        /// <summary>Indica si el reloj estÃ¡ temporalmente pausado.</summary>
         bool IsPaused { get; }
 
-        /// <summary>Remaining time in seconds (can be fractional depending on implementation).</summary>
+        /// <summary>Tiempo restante en segundos.</summary>
         float RemainingSeconds { get; }
 
-        /// <summary>Elapsed time in seconds since the clock started.</summary>
+        /// <summary>Tiempo transcurrido en segundos desde que arrancÃ³ el reloj.</summary>
         float ElapsedSeconds { get; }
 
-        /// <summary>Initialize with a fixed duration in seconds. Can be called once per match.</summary>
+        /// <summary>Inicializa el reloj con una duraciÃ³n total fija en segundos.</summary>
         void Initialize(float durationSeconds);
 
-        void StartClock();   // Start from full duration (or from current remaining if you prefer; we'll define later)
+        /// <summary>Pone en marcha el reloj desde su duraciÃ³n configurada.</summary>
+        void StartClock();
+        /// <summary>Pausa el avance del tiempo.</summary>
         void PauseClock();
+        /// <summary>Reanuda el avance del tiempo.</summary>
         void ResumeClock();
+        /// <summary>Detiene el reloj por completo.</summary>
         void StopClock();
 
-        /// <summary>
-        /// Fired when remaining seconds changes (tick). Throttling strategy is implementation-specific.
-        /// </summary>
+        /// <summary>Evento emitido periÃ³dicamente con el tiempo restante actualizado.</summary>
         event Action<float> OnTick;
 
+        /// <summary>Evento emitido al arrancar el reloj.</summary>
         event Action OnStarted;
+        /// <summary>Evento emitido al pausar el reloj.</summary>
         event Action OnPaused;
+        /// <summary>Evento emitido al reanudar el reloj.</summary>
         event Action OnResumed;
 
-        /// <summary>Fired exactly once when it reaches 0 (or below), authoritative depending on implementation.</summary>
+        /// <summary>Evento emitido exactamente una vez cuando el tiempo restante alcanza o cruza el cero.</summary>
         event Action OnExpired;
     }
 }

@@ -1,4 +1,4 @@
-using CapsuleArena.Core.GameLoop.Pause;
+﻿using CapsuleArena.Core.GameLoop.Pause;
 using CapsuleArena.Core.Platform;
 using Unity.Netcode;
 using UnityEngine;
@@ -11,14 +11,31 @@ using CapsuleArena.UI.Networking;
 namespace CapsuleArena.UI.Mobile
 {
     /// <summary>
-    /// HUD tÃ¡ctil conectado a MobileControlsHUD.prefab:
-    /// - LeftJoyStick: Movimiento analÃ³gico (caminar < 0.65, correr >= 0.65) y doble tap para Dash L/R.
-    /// - QuickHitButton: Golpe dÃ©bil.
-    /// - StrongHitButton: Golpe fuerte.
-    /// - JumpButton: Salto.
-    /// - PauseButton: MenÃº de desconexiÃ³n / pausa para salir de la partida.
-    /// - CameraButton: Ciclo de cÃ¡mara (1Âª -> 2Âª -> 3Âª -> 1Âª).
-    /// - Zona derecha transparente: Giro de cÃ¡mara.
+    /// PROPÃ“SITO:
+    /// ImplementaciÃ³n canÃ³nica del sistema de controles tÃ¡ctiles para Android (Fase 13.2 y 13.3).
+    /// Instancia y cablea en runtime el prefab MobileControlsHUD.prefab:
+    /// - LeftJoyStick: Movimiento analÃ³gico (caminar si magnitud &lt; 0.65, correr si &gt;= 0.65)
+    ///   y doble toque en extremos para Dash izquierdo o derecho.
+    /// - QuickHitButton: Golpe dÃ©bil y soporte de "Hold para catch" (retenciÃ³n para atrapar/lanzar el balÃ³n).
+    /// - StrongHitButton: Golpe fuerte y carga de golpe.
+    /// - JumpButton: Salto del jugador.
+    /// - PauseButton: MenÃº de pausa y desconexiÃ³n para salir de la partida.
+    /// - CameraButton: Ciclo entre modos de cÃ¡mara (1Âª persona -> 2Âª persona -> 3Âª persona).
+    /// - Mitad derecha de la pantalla: Giro tÃ¡ctil libre de la cÃ¡mara (delta touch).
+    /// - Liveness check continuo: Evita orfandad del joystick al rotar cÃ¡mara tÃ¡ctil simultÃ¡neamente.
+    /// - OcultaciÃ³n automÃ¡tica durante la cinemÃ¡tica de Game Over y el panel PanelReportEndGame.
+    /// 
+    /// DÃ“NDE SE COLOCA (UNITY):
+    /// Se inicializa automÃ¡ticamente en runtime mediante [RuntimeInitializeOnLoadMethod(AfterSceneLoad)]
+    /// sobre un GameObject persistente DontDestroyOnLoad("MobileTouchControls").
+    /// Tiene [DefaultExecutionOrder(-50)] para alimentarse antes del motor y la cÃ¡mara.
+    /// 
+    /// DEPENDENCIAS E INSPECTOR:
+    /// - PlayerInputHandler: Recibe las inyecciones de movimiento, miradas y botones.
+    /// - MobilePlay: Determina si la sesiÃ³n actual es en dispositivo tÃ¡ctil (IsTouchPlay).
+    /// - CameraModeController: Ejecuta el ciclo de perspectiva de cÃ¡mara.
+    /// - LocalPauseController: Alterna el menÃº de pausa de la sesiÃ³n.
+    /// - OnlineMatchReportEndPanelController / MatchCinematicOverlay: Consultados para ocultaciÃ³n.
     /// </summary>
     [DefaultExecutionOrder(-50)]
     public sealed class MobileTouchControls : MonoBehaviour
@@ -40,6 +57,9 @@ namespace CapsuleArena.UI.Mobile
         private float _lastLeftTapTime = -999f;
         private float _lastRightTapTime = -999f;
 
+        /// <summary>
+        /// Inicializador de arranque automÃ¡tico tras la carga de la primera escena.
+        /// </summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Boot()
         {
@@ -47,6 +67,9 @@ namespace CapsuleArena.UI.Mobile
             EnsureInstance();
         }
 
+        /// <summary>
+        /// Garantiza la existencia del singleton persistente en la aplicaciÃ³n.
+        /// </summary>
         public static MobileTouchControls EnsureInstance()
         {
             var existing = FindFirstObjectByType<MobileTouchControls>(FindObjectsInactive.Include);
@@ -58,22 +81,35 @@ namespace CapsuleArena.UI.Mobile
             return go.AddComponent<MobileTouchControls>();
         }
 
+        /// <summary>
+        /// Bloquea la orientaciÃ³n a horizontal (Landscape) y suscribe eventos de cambio de escena.
+        /// </summary>
         private void Awake()
         {
             MobilePlay.ApplyLandscapeLock();
             SceneManager.sceneLoaded += OnSceneLoaded;
         }
 
+        /// <summary>
+        /// Limpia eventos al destruirse.
+        /// </summary>
         private void OnDestroy()
         {
             SceneManager.sceneLoaded -= OnSceneLoaded;
         }
 
+        /// <summary>
+        /// Re-aplica el bloqueo de orientaciÃ³n horizontal en cada cambio de escena.
+        /// </summary>
         private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
             MobilePlay.ApplyLandscapeLock();
         }
 
+        /// <summary>
+        /// Controla la visibilidad del HUD segÃºn la plataforma y la presencia de jugadores o reportes finales.
+        /// Procesa los eventos tÃ¡ctiles si el HUD debe estar activo.
+        /// </summary>
         private void Update()
         {
             bool show = MobilePlay.IsTouchPlay && FindLocalHandler() != null && !IsEndGameReportVisible();
@@ -105,6 +141,9 @@ namespace CapsuleArena.UI.Mobile
             PollTouches();
         }
 
+        /// <summary>
+        /// Carga e instancia el prefab MobileControlsHUD.prefab configurando su Canvas y CanvasScaler.
+        /// </summary>
         private void BuildHud()
         {
             _built = true;
@@ -159,6 +198,9 @@ namespace CapsuleArena.UI.Mobile
             _btnCamera = FindRect(hudInstance.transform, "CameraButton");
         }
 
+        /// <summary>
+        /// BÃºsqueda recursiva de RectTransform por nombre en la jerarquÃ­a del HUD.
+        /// </summary>
         private static RectTransform FindRect(Transform root, string targetName)
         {
             if (root.name == targetName)
@@ -173,6 +215,10 @@ namespace CapsuleArena.UI.Mobile
             return null;
         }
 
+        /// <summary>
+        /// Muestrea todos los contactos de pantalla activa, verifica la vitalidad de los dedos retenidos,
+        /// procesa joystick, botones y giros, e inyecta los resultados en PlayerInputHandler.
+        /// </summary>
         private void PollTouches()
         {
             var handler = FindLocalHandler();
@@ -193,8 +239,8 @@ namespace CapsuleArena.UI.Mobile
             bool lightHeld = false;
             bool strongHeld = false;
 
-            // 0. Comprobación de liveness de fingers retenidos:
-            // Si el dedo asignado ya no está pulsando activamente la pantalla, liberarlo de inmediato
+            // 0. ComprobaciÃ³n de liveness de fingers retenidos:
+            // Si el dedo asignado ya no estÃ¡ pulsando activamente la pantalla, liberarlo de inmediato
             bool joyStillHeld = false;
             bool lightStillHeld = false;
             bool strongStillHeld = false;
@@ -331,6 +377,9 @@ namespace CapsuleArena.UI.Mobile
             }
         }
 
+        /// <summary>
+        /// EvalÃºa la posiciÃ³n y el delta de un puntero especÃ­fico frente a los botones, el joystick y la zona de cÃ¡mara.
+        /// </summary>
         private void ProcessPointer(
             int fingerId,
             Vector2 screenPos,
@@ -479,12 +528,16 @@ namespace CapsuleArena.UI.Mobile
                 }
             }
 
+            // Mitad derecha de pantalla reservada para giro de cÃ¡mara libre
             if (screenPos.x > Screen.width * 0.35f)
             {
                 look += delta;
             }
         }
 
+        /// <summary>
+        /// Comprueba si un punto de pantalla se encuentra contenido dentro del radio circular del botÃ³n.
+        /// </summary>
         private static bool IsInsideCircleOrRect(RectTransform rt, Vector2 screenPos)
         {
             if (rt == null)
@@ -497,6 +550,9 @@ namespace CapsuleArena.UI.Mobile
             return local.sqrMagnitude <= radius * radius;
         }
 
+        /// <summary>
+        /// Localiza el PlayerInputHandler del jugador local (dueÃ±o de red o local).
+        /// </summary>
         private static PlayerInputHandler FindLocalHandler()
         {
             var handlers = FindObjectsByType<PlayerInputHandler>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
@@ -515,6 +571,9 @@ namespace CapsuleArena.UI.Mobile
             return fallback;
         }
 
+        /// <summary>
+        /// Comprueba si el informe de fin de juego o la cinemÃ¡tica estÃ¡n activos para ocultar los botones tÃ¡ctiles.
+        /// </summary>
         private static bool IsEndGameReportVisible()
         {
             if (Gameplay.Match.MatchCinematicOverlay.IsVisible)

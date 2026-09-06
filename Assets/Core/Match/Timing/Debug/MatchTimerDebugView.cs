@@ -1,14 +1,22 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace CapsuleArena.Core.Match.Timing.Debugging
 {
     /// <summary>
-    /// Inspector-only debug view. Reads timer service and exposes values for runtime verification.
-    /// Not used by gameplay/UI logic.
+    /// PROPÃ“SITO:
+    /// Vista de depuraciÃ³n exclusiva para el Inspector de Unity.
+    /// Lee en tiempo de ejecuciÃ³n los valores internos de <see cref="LocalMatchTimerRunner.Service"/>
+    /// y expone en campos legibles el estado del temporizador (reloj activo, en pausa, segundos restantes
+    /// y formato amigable "MM:SS").
+    /// No contiene lÃ³gica de jugabilidad ni es requerida por la interfaz de usuario final.
+    ///
+    /// DÃ“NDE SE COLOCA (UNITY):
+    /// En el GameObject "MatchSystems" junto al componente <see cref="LocalMatchTimerRunner"/>.
     /// </summary>
     public sealed class MatchTimerDebugView : MonoBehaviour
     {
         [Header("Source")]
+        [Tooltip("Referencia al runner del temporizador que aloja el servicio.")]
         [SerializeField] private CapsuleArena.Core.Match.Timing.LocalMatchTimerRunner timerRunner;
 
         [Header("Runtime (Read Only)")]
@@ -18,12 +26,18 @@ namespace CapsuleArena.Core.Match.Timing.Debugging
         [SerializeField] private float remainingSeconds;
         [SerializeField] private int remainingWholeSeconds;
 
+        /// <summary>Indica si el reloj estÃ¡ corriendo.</summary>
         public bool ClockRunning => clockRunning;
+        /// <summary>Indica si el reloj estÃ¡ en pausa.</summary>
         public bool ClockPaused => clockPaused;
 
         [Header("Formatting")]
+        [Tooltip("Tiempo restante formateado en minutos y segundos (MM:SS).")]
         [SerializeField] private string remainingMMSS;
 
+        /// <summary>
+        /// Auto-enlaza el componente LocalMatchTimerRunner al aÃ±adirlo en el Editor.
+        /// </summary>
         private void Reset()
         {
             // auto-wire if dropped on MatchSystems
@@ -31,6 +45,9 @@ namespace CapsuleArena.Core.Match.Timing.Debugging
                 timerRunner = GetComponent<CapsuleArena.Core.Match.Timing.LocalMatchTimerRunner>();
         }
 
+        /// <summary>
+        /// Actualiza los valores de depuraciÃ³n en cada fotograma.
+        /// </summary>
         private void Update()
         {
             serviceReady = timerRunner != null && timerRunner.Service != null;
@@ -60,4 +77,3 @@ namespace CapsuleArena.Core.Match.Timing.Debugging
         }
     }
 }
-

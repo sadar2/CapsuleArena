@@ -1,29 +1,55 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.InputSystem;
 
 namespace Gameplay.Match
 {
+    /// <summary>
+    /// PROPÃ“SITO:
+    /// Responsable del spawn, inicializaciÃ³n y asignaciÃ³n de esquemas de control para los dos jugadores
+    /// en partidas locales 1vs1 (pantalla dividida).
+    /// Instancia los avatares de ambos contendientes, configura la propiedad de equipo (<see cref="PlayerTeam"/>),
+    /// resuelve el mapeo de mandos / teclado y ratÃ³n (<see cref="PlayerInputBinder"/>) segÃºn la configuraciÃ³n
+    /// seleccionada en <see cref="MatchConfigStore"/>, enlaza las cÃ¡maras al <see cref="SplitScreenConfigurator"/>
+    /// y registra los puntos de reapariciÃ³n en <see cref="PlayerRespawnManager"/>.
+    ///
+    /// DÃ“NDE SE COLOCA (UNITY):
+    /// En el GameObject raÃ­z del tema o gestor de partido local ("LocalMatchBootstrap").
+    /// Se deshabilita automÃ¡ticamente si detecta una sesiÃ³n multijugador online activa.
+    ///
+    /// DEPENDENCIAS E INSPECTOR:
+    /// - <see cref="playerPrefabA"/> / <see cref="playerPrefabB"/>: Prefabs del Jugador A y Jugador B.
+    /// - <see cref="teamASpawn"/> / <see cref="teamBSpawn"/>: Transforms de los puntos de saque inicial 1v1.
+    /// - <see cref="splitScreen"/>: Componente de divisiÃ³n horizontal de la pantalla.
+    /// </summary>
     public class LocalMatchBootstrap : MonoBehaviour
     {
         [Header("Player Prefabs")]
+        [Tooltip("Prefab del avatar del Jugador A (Equipo A).")]
         [SerializeField] private GameObject playerPrefabA;
+        [Tooltip("Prefab del avatar del Jugador B (Equipo B).")]
         [SerializeField] private GameObject playerPrefabB;
 
         [Header("Player Spawns 1v1")]
+        [Tooltip("Punto de apariciÃ³n para el Jugador A.")]
         [SerializeField] private Transform teamASpawn;
+        [Tooltip("Punto de apariciÃ³n para el Jugador B.")]
         [SerializeField] private Transform teamBSpawn;
 
         [Header("Split Screen")]
+        [Tooltip("Componente encargado de particionar la pantalla entre ambas cÃ¡maras.")]
         [SerializeField] private SplitScreenConfigurator splitScreen;
 
         private bool _spawned;
 
+        /// <summary>
+        /// Comprueba si la sesiÃ³n es local; si no hay multijugador Netcode activo, inicia la generaciÃ³n de jugadores.
+        /// </summary>
         private void Start()
         {
             var nm = Unity.Netcode.NetworkManager.Singleton;
             if (nm != null && nm.IsListening)
             {
-                Debug.Log("[LocalMatchBootstrap] Skip: sesión Netcode activa (online).");
+                Debug.Log("[LocalMatchBootstrap] Skip: sesiÃ³n Netcode activa (online).");
                 enabled = false;
                 return;
             }
@@ -32,7 +58,8 @@ namespace Gameplay.Match
         }
 
         /// <summary>
-        /// Llamado por LocalArenaBootstrap (o Start) para spawnear Player_A/B en local.
+        /// Ejecuta el proceso de generaciÃ³n e inicializaciÃ³n de la pareja de jugadores para el partido local.
+        /// Resuelve los puntos de apariciÃ³n, activa la pantalla dividida y actualiza el <see cref="PlayerRespawnManager"/>.
         /// </summary>
         public void SpawnForLocalMatch()
         {
@@ -87,7 +114,7 @@ namespace Gameplay.Match
         }
 
         /// <summary>
-        /// Configura referencias en runtime (temas sin LocalMatchBootstrap en prefab).
+        /// Inyecta dinÃ¡micamente referencias de prefabs, puntos de spawn y divisor de pantalla en tiempo de ejecuciÃ³n.
         /// </summary>
         public void ConfigureForLocalSpawn(
             GameObject prefabA,
@@ -103,6 +130,14 @@ namespace Gameplay.Match
             splitScreen = split;
         }
 
+        /// <summary>
+        /// Procedimiento central de instanciaciÃ³n y cableado de ambos jugadores:
+        /// 1. Instancia inactivos los prefabs con sus orientaciones hacia el campo contrario.
+        /// 2. Asigna equipos (<see cref="Team.TeamA"/> y <see cref="Team.TeamB"/>).
+        /// 3. Normaliza las jerarquÃ­as de fÃ­sicas locales (<see cref="ConfigureLocalPhysicsRoot"/>).
+        /// 4. Asigna los esquemas de entrada mediante <see cref="PlayerInputBinder"/>.
+        /// 5. Activa los avatares y configura el split screen con sus respectivas cÃ¡maras.
+        /// </summary>
         public static void SpawnPair(
             GameObject prefabA,
             GameObject prefabB,
@@ -150,7 +185,7 @@ namespace Gameplay.Match
 
             if (camA == null || camB == null)
             {
-                Debug.LogError("[LocalMatchBootstrap] Faltan cámaras en los prefabs de jugador.");
+                Debug.LogError("[LocalMatchBootstrap] Faltan cÃ¡maras en los prefabs de jugador.");
                 return;
             }
 
@@ -161,6 +196,9 @@ namespace Gameplay.Match
             splitScreen.Apply();
         }
 
+        /// <summary>
+        /// Instancia un prefab en estado inactivo para realizar configuraciones previas a su inicio.
+        /// </summary>
         private static GameObject SpawnInactive(GameObject prefab, Vector3 position, Quaternion rotation)
         {
             var go = Object.Instantiate(prefab, position, rotation);
@@ -168,6 +206,9 @@ namespace Gameplay.Match
             return go;
         }
 
+        /// <summary>
+        /// Desactiva instancias predeterminadas de <see cref="PlayerInput"/> para ceder el control al <see cref="PlayerInputBinder"/>.
+        /// </summary>
         private static void PreparePlayerInput(GameObject player)
         {
             var inputs = player.GetComponentsInChildren<PlayerInput>(true);
@@ -178,6 +219,10 @@ namespace Gameplay.Match
             }
         }
 
+        /// <summary>
+        /// Resuelve el propietario de entrada correspondiente a cada jugador segÃºn la configuraciÃ³n
+        /// guardada en <see cref="MatchConfigStore"/>.
+        /// </summary>
         private static PlayerInputBinder.InputOwner ResolveOwnerForPlayer(int playerIndex)
         {
             PlayerInputType p1 = PlayerInputType.KeyboardMouse;
@@ -209,6 +254,9 @@ namespace Gameplay.Match
             return ToOwner(p2, 0);
         }
 
+        /// <summary>
+        /// Asigna los esquemas de perifÃ©ricos a los binders de ambos jugadores.
+        /// </summary>
         private static void ApplyInputFromConfig(
             PlayerInputBinder binderA,
             PlayerInputBinder binderB,
@@ -245,6 +293,9 @@ namespace Gameplay.Match
             }
         }
 
+        /// <summary>
+        /// Convierte el tipo de perifÃ©rico a su enum de propiedad de entrada.
+        /// </summary>
         private static PlayerInputBinder.InputOwner ToOwner(PlayerInputType type, int gamepadIndex)
         {
             if (type == PlayerInputType.KeyboardMouse)
@@ -255,6 +306,10 @@ namespace Gameplay.Match
                 : PlayerInputBinder.InputOwner.Gamepad1;
         }
 
+        /// <summary>
+        /// Previene conflictos de doble Rigidbody en el avatar local, asegurando que si el cuerpo
+        /// interno posee Rigidbody propio, el del nodo raÃ­z actÃºe de forma cinemÃ¡tica sin colisiones.
+        /// </summary>
         private static void ConfigureLocalPhysicsRoot(GameObject player)
         {
             Transform root = player.transform;
@@ -272,6 +327,9 @@ namespace Gameplay.Match
             }
         }
 
+        /// <summary>
+        /// Inicializa el componente <see cref="PlayerTeam"/> del jugador con su equipo y slot asignado.
+        /// </summary>
         private static void ConfigurePlayer(GameObject player, Team team, int slot)
         {
             var playerTeam = player.GetComponentInChildren<PlayerTeam>(true);

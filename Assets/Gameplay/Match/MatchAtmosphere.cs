@@ -1,10 +1,24 @@
-using CapsuleArena.Core.Match.Timing;
+﻿using CapsuleArena.Core.Match.Timing;
 using UnityEngine;
 
 namespace Gameplay.Match
 {
     /// <summary>
-    /// Primera mitad: SkyboxDay. Segunda mitad: SkyboxSun (sin tinte naranja).
+    /// PROPÃ“SITO:
+    /// Controlador del ciclo ambiental y de iluminaciÃ³n diurna durante el desarrollo del encuentro.
+    /// Transiciona progresivamente el Skybox de la escena desde el cielo matutino/mediodÃ­a
+    /// (<see cref="MatchAtmosphereCatalog.skyboxDay"/>) durante la primera mitad del partido,
+    /// hasta el cielo de atardecer (<see cref="MatchAtmosphereCatalog.skyboxSun"/>) al cruzar la mitad
+    /// del tiempo reglamentario.
+    ///
+    /// DÃ“NDE SE COLOCA (UNITY):
+    /// En el GameObject "MatchSystems" o en la raÃ­z de entorno de las escenas de partido
+    /// ("SceneOnlineMatch", "Training2players").
+    ///
+    /// DEPENDENCIAS:
+    /// - <see cref="MatchAtmosphereCatalog"/> para obtener los materiales de cielo asignados.
+    /// - <see cref="LocalMatchTimerRunner"/> o <see cref="LocalMatchClock"/> para monitorizar el tiempo transcurrido.
+    /// - <see cref="RenderSettings.skybox"/> para modificar el fondo de renderizado global.
     /// </summary>
     public sealed class MatchAtmosphere : MonoBehaviour
     {
@@ -16,6 +30,9 @@ namespace Gameplay.Match
         private bool _captured;
         private float _fallbackElapsed;
 
+        /// <summary>
+        /// Carga el catÃ¡logo de atmÃ³sferas, almacena el skybox original y arranca con el cielo diurno.
+        /// </summary>
         private void OnEnable()
         {
             _catalog = MatchAtmosphereCatalog.Load();
@@ -23,12 +40,18 @@ namespace Gameplay.Match
             ApplySkybox(0f);
         }
 
+        /// <summary>
+        /// Restaura el Skybox original al desactivar el componente o salir de la escena.
+        /// </summary>
         private void OnDisable()
         {
             if (_captured)
                 RenderSettings.skybox = _originalSkybox;
         }
 
+        /// <summary>
+        /// Actualiza la transiciÃ³n del cielo de forma suave e insensible al Time.timeScale (<see cref="Time.unscaledDeltaTime"/>).
+        /// </summary>
         private void Update()
         {
             float target = IsSecondHalf() ? 1f : 0f;
@@ -40,6 +63,9 @@ namespace Gameplay.Match
                 ApplySkybox(0f);
         }
 
+        /// <summary>
+        /// Determina si el partido ha ingresado en su segunda mitad comparando el tiempo restante contra la duraciÃ³n total.
+        /// </summary>
         private bool IsSecondHalf()
         {
             if (!TryGetMatchTime(out float remaining, out float duration) || duration < 1f)
@@ -47,6 +73,10 @@ namespace Gameplay.Match
             return remaining <= duration * 0.5f;
         }
 
+        /// <summary>
+        /// Intenta consultar el tiempo restante y duraciÃ³n del partido desde las distintas fuentes disponibles:
+        /// runner local, reloj de partido o cronÃ³metro fallback basado en <see cref="GameStateManager"/>.
+        /// </summary>
         private bool TryGetMatchTime(out float remaining, out float duration)
         {
             remaining = 0f;
@@ -79,6 +109,9 @@ namespace Gameplay.Match
             return duration > 0.5f;
         }
 
+        /// <summary>
+        /// Resuelve la duraciÃ³n configurada del partido en segundos a partir de las fuentes de configuraciÃ³n activas.
+        /// </summary>
         private static float ResolveConfiguredDuration()
         {
             if (MatchConfigStore.HasConfig && MatchConfigStore.Current != null)
@@ -91,6 +124,9 @@ namespace Gameplay.Match
         private Material DaySky() => _catalog != null ? _catalog.skyboxDay : null;
         private Material SunSky() => _catalog != null ? _catalog.skyboxSun : null;
 
+        /// <summary>
+        /// Preserva el material del Skybox predeterminado en la escena antes de aplicar modificaciones.
+        /// </summary>
         private void CaptureEnvironment()
         {
             if (_captured)
@@ -99,6 +135,9 @@ namespace Gameplay.Match
             _originalSkybox = RenderSettings.skybox;
         }
 
+        /// <summary>
+        /// Asigna el Skybox activo en <see cref="RenderSettings.skybox"/> segÃºn el factor de mezcla (0 = DÃ­a, 1 = Atardecer).
+        /// </summary>
         private void ApplySkybox(float t)
         {
             _blend = Mathf.Clamp01(t);

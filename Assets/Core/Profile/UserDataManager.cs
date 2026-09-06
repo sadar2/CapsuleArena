@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using UnityEngine;
 using CapsuleArena.Core.Auth;
@@ -7,35 +7,38 @@ using CapsuleArena.Core.Profile.Models;
 namespace CapsuleArena.Core.Profile
 {
     /// <summary>
-    /// Gestor central del perfil de usuario (armario + displayName).
+    /// PROPÃ“SITO:
+    /// Gestor central del perfil de usuario (armario de cÃ¡psulas y nombre pÃºblico de jugador).
     ///
     /// RESPONSABILIDADES:
-    /// - Cargar / crear / guardar UserProfile (caché JSON local).
-    /// - Hidratar desde GET /me o login (fuente de verdad: Postgres).
-    /// - Guardar displayName + cápsula activa con PUT /me/profile.
-    /// - Exponer API limpia para la UI (ClosetPanelController) y para gameplay/red.
+    /// - Cargar, crear y persistir el <see cref="UserProfile"/> localmente en formato JSON
+    ///   (<c>Application.persistentDataPath/profiles/{userId}.json</c>).
+    /// - Hidratar el perfil desde la base de datos backend (PostgreSQL) a travÃ©s de los datos
+    ///   recibidos tras el login o en el endpoint GET /me (<see cref="ApplyFromServer"/>).
+    /// - Transmitir y guardar el displayName y la cÃ¡psula activa seleccionada mediante PUT /me/profile (<see cref="SaveClosetToServer"/>).
+    /// - Sincronizar el nombre pÃºblico con <see cref="AuthSession"/> para su consumo en chat, marcadores y red.
+    /// - Exponer mÃ©todos limpios para la interfaz del vestidor (<c>ClosetPanelController</c>).
     ///
-    /// RUTA DE GUARDADO:
-    ///   Application.persistentDataPath/profiles/{userId}.json
+    /// DÃ“NDE SE COLOCA (UNITY):
+    /// En el GameObject "UserDataManager" (generalmente bajo "AuthSystems" en la escena de Login o MainMenu).
+    /// Posee comportamiento <see cref="Object.DontDestroyOnLoad"/> para persistir entre escenas.
     ///
-    /// CICLO DE VIDA:
-    /// 1) AuthSession hace SignIn / restaura sesión.
-    /// 2) UserDataManager.LoadOrCreateForCurrentUser() carga (o crea) el JSON.
-    /// 3) ClosetPanelController lee/escribe displayName y activeSlotIndex.
-    /// 4) Cada cambio válido se guarda a disco con Save().
-    ///
-    /// Este objeto es DontDestroyOnLoad para sobrevivir cambios de escena.
+    /// DEPENDENCIAS:
+    /// - Singleton accesible vÃ­a <see cref="Instance"/> o con creaciÃ³n dinÃ¡mica vÃ­a <see cref="EnsureInstance"/>.
+    /// - <see cref="AuthSession"/> para coordinar eventos de cambio de sesiÃ³n y credenciales.
+    /// - <see cref="CapsuleModelCatalog"/> para asegurar los modelos en los slots.
+    /// - <see cref="AccountApiClient"/> para llamadas HTTP a la API REST de cuenta.
     /// </summary>
     public sealed class UserDataManager : MonoBehaviour
     {
+        /// <summary>Instancia singleton activa en el ciclo de vida del juego.</summary>
         public static UserDataManager Instance { get; private set; }
 
         private const string ProfilesFolderName = "profiles";
 
         /// <summary>
-        /// Garantiza que exista un UserDataManager en runtime.
-        /// Si no hay ninguno en la escena (AuthSystems), crea uno DontDestroyOnLoad.
-        /// Llámalo desde Login o Closet si hace falta.
+        /// Garantiza que exista un UserDataManager en tiempo de ejecuciÃ³n.
+        /// Si no existe ninguna instancia en la escena, crea un GameObject DontDestroyOnLoad.
         /// </summary>
         public static UserDataManager EnsureInstance()
         {
@@ -49,35 +52,39 @@ namespace CapsuleArena.Core.Profile
         }
 
         [Header("Runtime (solo lectura en Inspector)")]
+        [Tooltip("Perfil del usuario activo cargado en memoria.")]
         [SerializeField] private UserProfile currentProfile;
+        [Tooltip("Indica si hay un perfil cargado vÃ¡lidamente.")]
         [SerializeField] private bool isLoaded;
 
-        /// <summary>Perfil cargado del usuario actual (null si aún no hay).</summary>
+        /// <summary>Perfil cargado del usuario actual (null si aÃºn no hay sesiÃ³n iniciada).</summary>
         public UserProfile CurrentProfile => currentProfile;
 
-        /// <summary>True si hay un perfil válido en memoria.</summary>
+        /// <summary>True si hay un perfil vÃ¡lido en memoria.</summary>
         public bool IsLoaded => isLoaded && currentProfile != null;
 
-        /// <summary>Atajo: displayName del perfil (o vacío).</summary>
+        /// <summary>Atajo: nombre pÃºblico visible del perfil activo.</summary>
         public string DisplayName => currentProfile != null ? currentProfile.displayName : "";
 
-        /// <summary>Atajo: índice de cápsula activa (0..3, o 0 por defecto).</summary>
+        /// <summary>Atajo: Ã­ndice de la casilla activa del armario (0..3).</summary>
         public int ActiveSlotIndex =>
             currentProfile != null ? currentProfile.activeSlotIndex : UserProfile.DefaultActiveSlotIndex;
 
-        /// <summary>Atajo: modelId de la cápsula activa.</summary>
+        /// <summary>Atajo: identificador lÃ³gico del modelo de cÃ¡psula equipado.</summary>
         public string ActiveModelId =>
             currentProfile != null ? currentProfile.GetActiveModelId() : UserProfile.DefaultModelId;
 
         /// <summary>
-        /// Se dispara cada vez que el perfil cambia y se guarda
-        /// (útil para refrescar UI, HUD, etc.).
+        /// Evento emitido cada vez que el perfil sufre alteraciones y se guarda exitosamente.
         /// </summary>
         public event Action<UserProfile> OnProfileChanged;
 
         private static string ProfilesDir
             => Path.Combine(Application.persistentDataPath, ProfilesFolderName);
 
+        /// <summary>
+        /// Configura el singleton inmortal entre escenas y busca cargar el perfil si ya existe autenticaciÃ³n previa.
+        /// </summary>
         private void Awake()
         {
             if (Instance != null)
@@ -89,23 +96,32 @@ namespace CapsuleArena.Core.Profile
             Instance = this;
             DontDestroyOnLoad(gameObject);
 
-            // Si AuthSession ya restauró sesión en Awake, cargamos perfil ya.
-            // Si el login ocurre después, Login/Closet llamarán LoadOrCreate explícitamente.
+            // Si AuthSession ya restaurÃ³ sesiÃ³n en Awake, cargamos perfil ya.
+            // Si el login ocurre despuÃ©s, Login/Closet llamarÃ¡n LoadOrCreate explÃ­citamente.
             TryLoadAfterAuth();
         }
 
+        /// <summary>
+        /// Se suscribe a cambios de estado de autenticaciÃ³n en AuthSession.
+        /// </summary>
         private void OnEnable()
         {
             if (AuthSession.Instance != null)
                 AuthSession.Instance.OnAuthStateChanged += HandleAuthStateChanged;
         }
 
+        /// <summary>
+        /// Desvincula el evento al deshabilitarse.
+        /// </summary>
         private void OnDisable()
         {
             if (AuthSession.Instance != null)
                 AuthSession.Instance.OnAuthStateChanged -= HandleAuthStateChanged;
         }
 
+        /// <summary>
+        /// Carga el perfil al autenticarse o lo limpia de memoria al cerrar sesiÃ³n.
+        /// </summary>
         private void HandleAuthStateChanged(AuthState state)
         {
             if (state == AuthState.Authenticated)
@@ -115,7 +131,7 @@ namespace CapsuleArena.Core.Profile
         }
 
         /// <summary>
-        /// Intenta cargar el perfil si ya hay sesión autenticada.
+        /// Intenta cargar el perfil si ya existe una sesiÃ³n autenticada activa.
         /// </summary>
         public void TryLoadAfterAuth()
         {
@@ -124,9 +140,8 @@ namespace CapsuleArena.Core.Profile
         }
 
         /// <summary>
-        /// Carga el JSON del usuario autenticado.
-        /// Si no existe archivo → crea perfil nuevo con displayName del AuthSession
-        /// (normalmente el prefijo del email) y lo guarda.
+        /// Carga el archivo JSON local del usuario actualmente autenticado en <see cref="AuthSession"/>.
+        /// Si no existe archivo previo, genera uno nuevo con el nombre de usuario de la sesiÃ³n y lo guarda.
         /// </summary>
         public bool LoadOrCreateForCurrentUser()
         {
@@ -144,13 +159,13 @@ namespace CapsuleArena.Core.Profile
         }
 
         /// <summary>
-        /// Carga o crea el perfil de un userId concreto.
+        /// Carga o crea el perfil local correspondiente al <paramref name="userId"/> indicado.
         /// </summary>
         public bool LoadOrCreate(string userId, string fallbackDisplayName)
         {
             if (string.IsNullOrWhiteSpace(userId))
             {
-                Debug.LogError("[UserDataManager] userId vacío.");
+                Debug.LogError("[UserDataManager] userId vacÃ­o.");
                 return false;
             }
 
@@ -167,16 +182,16 @@ namespace CapsuleArena.Core.Profile
 
                     if (loaded == null)
                     {
-                        Debug.LogWarning($"[UserDataManager] JSON inválido en {path}. Se crea perfil nuevo.");
+                        Debug.LogWarning($"[UserDataManager] JSON invÃ¡lido en {path}. Se crea perfil nuevo.");
                         currentProfile = UserProfile.CreateNew(userId, fallbackDisplayName);
                         ApplyCatalogModelsIfNeeded(currentProfile, force: true);
                     }
                     else
                     {
                         currentProfile = loaded;
-                        currentProfile.userId = userId; // por si el fichero venía incompleto
+                        currentProfile.userId = userId; // por si el fichero venÃ­a incompleto
                         currentProfile.EnsureSlotsValid();
-                        // Siempre alinea modelIds de slots con el catálogo (evita JSON viejos con todo default)
+                        // Siempre alinea modelIds de slots con el catÃ¡logo (evita JSON viejos con todo default)
                         ApplyCatalogModelsIfNeeded(currentProfile, force: true);
 
                         if (string.IsNullOrWhiteSpace(currentProfile.displayName))
@@ -194,7 +209,7 @@ namespace CapsuleArena.Core.Profile
             }
             else
             {
-                // Primera vez que este usuario entra → perfil nuevo con 4 slots del catálogo
+                // Primera vez que este usuario entra -> perfil nuevo con 4 slots del catÃ¡logo
                 currentProfile = UserProfile.CreateNew(userId, fallbackDisplayName);
                 ApplyCatalogModelsIfNeeded(currentProfile, force: true);
                 Debug.Log($"[UserDataManager] Perfil nuevo creado para userId={userId}");
@@ -214,8 +229,7 @@ namespace CapsuleArena.Core.Profile
         }
 
         /// <summary>
-        /// Hidrata el perfil desde la API (login o GET /me).
-        /// Si el servidor aún no envía cápsulas, cae al JSON local + catálogo.
+        /// Hidrata el perfil local con la informaciÃ³n autoritativa recibida del servidor backend (login o GET /me).
         /// </summary>
         public void ApplyFromServer(string userId, string displayName, CapsulesDto capsules)
         {
@@ -227,7 +241,7 @@ namespace CapsuleArena.Core.Profile
 
             if (!HasValidCapsules(capsules))
             {
-                AuthTrace.Warn("Perfil: la API no envió cápsulas. Se usa JSON local / catálogo.");
+                AuthTrace.Warn("Perfil: la API no enviÃ³ cÃ¡psulas. Se usa JSON local / catÃ¡logo.");
                 LoadOrCreate(userId, displayName);
                 return;
             }
@@ -257,8 +271,8 @@ namespace CapsuleArena.Core.Profile
         }
 
         /// <summary>
-        /// Valida y guarda nombre + slot activo en Postgres (PUT /me/profile).
-        /// El JSON local solo se actualiza si el servidor responde 200.
+        /// Valida y transmite la actualizaciÃ³n del nombre y cÃ¡psula activa al backend Postgres mediante PUT /me/profile.
+        /// Si el backend responde 200 OK, actualiza el perfil en memoria y lo persiste localmente.
         /// </summary>
         public void SaveClosetToServer(string newDisplayName, int slotIndex, Action<bool, string> onDone)
         {
@@ -276,7 +290,7 @@ namespace CapsuleArena.Core.Profile
 
             if (AuthSession.Instance == null || !AuthSession.Instance.IsAuthenticated)
             {
-                onDone?.Invoke(false, "No hay sesión.");
+                onDone?.Invoke(false, "No hay sesiÃ³n.");
                 return;
             }
 
@@ -300,7 +314,7 @@ namespace CapsuleArena.Core.Profile
                     if (result == null || !result.ok)
                     {
                         string message = result != null ? result.userMessage : "No se pudo guardar el perfil.";
-                        AuthTrace.Warn("Perfil PUT falló → " + (result != null ? result.errorCode : "null"));
+                        AuthTrace.Warn("Perfil PUT fallÃ³ -> " + (result != null ? result.errorCode : "null"));
                         onDone?.Invoke(false, message);
                         return;
                     }
@@ -363,7 +377,7 @@ namespace CapsuleArena.Core.Profile
         }
 
         /// <summary>
-        /// Guarda el perfil actual en disco (JSON pretty-print).
+        /// Guarda el perfil actual en disco en formato JSON formateado.
         /// </summary>
         public bool Save()
         {
@@ -381,8 +395,8 @@ namespace CapsuleArena.Core.Profile
             try
             {
                 string json = JsonUtility.ToJson(currentProfile, prettyPrint: true);
-            File.WriteAllText(path, json);
-            Debug.Log($"[UserDataManager] Save OK → {path}");
+                File.WriteAllText(path, json);
+                Debug.Log($"[UserDataManager] Save OK -> {path}");
                 return true;
             }
             catch (Exception ex)
@@ -393,8 +407,7 @@ namespace CapsuleArena.Core.Profile
         }
 
         /// <summary>
-        /// Cambia el displayName de la cuenta (único para todas las cápsulas).
-        /// Valida formato y unicidad local (otros perfiles en el mismo PC).
+        /// Cambia el nombre pÃºblico de la cuenta tras validar formato y unicidad local.
         /// </summary>
         public bool TrySetDisplayName(string newName, out string error)
         {
@@ -411,11 +424,11 @@ namespace CapsuleArena.Core.Profile
 
             string trimmed = newName.Trim();
 
-            // Unicidad LOCAL (misma máquina / carpeta profiles).
-            // Más adelante, con backend real, se validará en servidor.
+            // Unicidad LOCAL (misma mÃ¡quina / carpeta profiles).
+            // MÃ¡s adelante, con backend real, se validarÃ¡ en servidor.
             if (!IsDisplayNameAvailableLocally(trimmed, currentProfile.userId))
             {
-                error = "Ese nombre ya está en uso.";
+                error = "Ese nombre ya estÃ¡ en uso.";
                 return false;
             }
 
@@ -427,8 +440,7 @@ namespace CapsuleArena.Core.Profile
         }
 
         /// <summary>
-        /// Selecciona qué cápsula del armario queda activa (0..3).
-        /// Si el índice es inválido → fuerza slot 0 (Standard).
+        /// Modifica la casilla activa del armario (0..3) y persiste los cambios.
         /// </summary>
         public bool TrySetActiveSlot(int slotIndex, out string error)
         {
@@ -442,7 +454,7 @@ namespace CapsuleArena.Core.Profile
 
             if (slotIndex < 0 || slotIndex >= UserProfile.SlotCount)
             {
-                // Regla de negocio: si no hay selección válida → Standard (0)
+                // Regla de negocio: si no hay selecciÃ³n vÃ¡lida -> Standard (0)
                 slotIndex = UserProfile.DefaultActiveSlotIndex;
             }
 
@@ -457,8 +469,7 @@ namespace CapsuleArena.Core.Profile
         }
 
         /// <summary>
-        /// Valida formato del displayName (longitud y caracteres).
-        /// No comprueba unicidad (eso es IsDisplayNameAvailableLocally).
+        /// Valida la longitud y caracteres permitidos en el nombre de jugador.
         /// </summary>
         public static bool ValidateDisplayNameFormat(string name, out string error)
         {
@@ -466,13 +477,13 @@ namespace CapsuleArena.Core.Profile
 
             if (string.IsNullOrWhiteSpace(name))
             {
-                error = "El nombre no puede estar vacío.";
+                error = "El nombre no puede estar vacÃ­o.";
                 return false;
             }
 
             string trimmed = name.Trim();
 
-            // Límites razonables para UI/chat/marcadores
+            // LÃ­mites razonables para UI/chat/marcadores
             const int minLen = 3;
             const int maxLen = 24;
 
@@ -482,12 +493,12 @@ namespace CapsuleArena.Core.Profile
                 return false;
             }
 
-            // Letras, números, espacios y _ -
+            // Letras, nÃºmeros, espacios y _ -
             foreach (char c in trimmed)
             {
                 if (!(char.IsLetterOrDigit(c) || c == ' ' || c == '_' || c == '-'))
                 {
-                    error = "Solo letras, números, espacios, _ y -.";
+                    error = "Solo letras, nÃºmeros, espacios, _ y -.";
                     return false;
                 }
             }
@@ -496,8 +507,7 @@ namespace CapsuleArena.Core.Profile
         }
 
         /// <summary>
-        /// Comprueba si el displayName está libre entre los JSON locales de profiles/.
-        /// Ignora el propio userId (permite guardar el mismo nombre que ya tienes).
+        /// Comprueba si el nombre estÃ¡ libre entre los archivos JSON locales de profiles/.
         /// </summary>
         public bool IsDisplayNameAvailableLocally(string displayName, string exceptUserId)
         {
@@ -541,7 +551,7 @@ namespace CapsuleArena.Core.Profile
         }
 
         /// <summary>
-        /// Limpia el perfil en memoria (logout).
+        /// Limpia el perfil en memoria al cerrar sesiÃ³n.
         /// </summary>
         public void ClearRuntimeProfile()
         {
@@ -558,7 +568,7 @@ namespace CapsuleArena.Core.Profile
         }
 
         /// <summary>
-        /// Sincroniza modelIds de cada slot con el catálogo (0=default, 1=red, 2=blue, 3=green).
+        /// Sincroniza modelIds de cada slot con el catÃ¡logo (0=default, 1=red, 2=blue, 3=green).
         /// </summary>
         private static void ApplyCatalogModelsIfNeeded(UserProfile profile, bool force = true)
         {

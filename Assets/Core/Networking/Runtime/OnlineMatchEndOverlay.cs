@@ -1,4 +1,4 @@
-using TMPro;
+﻿using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -6,14 +6,26 @@ using UnityEngine.UI;
 namespace CapsuleArena.Core.Networking.Runtime
 {
     /// <summary>
-    /// Overlay de fin de partida online.
-    /// Click izq/der, Espacio o Intro → oculta y vuelve al menú principal.
+    /// PROPÃ“SITO:
+    /// Capa de presentaciÃ³n superpuesta (Overlay) para el fin de partida en partidas online.
+    /// Despliega el resultado final (victoria, derrota o empate) e inhabilita entradas de gameplay.
+    /// Permite al usuario cerrar la pantalla y retornar al menÃº principal mediante un clic de ratÃ³n,
+    /// pulsaciÃ³n de barra espaciadora o tecla Intro.
+    ///
+    /// DÃ“NDE SE COLOCA:
+    /// Clase estÃ¡tica que construye su Canvas persistente mediante <see cref="Object.DontDestroyOnLoad"/>
+    /// en tiempo de ejecuciÃ³n. Invocada por <see cref="OnlineLobbyService2"/> y <see cref="NetworkMatchBootstrapOnline"/>.
     /// </summary>
     public static class OnlineMatchEndOverlay
     {
         private static GameObject _root;
         private static OnlineMatchEndDismissDriver _driver;
 
+        /// <summary>
+        /// Muestra el overlay de fin de partida con titular y mensaje explicativo.
+        /// </summary>
+        /// <param name="headline">Encabezado principal (e.g. "Â¡Victoria!", "Â¡Derrota!").</param>
+        /// <param name="detail">Detalle de puntuaciÃ³n o motivo de fin.</param>
         public static void Show(string headline, string detail)
         {
             EnsureBuilt();
@@ -29,12 +41,16 @@ namespace CapsuleArena.Core.Networking.Runtime
                 _driver.Arm();
         }
 
+        /// <summary>Oculta el overlay visual.</summary>
         public static void Hide()
         {
             if (_root != null)
                 _root.SetActive(false);
         }
 
+        /// <summary>
+        /// Construye el Canvas y panel UI en runtime si aÃºn no existen.
+        /// </summary>
         private static void EnsureBuilt()
         {
             if (_root != null)
@@ -63,12 +79,12 @@ namespace CapsuleArena.Core.Networking.Runtime
             img.color = new Color(0f, 0f, 0f, 0.72f);
             img.raycastTarget = false;
 
-            CreateTmp(panel.transform, "Headline", "¡Fin del Juego!", 56, new Vector2(0.5f, 0.62f));
+            CreateTmp(panel.transform, "Headline", "Â¡Fin del Juego!", 56, new Vector2(0.5f, 0.62f));
             CreateTmp(panel.transform, "Detail", "", 36, new Vector2(0.5f, 0.48f));
             CreateTmp(
                 panel.transform,
                 "Hint",
-                "Click · Espacio · Intro para volver al menú",
+                "Click â€¢ Espacio â€¢ Intro para volver al menÃº",
                 24,
                 new Vector2(0.5f, 0.28f));
         }
@@ -92,7 +108,9 @@ namespace CapsuleArena.Core.Networking.Runtime
     }
 
     /// <summary>
-    /// Escucha input (Input System) mientras el overlay está visible.
+    /// PROPÃ“SITO:
+    /// Controlador mono-comportamiento que escucha eventos de entrada del nuevo Input System
+    /// mientras el overlay de fin de partida estÃ¡ desplegado en pantalla.
     /// </summary>
     public sealed class OnlineMatchEndDismissDriver : MonoBehaviour
     {
@@ -100,14 +118,19 @@ namespace CapsuleArena.Core.Networking.Runtime
         private bool _dismissed;
         private float _armAt = -1f;
 
+        /// <summary>
+        /// Arma el disparador con un retardo de gracia (0.35s) para evitar que pulsaciones residuales cierren el menÃº instantÃ¡neamente.
+        /// </summary>
         public void Arm()
         {
             _dismissed = false;
             _armed = true;
-            // Evita que el mismo frame / click residual cierre al instante.
             _armAt = Time.unscaledTime + 0.35f;
         }
 
+        /// <summary>
+        /// Detecta clics o teclas de escape para abandonar hacia el menÃº principal.
+        /// </summary>
         private void Update()
         {
             if (!_armed || _dismissed)
@@ -143,9 +166,12 @@ namespace CapsuleArena.Core.Networking.Runtime
             DismissToMainMenu();
         }
 
+        /// <summary>
+        /// Oculta el overlay, restablece el cursor y solicita el retorno limpio a la escena de menÃº principal.
+        /// </summary>
         private static void DismissToMainMenu()
         {
-            Debug.Log("[OnlineMatchEndOverlay] Dismiss → MainMenu");
+            Debug.Log("[OnlineMatchEndOverlay] Dismiss -> MainMenu");
             OnlineMatchEndOverlay.Hide();
             OnlineLobbyService2.RestoreMenuCursor();
 

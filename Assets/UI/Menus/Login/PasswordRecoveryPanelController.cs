@@ -1,4 +1,4 @@
-using CapsuleArena.Core.Auth;
+﻿using CapsuleArena.Core.Auth;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
@@ -8,11 +8,27 @@ using UnityEngine.UI;
 namespace CapsuleArena.UI.Menus.Login
 {
     /// <summary>
-    /// Overlay de recuperar contraseña en Scene_Login (Fase 9.3).
-    /// Código mock temporal: 1983 (sin envío de email).
+    /// =================================================================================================
+    /// PROPÃ“SITO:
+    /// Controlador del formulario de restablecimiento de contraseÃ±a en Scene_Login (Fase 9.3).
+    /// Permite al usuario recuperar el acceso a su cuenta en dos pasos:
+    /// 1. Solicitud de cÃ³digo: EnvÃ­a el email a POST /auth/forgot-password.
+    /// 2. ConfirmaciÃ³n de nueva contraseÃ±a: EnvÃ­a email, cÃ³digo de verificaciÃ³n y la nueva clave
+    ///    a POST /auth/reset-password.
+    /// Para el entorno de desarrollo y pruebas de TFG, utiliza el cÃ³digo mock 1983 sin envÃ­o de email.
+    ///
+    /// DÃ“NDE SE COLOCA (UNITY):
+    /// Se ubica en el GameObject "PanelPasswordRecovery" hijo del Canvas en Scene_Login.
+    ///
+    /// DEPENDENCIAS E INSPECTOR:
+    /// - emailInput, codeInput, newPasswordInput, confirmPasswordInput: Campos de texto del formulario.
+    /// - sendCodeButton, confirmButton, returnButton: Botones interactivos.
+    /// - statusText / errorText: Etiquetas de estado y mensajes de error.
+    /// =================================================================================================
     /// </summary>
     public sealed class PasswordRecoveryPanelController : MonoBehaviour
     {
+        /// <summary>CÃ³digo mock de recuperaciÃ³n utilizado en el backend durante el desarrollo del TFG.</summary>
         public const string MockResetCode = "1983";
 
         private const string PanelObjectName = "PanelPasswordRecovery";
@@ -34,6 +50,7 @@ namespace CapsuleArena.UI.Menus.Login
         private bool _busy;
         private int _requestId;
 
+        /// <summary>Inicializa bindings y asegura que el panel arranque cerrado.</summary>
         private void Awake()
         {
             ResolveBindings();
@@ -43,8 +60,12 @@ namespace CapsuleArena.UI.Menus.Login
             ClearMessages();
         }
 
+        /// <summary>Indica si el panel de recuperaciÃ³n estÃ¡ actualmente abierto.</summary>
         public bool IsOpen => panelRoot != null && panelRoot.activeSelf;
 
+        /// <summary>
+        /// Garantiza la existencia del controlador en la escena buscÃ¡ndolo o agregÃ¡ndolo al Canvas de Login.
+        /// </summary>
         public static PasswordRecoveryPanelController EnsureInstance()
         {
             var existing = FindFirstObjectByType<PasswordRecoveryPanelController>(FindObjectsInactive.Include);
@@ -67,13 +88,16 @@ namespace CapsuleArena.UI.Menus.Login
 
             if (loginCanvas == null)
             {
-                Debug.LogError("[PasswordRecovery] No hay Canvas para añadir el controlador.");
+                Debug.LogError("[PasswordRecovery] No hay Canvas para aÃ±adir el controlador.");
                 return null;
             }
 
             return loginCanvas.gameObject.AddComponent<PasswordRecoveryPanelController>();
         }
 
+        /// <summary>
+        /// Despliega el panel de recuperaciÃ³n ocultando el panel de login.
+        /// </summary>
         public void Open()
         {
             ResolveBindings();
@@ -95,14 +119,16 @@ namespace CapsuleArena.UI.Menus.Login
             ClearMessages();
             panelRoot.SetActive(true);
             panelRoot.transform.SetAsLastSibling();
-            SetStatus("Introduce tu email y pulsa enviar código.");
+            SetStatus("Introduce tu email y pulsa enviar cÃ³digo.");
         }
 
+        /// <summary>Cierra el panel y restaura la vista del login.</summary>
         public void Close()
         {
             CloseInternal(showLogin: true);
         }
 
+        /// <summary>Cierra el panel sin restaurar la vista del login.</summary>
         public void CloseWithoutShowingLogin()
         {
             CloseInternal(showLogin: false);
@@ -119,6 +145,9 @@ namespace CapsuleArena.UI.Menus.Login
                 loginPanel.SetActive(true);
         }
 
+        /// <summary>
+        /// EnvÃ­a la peticiÃ³n para solicitar el cÃ³digo de recuperaciÃ³n al backend.
+        /// </summary>
         private void OnSendCode()
         {
             if (_busy)
@@ -142,14 +171,17 @@ namespace CapsuleArena.UI.Menus.Login
                 _busy = false;
                 if (result == null || !result.ok)
                 {
-                    SetError(result != null ? result.userMessage : "No se pudo pedir el código.");
+                    SetError(result != null ? result.userMessage : "No se pudo pedir el cÃ³digo.");
                     return;
                 }
 
-                SetStatus($"Código temporal (sin email): {MockResetCode}");
+                SetStatus($"CÃ³digo temporal (sin email): {MockResetCode}");
             });
         }
 
+        /// <summary>
+        /// Valida y confirma la nueva contraseÃ±a junto con el cÃ³digo recibido.
+        /// </summary>
         private void OnConfirm()
         {
             if (_busy)
@@ -163,19 +195,19 @@ namespace CapsuleArena.UI.Menus.Login
 
             if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(code))
             {
-                SetError("Email y código son obligatorios.");
+                SetError("Email y cÃ³digo son obligatorios.");
                 return;
             }
 
             if (string.IsNullOrEmpty(password) || password.Length < 8)
             {
-                SetError("La contraseña debe tener al menos 8 caracteres.");
+                SetError("La contraseÃ±a debe tener al menos 8 caracteres.");
                 return;
             }
 
             if (password != confirm)
             {
-                SetError("Las contraseñas no coinciden.");
+                SetError("Las contraseÃ±as no coinciden.");
                 return;
             }
 
@@ -189,15 +221,16 @@ namespace CapsuleArena.UI.Menus.Login
                 _busy = false;
                 if (result == null || !result.ok)
                 {
-                    SetError(result != null ? result.userMessage : "No se pudo cambiar la contraseña.");
+                    SetError(result != null ? result.userMessage : "No se pudo cambiar la contraseÃ±a.");
                     return;
                 }
 
-                AuthFeedback.Set("Contraseña actualizada. Inicia sesión.");
+                AuthFeedback.Set("ContraseÃ±a actualizada. Inicia sesiÃ³n.");
                 Close();
             });
         }
 
+        /// <summary>Resuelve las referencias de la UI por nombre dentro del panel.</summary>
         private void ResolveBindings()
         {
             if (panelRoot == null)
@@ -226,6 +259,7 @@ namespace CapsuleArena.UI.Menus.Login
                 errorText = FindTmp(root, "ErrorText");
         }
 
+        /// <summary>Resuelve los campos de entrada de contraseÃ±as por posiciÃ³n vertical si comparten nombre.</summary>
         private void ResolvePasswordInputs(Transform root)
         {
             if (newPasswordInput != null && confirmPasswordInput != null)
@@ -273,6 +307,7 @@ namespace CapsuleArena.UI.Menus.Login
                 confirmPasswordInput = confirm != null ? confirm : second;
         }
 
+        /// <summary>Vincula los eventos de clic a los botones interactivos.</summary>
         private void WireClicks()
         {
             if (_wired)

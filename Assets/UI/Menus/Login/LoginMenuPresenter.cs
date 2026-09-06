@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.SceneManagement;
 using TMPro;
 using UnityEngine.UI;
@@ -9,18 +9,54 @@ using CapsuleArena.UI;
 namespace CapsuleArena.UI.Menus.Login
 {
     /// <summary>
-    /// Pantalla de arranque (Scene_Login): login contra CapsuleArena-Server.
-    /// El registro vive en RegisterPanel.
+    /// =================================================================================================
+    /// PROPÃ“SITO:
+    /// Presentador de interfaz de usuario de la pantalla de acceso (Scene_Login).
+    /// Controla el flujo completo de autenticaciÃ³n contra el backend de CapsuleArena (Canal 1):
+    /// - Entrada y validaciÃ³n de credenciales (email y contraseÃ±a).
+    /// - RestauraciÃ³n automÃ¡tica de sesiones previas en disco mediante AuthTokenStore y GET /me.
+    /// - PeticiÃ³n de login HTTP (POST /auth/login) y almacenamiento de sesiÃ³n en memoria en AuthSession.
+    /// - Apertura inmediata del canal WebSocket de sesiÃ³n concurrente Ãºnica (AccountSessionWebSocketClient).
+    /// - SincronizaciÃ³n del perfil de usuario y ranuras cosmÃ©ticas en UserDataManager.
+    /// - TransiciÃ³n fluida con fundido a negro (FadeOut) hacia el menÃº principal (Scene_MainMenu) mediante PanelTransitionController.
+    /// - NavegaciÃ³n hacia los diÃ¡logos de Registro de cuenta y RecuperaciÃ³n de contraseÃ±a.
+    ///
+    /// DÃ“NDE SE COLOCA (UNITY):
+    /// Se adjunta al GameObject "LoginPanel" o Canvas de login en la escena Scene_Login.
+    ///
+    /// DEPENDENCIAS E INSPECTOR:
+    /// - emailInput / passwordInput: Campos de texto para credenciales.
+    /// - acceptButton: BotÃ³n de confirmaciÃ³n de inicio de sesiÃ³n.
+    /// - quitButton: BotÃ³n para salir de la aplicaciÃ³n.
+    /// - registerButton: Abre el panel de registro (RegisterPanelController).
+    /// - forgotPasswordButton: Abre el panel de recuperaciÃ³n (PasswordRecoveryPanelController).
+    /// - errorText: Etiqueta de texto para presentar errores amigables o mensajes de estado.
+    /// - panelBackground / sprites: GrÃ¡ficos de fondo de pantalla.
+    /// - mainMenuSceneName: Nombre de la escena a cargar tras el login ("Scene_MainMenu").
+    /// =================================================================================================
     /// </summary>
     public sealed class LoginMenuPresenter : MonoBehaviour
     {
         [Header("UI References")]
+        [Tooltip("Campo de entrada para el correo electrÃ³nico del usuario.")]
         [SerializeField] private TMP_InputField emailInput;
+
+        [Tooltip("Campo de entrada para la contraseÃ±a.")]
         [SerializeField] private TMP_InputField passwordInput;
+
+        [Tooltip("BotÃ³n para procesar el formulario de inicio de sesiÃ³n.")]
         [SerializeField] private Button acceptButton;
+
+        [Tooltip("BotÃ³n para cerrar la aplicaciÃ³n.")]
         [SerializeField] private Button quitButton;
+
+        [Tooltip("BotÃ³n para desplegar el formulario de nuevo usuario.")]
         [SerializeField] private Button registerButton;
+
+        [Tooltip("BotÃ³n para abrir el panel de restablecimiento de contraseÃ±a.")]
         [SerializeField] private Button forgotPasswordButton;
+
+        [Tooltip("Texto para mostrar mensajes de error y estados.")]
         [SerializeField] private TMP_Text errorText;
 
         [Header("Fondos del panel")]
@@ -29,11 +65,15 @@ namespace CapsuleArena.UI.Menus.Login
         [SerializeField] private Sprite registerBackground;
 
         [Header("Scenes")]
+        [Tooltip("Nombre de la escena del menÃº principal a cargar tras la autenticaciÃ³n.")]
         [SerializeField] private string mainMenuSceneName = "Scene_MainMenu";
 
         private bool _busy;
         private CapsulesDto _pendingCapsules;
 
+        /// <summary>
+        /// Inicializa los escuchadores de eventos, oculta etiquetas duplicadas y asegura controladores auxiliares.
+        /// </summary>
         private void Awake()
         {
             if (errorText != null)
@@ -61,17 +101,27 @@ namespace CapsuleArena.UI.Menus.Login
             ShowPendingFeedback();
         }
 
+        /// <summary>
+        /// Comprueba si existe feedback pendiente de desconexiÃ³n y ensaya la restauraciÃ³n automÃ¡tica del token guardado.
+        /// </summary>
         private void Start()
         {
             ShowPendingFeedback();
             TryRestoreStoredSession();
         }
 
+        /// <summary>
+        /// Muestra cualquier mensaje pendiente cada vez que el componente se activa.
+        /// </summary>
         private void OnEnable()
         {
             ShowPendingFeedback();
         }
 
+        /// <summary>
+        /// Intenta restaurar una sesiÃ³n previa leyendo el token de disco mediante AuthTokenStore
+        /// y verificÃ¡ndolo contra el servidor con GET /me.
+        /// </summary>
         private void TryRestoreStoredSession()
         {
             if (_busy || AuthSession.Instance == null)
@@ -82,8 +132,8 @@ namespace CapsuleArena.UI.Menus.Login
                 return;
 
             SetBusy(true);
-            errorText.text = "Restaurando sesión...";
-            AuthTrace.Info("UI restore → GET /me");
+            errorText.text = "Restaurando sesiÃ³n...";
+            AuthTrace.Info("UI restore â†’ GET /me");
 
             AccountApiClient.EnsureInstance().GetMe(stored.token, result =>
             {
@@ -97,13 +147,13 @@ namespace CapsuleArena.UI.Menus.Login
                     if (network)
                     {
                         errorText.text = result.userMessage;
-                        AuthTrace.Warn("Restore: red caída. Se conserva el token local.");
+                        AuthTrace.Warn("Restore: red caÃ­da. Se conserva el token local.");
                         return;
                     }
 
                     AuthTokenStore.Clear();
-                    errorText.text = "La sesión guardada ya no es válida. Inicia sesión.";
-                    AuthTrace.Warn("Restore: token inválido → " + (result != null ? result.errorCode : "null"));
+                    errorText.text = "La sesiÃ³n guardada ya no es vÃ¡lida. Inicia sesiÃ³n.";
+                    AuthTrace.Warn("Restore: token invÃ¡lido â†’ " + (result != null ? result.errorCode : "null"));
                     return;
                 }
 
@@ -119,6 +169,9 @@ namespace CapsuleArena.UI.Menus.Login
             });
         }
 
+        /// <summary>
+        /// Consume y muestra en pantalla mensajes pendientes transmitidos desde AuthFeedback (como session_replaced o logout).
+        /// </summary>
         private void ShowPendingFeedback()
         {
             if (errorText == null || !AuthFeedback.HasPending)
@@ -126,6 +179,7 @@ namespace CapsuleArena.UI.Menus.Login
             errorText.text = AuthFeedback.Consume();
         }
 
+        /// <summary>Manejador del botÃ³n de aceptaciÃ³n de login.</summary>
         private void OnAccept()
         {
             if (_busy)
@@ -134,6 +188,9 @@ namespace CapsuleArena.UI.Menus.Login
             OnLoginSubmit();
         }
 
+        /// <summary>
+        /// Valida los campos del formulario y despacha la solicitud de login al backend.
+        /// </summary>
         private void OnLoginSubmit()
         {
             if (AuthSession.Instance == null)
@@ -147,19 +204,19 @@ namespace CapsuleArena.UI.Menus.Login
 
             if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
             {
-                errorText.text = "Email y contraseña son obligatorios.";
+                errorText.text = "Email y contraseÃ±a son obligatorios.";
                 return;
             }
 
             if (password.Length < 8)
             {
-                errorText.text = "La contraseña debe tener al menos 8 caracteres.";
+                errorText.text = "La contraseÃ±a debe tener al menos 8 caracteres.";
                 return;
             }
 
             SetBusy(true);
-            errorText.text = "Iniciando sesión...";
-            AuthTrace.Info($"UI LOGIN email={email} → POST /auth/login y luego /ws");
+            errorText.text = "Iniciando sesiÃ³n...";
+            AuthTrace.Info($"UI LOGIN email={email} â†’ POST /auth/login y luego /ws");
 
             AccountApiClient.EnsureInstance().Login(email, password, result =>
             {
@@ -168,8 +225,8 @@ namespace CapsuleArena.UI.Menus.Login
                     SetBusy(false);
                     errorText.text = result != null
                         ? result.userMessage
-                        : "No se pudo iniciar sesión.";
-                    AuthTrace.Warn("UI LOGIN HTTP falló → " + (result != null ? result.errorCode + " " + result.userMessage : "sin resultado"));
+                        : "No se pudo iniciar sesiÃ³n.";
+                    AuthTrace.Warn("UI LOGIN HTTP fallÃ³ â†’ " + (result != null ? result.errorCode + " " + result.userMessage : "sin resultado"));
                     return;
                 }
 
@@ -180,13 +237,17 @@ namespace CapsuleArena.UI.Menus.Login
                     return;
                 }
 
-                errorText.text = "Conectando sesión...";
-                AuthTrace.Info("UI LOGIN HTTP OK → abriendo WebSocket");
+                errorText.text = "Conectando sesiÃ³n...";
+                AuthTrace.Info("UI LOGIN HTTP OK â†’ abriendo WebSocket");
                 _pendingCapsules = result.data.capsules;
                 ConnectWebSocketThenEnter(keepStoredTokenOnWsFail: false);
             });
         }
 
+        /// <summary>
+        /// Abre el canal WebSocket en tiempo real tras un login HTTP exitoso.
+        /// Si el socket conecta y autentica con Ã©xito, sincroniza el perfil y carga Scene_MainMenu.
+        /// </summary>
         private void ConnectWebSocketThenEnter(bool keepStoredTokenOnWsFail)
         {
             AccountSessionWebSocketClient.EnsureInstance().ConnectAuthenticated(
@@ -197,9 +258,9 @@ namespace CapsuleArena.UI.Menus.Login
                     {
                         AuthSession.Instance.SignOut(clearStoredToken: !keepStoredTokenOnWsFail);
                         SetBusy(false);
-                        AuthTrace.Warn("UI WS falló → " + wsError);
+                        AuthTrace.Warn("UI WS fallÃ³ â†’ " + wsError);
                         errorText.text = string.IsNullOrEmpty(wsError)
-                            ? "No se pudo abrir la sesión en tiempo real."
+                            ? "No se pudo abrir la sesiÃ³n en tiempo real."
                             : wsError;
                         return;
                     }
@@ -219,6 +280,7 @@ namespace CapsuleArena.UI.Menus.Login
                 });
         }
 
+        /// <summary>Abre el panel de registro de nuevo usuario.</summary>
         private void OnOpenRegister()
         {
             if (_busy)
@@ -227,7 +289,7 @@ namespace CapsuleArena.UI.Menus.Login
             var register = RegisterPanelController.EnsureInstance();
             if (register == null)
             {
-                errorText.text = "No está disponible el panel de registro.";
+                errorText.text = "No estÃ¡ disponible el panel de registro.";
                 return;
             }
 
@@ -236,11 +298,13 @@ namespace CapsuleArena.UI.Menus.Login
             register.Open();
         }
 
+        /// <summary>Cierra la aplicaciÃ³n al presionar Salir.</summary>
         private void OnQuit()
         {
             Application.Quit();
         }
 
+        /// <summary>Localiza y cablea el botÃ³n DisconnectButton para cerrar la aplicaciÃ³n.</summary>
         private void WireDisconnectButton()
         {
             Transform t = transform.Find("DisconnectButton");
@@ -269,6 +333,7 @@ namespace CapsuleArena.UI.Menus.Login
             }
         }
 
+        /// <summary>Abre el panel de recuperaciÃ³n de contraseÃ±a olvidada.</summary>
         private void OnForgotPassword()
         {
             if (_busy)
@@ -277,13 +342,14 @@ namespace CapsuleArena.UI.Menus.Login
             var recovery = PasswordRecoveryPanelController.EnsureInstance();
             if (recovery == null)
             {
-                errorText.text = "No está disponible el panel de recuperación.";
+                errorText.text = "No estÃ¡ disponible el panel de recuperaciÃ³n.";
                 return;
             }
 
             recovery.Open();
         }
 
+        /// <summary>Bloquea o desbloquea los controles de interfaz durante operaciones de red.</summary>
         private void SetBusy(bool busy)
         {
             _busy = busy;
@@ -295,7 +361,7 @@ namespace CapsuleArena.UI.Menus.Login
         }
 
         /// <summary>
-        /// Las sprites de botón ya incluyen el texto. Oculta TMP hijos para no duplicarlo.
+        /// Oculta textos superpuestos en botones cuyas texturas ya incluyen el texto tipografiado.
         /// </summary>
         private void HideButtonOverlayTexts()
         {
@@ -305,6 +371,7 @@ namespace CapsuleArena.UI.Menus.Login
             HideButtonTexts(quitButton);
         }
 
+        /// <summary>Desactiva y borra textos de componentes TMP_Text hijos del botÃ³n especificado.</summary>
         private static void HideButtonTexts(Button button)
         {
             if (button == null)

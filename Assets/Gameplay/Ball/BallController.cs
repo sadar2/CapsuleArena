@@ -1,28 +1,57 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.InputSystem;
 using Unity.Netcode;
 using CapsuleArena.Core.Networking.Runtime;
 using Gameplay.Match.Hazards;
 
+/// <summary>
+/// PROPÃ“SITO:
+/// NÃºcleo fÃ­sico y de simulaciÃ³n dinÃ¡mica del balÃ³n de juego en CapsuleArena.
+/// Gobierna el movimiento por Rigidbody, la recepciÃ³n y validaciÃ³n de impactos autoritativos (Host-Authoritative),
+/// el cÃ¡lculo dinÃ¡mico del multiplicador de peloteo continuo (Rally Multiplier), la amortiguaciÃ³n por rozamiento
+/// en suelo (<see cref="_groundDecay"/>), la mecÃ¡nica de retenciÃ³n/agarre fÃ­sico (<see cref="PlayerBallCarry"/>),
+/// la integraciÃ³n con peligros ambientales (<see cref="ArenaHazardBallDriver"/>), el lÃ­mite de velocidad mÃ¡xima
+/// adaptativo (<see cref="ClampVelocity"/>) y la rotaciÃ³n angular fÃ­sica natural sincronizada (<see cref="SyncSpinToSpeed"/>).
+///
+/// DÃ“NDE SE COLOCA (UNITY):
+/// Adjunto al GameObject raÃ­z del prefab del balÃ³n (<c>Ball.prefab</c> o <c>BallOnline.prefab</c>).
+/// Debe contar con un <see cref="Rigidbody"/> y un <see cref="SphereCollider"/> esfÃ©rico.
+///
+/// DEPENDENCIAS E INSPECTOR:
+/// - <see cref="Rigidbody"/>: Componente requerido por atributo que ejecuta las fuerzas y velocidades.
+/// - <see cref="ArenaHazardBallDriver"/>: AÃ±adido automÃ¡ticamente en runtime si no estÃ¡ presente para gobernar
+///   efectos ambientales sobre el balÃ³n (balÃ³n de fuego, hierro, etc.).
+/// - <see cref="Unity.Netcode.NetworkManager"/>: EvalÃºa el rol de red. En clientes remotos, desactiva la simulaciÃ³n
+///   local (<c>isKinematic = true</c>) para sincronizar fluidamente por interpolaciÃ³n desde el Host autoritativo.
+/// - <see cref="NetworkMatchBootstrapOnline"/>: Canal de mensajerÃ­a RPC para enviar peticiones de golpe desde clientes.
+/// - <see cref="ArenaHazardDirector"/>: Proporciona la configuraciÃ³n global de spin y lÃ­mites de velocidad de hierro.
+/// </summary>
 [RequireComponent(typeof(Rigidbody))]
 public sealed class BallController : MonoBehaviour
 {
     [Header("Refs")]
+    [Tooltip("Referencia al Rigidbody que simula las fÃ­sicas del balÃ³n.")]
     [SerializeField] private Rigidbody rb;
 
     [Header("Physics Tuning")]
-    [Tooltip("Hard cap for horizontal+vertical speed magnitude.")]
+    [Tooltip("Velocidad mÃ¡xima horizontal y vertical combinada permitida para el balÃ³n.")]
     [SerializeField] private float maxSpeed = 40f;
 
-    [Tooltip("If true, clamps only XZ speed and preserves Y.")]
+    [Tooltip("Si es verdadero, limita Ãºnicamente la velocidad sobre el plano XZ preservando la velocidad vertical Y.")]
     [SerializeField] private bool clampOnlyXZ = true;
 
     [Header("Stop / Rest Detection (optional for despawn later)")]
+    [Tooltip("Umbral de velocidad lineal por debajo del cual se considera que el balÃ³n estÃ¡ detenido.")]
     [SerializeField] private float stopSpeedThreshold = 0.15f;
+
+    [Tooltip("Tiempo continuo en segundos por debajo del umbral de detenciÃ³n para considerar el balÃ³n en reposo.")]
     [SerializeField] private float stopTimeToConsiderResting = 1.0f;
 
     [Header("Runtime (read-only)")]
+    [Tooltip("Magnitud del daÃ±o o fuerza del Ãºltimo impacto recibido.")]
     [SerializeField] private float currentDamage;
+
+    [Tooltip("Tiempo acumulado en reposo por debajo del umbral.")]
     [SerializeField] private float timeBelowStopThreshold;
 
     private bool _simulatePhysics = true;
@@ -32,7 +61,10 @@ public sealed class BallController : MonoBehaviour
     private PlayerBallCarry _carrier;
     private bool _carried;
 
+    /// <summary>Magnitud de daÃ±o/impacto actual registrada en el balÃ³n.</summary>
     public float CurrentDamage => currentDamage;
+
+    /// <summary>Indica si el balÃ³n se encuentra actualmente retenido por las manos de un jugador.</summary>
     public bool IsCarried => _carried;
 
     private void Reset()
@@ -40,6 +72,10 @@ public sealed class BallController : MonoBehaviour
         rb = GetComponent<Rigidbody>();
     }
 
+    /// <summary>
+    /// Configura restricciones angulares, asegura los drivers de peligros de arena y ajusta
+    /// la autoridad fÃ­sica segÃºn el estado de la sesiÃ³n de red en el momento del spawn.
+    /// </summary>
     private void Awake()
     {
         if (!rb) rb = GetComponent<Rigidbody>();
@@ -47,13 +83,17 @@ public sealed class BallController : MonoBehaviour
         if (GetComponent<ArenaHazardBallDriver>() == null)
             gameObject.AddComponent<ArenaHazardBallDriver>();
 
-        // Antes de que spawne el NetworkObject: si ya estamos online como cliente,
-        // no simular fisica local (evita desync los primeros frames).
+        // Si ya estamos en sesiÃ³n online como cliente no-servidor,
+        // suspender fÃ­sicas locales para prevenir discrepancias visuales en los primeros frames.
         var nm = NetworkManager.Singleton;
         if (nm != null && nm.IsListening && !nm.IsServer)
             SetNetworkSimulationAuthority(false);
     }
 
+    /// <summary>
+    /// Configura la autoridad de simulaciÃ³n del Rigidbody para adaptarse a la topologÃ­a Host-Cliente.
+    /// </summary>
+    /// <param name="isAuthority">Verdadero si esta instancia es el Host/Servidor o juego local offline.</param>
     public void SetNetworkSimulationAuthority(bool isAuthority)
     {
         _simulatePhysics = isAuthority;
@@ -71,6 +111,9 @@ public sealed class BallController : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Permite el disparo de impactos de prueba locales con la tecla 'H' durante sesiones en el Editor.
+    /// </summary>
     private void Update()
     {
         if (!_simulatePhysics) return;
@@ -78,6 +121,10 @@ public sealed class BallController : MonoBehaviour
             ApplyHit(Vector3.forward, 12f, 10f);
     }
 
+    /// <summary>
+    /// Bucle de simulaciÃ³n fÃ­sica fija autoritativa.
+    /// Controla la velocidad mÃ¡xima, atenuaciÃ³n de peloteo en suelo, rotaciÃ³n angular y reposo.
+    /// </summary>
     private void FixedUpdate()
     {
         if (!_simulatePhysics || rb == null) return;
@@ -89,6 +136,12 @@ public sealed class BallController : MonoBehaviour
         UpdateRestState(Time.fixedDeltaTime);
     }
 
+    /// <summary>
+    /// Aplica un impacto genÃ©rico sobre el balÃ³n (por ejemplo desde triggers, bots o atajos).
+    /// </summary>
+    /// <param name="direction">DirecciÃ³n del vector de impulso.</param>
+    /// <param name="speed">Velocidad lineal a aplicar.</param>
+    /// <param name="damage">Magnitud de daÃ±o/fuerza registrada.</param>
     public void ApplyHit(Vector3 direction, float speed, float damage)
     {
         var nm = NetworkManager.Singleton;
@@ -108,6 +161,16 @@ public sealed class BallController : MonoBehaviour
         ApplyHitLocal(direction, speed, damage, HitType.Light, null, false);
     }
 
+    /// <summary>
+    /// Aplica un impacto producido intencionalmente por un jugador (golpe ligero, fuerte o agarre).
+    /// Enruta la orden al Host autoritativo si la partida es online o la ejecuta directamente si es local.
+    /// </summary>
+    /// <param name="direction">DirecciÃ³n orientada del disparo.</param>
+    /// <param name="speed">Velocidad base impartida por el golpe.</param>
+    /// <param name="damage">Magnitud de daÃ±o base del ataque.</param>
+    /// <param name="hitType">Tipo de golpe (Ligero o Fuerte).</param>
+    /// <param name="hitter">Referencia al PlayerMotor del jugador atacante.</param>
+    /// <param name="grab">Si es verdadero, solicita capturar el balÃ³n (Hold-to-Catch) en lugar de dispararlo.</param>
     public void ApplyPlayerHit(
         Vector3 direction,
         float speed,
@@ -134,11 +197,25 @@ public sealed class BallController : MonoBehaviour
         ApplyHitLocal(direction, speed, damage, hitType, hitter, grab);
     }
 
+    /// <summary>
+    /// Sobrecarga para impacto local con parÃ¡metros por defecto.
+    /// </summary>
     public void ApplyHitLocal(Vector3 direction, float speed, float damage)
     {
         ApplyHitLocal(direction, speed, damage, HitType.Light, null, false);
     }
 
+    /// <summary>
+    /// EjecuciÃ³n fÃ­sica local autoritativa de un impacto sobre el balÃ³n.
+    /// 
+    /// FLUJO Y POR QUÃ‰ LLAMA A OTROS:
+    /// 1. Si el balÃ³n ya estÃ¡ siendo transportado por el mismo jugador, descarta el impacto para evitar auto-colisiÃ³n.
+    /// 2. Consulta <see cref="ArenaHazardBallDriver.AllowHit"/> para comprobar si las reglas de la arena permiten golpear.
+    /// 3. Notifica a <see cref="ArenaHazardBallDriver.OnKicked"/> para modular la velocidad segÃºn peligros activos.
+    /// 4. Aplica el multiplicador de peloteo continuo mediante <see cref="NextRallyMultiplier"/>.
+    /// 5. Si se solicitÃ³ agarre (<paramref name="grab"/>), invoca <see cref="PlayerBallCarry.BeginCarry"/> en el jugador.
+    /// 6. Si no es agarre, impulsa el balÃ³n mediante <see cref="Launch"/>.
+    /// </summary>
     public void ApplyHitLocal(
         Vector3 direction,
         float speed,
@@ -181,6 +258,10 @@ public sealed class BallController : MonoBehaviour
         timeBelowStopThreshold = 0f;
     }
 
+    /// <summary>
+    /// Actualiza la posiciÃ³n del balÃ³n durante el transporte manual (Hold-to-Catch).
+    /// </summary>
+    /// <param name="worldPos">PosiciÃ³n espacial de sujeciÃ³n dictada por el portador.</param>
     public void FollowCarry(Vector3 worldPos)
     {
         if (rb == null)
@@ -190,6 +271,14 @@ public sealed class BallController : MonoBehaviour
         rb.angularVelocity = Vector3.zero;
     }
 
+    /// <summary>
+    /// Concluye la fase de transporte del balÃ³n, restaurando sus propiedades dinÃ¡micas y opcionalmente lanzÃ¡ndolo.
+    /// </summary>
+    /// <param name="throwBall">Si es verdadero, dispara el balÃ³n en la direcciÃ³n dada.</param>
+    /// <param name="direction">DirecciÃ³n orientada del lanzamiento.</param>
+    /// <param name="speed">Velocidad del lanzamiento.</param>
+    /// <param name="hitType">Tipo de golpe con el que se libera.</param>
+    /// <param name="hitter">Jugador que realiza el lanzamiento.</param>
     public void EndCarry(bool throwBall, Vector3 direction, float speed, HitType hitType, PlayerMotor hitter)
     {
         _carried = false;
@@ -209,6 +298,10 @@ public sealed class BallController : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Coloca el balÃ³n en estado de transporte bloqueando velocidades cinemÃ¡ticas.
+    /// </summary>
+    /// <param name="carry">Componente PlayerBallCarry del jugador que asume la posesiÃ³n.</param>
     public void BeginCarry(PlayerBallCarry carry)
     {
         _carrier = carry;
@@ -221,6 +314,9 @@ public sealed class BallController : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Notifica que el balÃ³n ha hecho contacto con el suelo de la arena, activando el desgaste progresivo del rally.
+    /// </summary>
     public void NotifyGroundHit()
     {
         if (_carried)
@@ -228,6 +324,9 @@ public sealed class BallController : MonoBehaviour
         _groundDecay = true;
     }
 
+    /// <summary>
+    /// Restablece el estado del balÃ³n tras la anotaciÃ³n de un gol o reinicio de saque neutral.
+    /// </summary>
     public void ResetMatchState()
     {
         if (_carrier != null)
@@ -244,6 +343,11 @@ public sealed class BallController : MonoBehaviour
         hazard?.ResetAfterKickoff();
     }
 
+    /// <summary>
+    /// Imparte velocidad lineal y rotaciÃ³n angular de impacto sobre el Rigidbody.
+    /// </summary>
+    /// <param name="direction">Vector de direcciÃ³n normalizado.</param>
+    /// <param name="speed">Magnitud de la velocidad calculada.</param>
     private void Launch(Vector3 direction, float speed)
     {
         if (rb == null)
@@ -269,6 +373,12 @@ public sealed class BallController : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Calcula el nuevo multiplicador de peloteo continuo (Rally Multiplier).
+    /// Premia los intercambios entre distintos jugadores incrementando la velocidad hasta un tope de 1.8x.
+    /// </summary>
+    /// <param name="hitter">Jugador que propinÃ³ el impacto.</param>
+    /// <returns>Multiplicador acumulado resultante.</returns>
     private float NextRallyMultiplier(PlayerMotor hitter)
     {
         int id = hitter != null ? hitter.GetInstanceID() : int.MinValue;
@@ -281,6 +391,9 @@ public sealed class BallController : MonoBehaviour
         return _rallyMultiplier;
     }
 
+    /// <summary>
+    /// Disminuye progresivamente el multiplicador de peloteo y amortigua la velocidad cuando el balÃ³n rueda en el suelo.
+    /// </summary>
     private void ApplyGroundRallyDecay(float dt)
     {
         if (!_groundDecay || rb == null)
@@ -301,6 +414,9 @@ public sealed class BallController : MonoBehaviour
         rb.linearVelocity = new Vector3(xz.x, v.y, xz.z);
     }
 
+    /// <summary>
+    /// Libera las restricciones de rotaciÃ³n del Rigidbody para garantizar rodadura fÃ­sica tridimensional realista.
+    /// </summary>
     private void UnlockBallRotation()
     {
         if (rb == null)
@@ -311,6 +427,9 @@ public sealed class BallController : MonoBehaviour
         rb.maxAngularVelocity = 100f;
     }
 
+    /// <summary>
+    /// Obtiene el radio geomÃ©trico del collider esfÃ©rico teniendo en cuenta la escala del transform.
+    /// </summary>
     private float GetBallRadius()
     {
         var sphere = GetComponent<SphereCollider>();
@@ -319,12 +438,19 @@ public sealed class BallController : MonoBehaviour
         return 0.5f;
     }
 
+    /// <summary>
+    /// Consulta al director de peligros de arena (<see cref="ArenaHazardDirector"/>) la escala de giro angular activa.
+    /// </summary>
     private float GetSpinScale()
     {
         var t = ArenaHazardDirector.Instance != null ? ArenaHazardDirector.Instance.Settings : null;
         return t != null ? t.ballSpinScale : 1f;
     }
 
+    /// <summary>
+    /// Sincroniza la velocidad angular del balÃ³n con su velocidad de avance sobre el plano horizontal para
+    /// que la textura ruede de manera realista sobre el pavimento.
+    /// </summary>
     private void SyncSpinToSpeed()
     {
         Vector3 v = rb.linearVelocity;
@@ -349,6 +475,9 @@ public sealed class BallController : MonoBehaviour
         rb.angularVelocity = blended;
     }
 
+    /// <summary>
+    /// Imprime un torque angular inicial instantÃ¡neo al ser golpeado en una direcciÃ³n determinada.
+    /// </summary>
     private void ApplyHitSpin(Vector3 direction, float speed)
     {
         if (rb == null)
@@ -364,6 +493,10 @@ public sealed class BallController : MonoBehaviour
         rb.angularVelocity = axis * (speed / GetBallRadius()) * GetSpinScale();
     }
 
+    /// <summary>
+    /// Limita la velocidad lineal mÃ¡xima del balÃ³n segÃºn el tope configurado o las modificaciones
+    /// ambientales impuestas por la arena activa (e.g. BalÃ³n de Hierro en <see cref="ArenaHazardRuntime"/>).
+    /// </summary>
     private void ClampVelocity()
     {
         if (rb == null) return;
@@ -397,6 +530,9 @@ public sealed class BallController : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Actualiza el temporizador de detenciÃ³n continua si la velocidad desciende del umbral mÃ­nimo.
+    /// </summary>
     private void UpdateRestState(float dt)
     {
         float speed = rb.linearVelocity.magnitude;
@@ -407,6 +543,10 @@ public sealed class BallController : MonoBehaviour
             timeBelowStopThreshold = 0f;
     }
 
+    /// <summary>
+    /// Comprueba si el balÃ³n ha permanecido detenido el tiempo suficiente para considerarlo en reposo absoluto.
+    /// </summary>
+    /// <returns>Verdadero si el tiempo detenido iguala o supera <see cref="stopTimeToConsiderResting"/>.</returns>
     public bool IsResting()
     {
         return timeBelowStopThreshold >= stopTimeToConsiderResting;

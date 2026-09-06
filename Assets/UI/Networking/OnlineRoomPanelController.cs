@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using TMPro;
@@ -10,45 +10,80 @@ using CapsuleArena.UI;
 
 namespace CapsuleArena.UI.Networking
 {
+    /// <summary>
+    /// PROPÃ“SITO:
+    /// Controlador principal del panel de salas online (PanelOnlineRoom). Gestiona dos pestaÃ±as
+    /// de interacciÃ³n: "Host" (creaciÃ³n de sala con nombre validado por regex, contraseÃ±a opcional
+    /// y modalidad 1vs1 o 2vs2) y "Join" (bÃºsqueda y listado de salas disponibles mediante
+    /// OnlineLobbyService2, filtrado por modo, selecciÃ³n en dropdown y uniÃ³n con clave).
+    /// 
+    /// DÃ“NDE SE COLOCA (UNITY):
+    /// Se adjunta al GameObject "PanelOnlineRoom" en la jerarquÃ­a del Canvas de menÃºs.
+    /// 
+    /// DEPENDENCIAS E INSPECTOR:
+    /// - OnlineLobbyService2: Servicio de comunicaciÃ³n con backend y Relay para salas.
+    /// - MatchCreationController: Controlador padre para coordinar transiciones y retorno.
+    /// - PanelTransitionController: Transiciones de fundido suave al abrir y cerrar.
+    /// - Inputs TMP y botones para creaciÃ³n y uniÃ³n.
+    /// </summary>
     public sealed class OnlineRoomPanelController : MonoBehaviour
     {
         [Header("Root")]
+        [Tooltip("GameObject raÃ­z del panel de sala online.")]
         [SerializeField] private GameObject panelOnlineRoom;
 
         [Header("Mode Buttons")]
+        [Tooltip("PestaÃ±a para acceder a la creaciÃ³n y hosting de salas.")]
         [SerializeField] private Button hostTabButton;
+        [Tooltip("PestaÃ±a para acceder al listado y uniÃ³n a salas existentes.")]
         [SerializeField] private Button joinTabButton;
 
         [Header("Subpanels")]
+        [Tooltip("Contenedor de la vista de creaciÃ³n de sala.")]
         [SerializeField] private GameObject panelHostingCreation;
+        [Tooltip("Contenedor de la vista de unirse a sala.")]
         [SerializeField] private GameObject panelJoiningMatch;
 
         [Header("Hosting UI")]
+        [Tooltip("Campo de texto para el nombre de la partida.")]
         [SerializeField] private TMP_InputField matchNameInput;
+        [Tooltip("Campo de texto opcional para la contraseÃ±a de la partida.")]
         [SerializeField] private TMP_InputField matchPasswordInput;
+        [Tooltip("BotÃ³n para confirmar la creaciÃ³n de la sala.")]
         [SerializeField] private Button createButton;
+        [Tooltip("BotÃ³n para limpiar los campos de creaciÃ³n.")]
         [SerializeField] private Button cancelCreateButton;
 
         [Header("Joining UI")]
+        [Tooltip("BotÃ³n para refrescar la lista de salas desde el backend.")]
         [SerializeField] private Button refreshButton;
+        [Tooltip("Desplegable que enumera las salas pÃºblicas disponibles.")]
         [SerializeField] private TMP_Dropdown roomsDropdown;
+        [Tooltip("BotÃ³n para unirse a la sala seleccionada en el desplegable.")]
         [SerializeField] private Button joinButton;
+        [Tooltip("Campo de texto para introducir la contraseÃ±a de la sala si estÃ¡ protegida.")]
         [SerializeField] private TMP_InputField joinPasswordInput;
 
         [Header("General")]
+        [Tooltip("BotÃ³n general de cancelaciÃ³n o retroceso.")]
         [SerializeField] private Button cancelButton;
+        [Tooltip("Etiqueta de texto para mensajes de estado informativos.")]
         [SerializeField] private TMP_Text statusText;
+        [Tooltip("Etiqueta de texto para mensajes de error.")]
         [SerializeField] private TMP_Text errorText;
 
         [Header("Validation")]
+        [Tooltip("Longitud mÃ­nima permitida para el nombre de la sala.")]
         [SerializeField] private int minNameLen = 3;
+        [Tooltip("Longitud mÃ¡xima permitida para el nombre de la sala.")]
         [SerializeField] private int maxNameLen = 24;
 
         [Header("Behaviour")]
-        [Tooltip("Si está ON, al abrir el panel se abre la pestaña Join. (NO refresca automáticamente).")]
+        [Tooltip("Si estÃ¡ ON, al abrir el panel se abre la pestaÃ±a Join por defecto.")]
         [SerializeField] private bool autoOpenJoin = false;
 
         [Header("Creation flow")]
+        [Tooltip("Referencia al controlador de creaciÃ³n del menÃº principal.")]
         [SerializeField] private MatchCreationController matchCreation;
 
         private OnlineQueueMode currentMode = OnlineQueueMode.OneVsOne;
@@ -56,12 +91,15 @@ namespace CapsuleArena.UI.Networking
         // Cache de rooms para mapear dropdown index -> RoomDescriptor
         private readonly List<RoomDescriptor> cachedRooms = new();
 
-        // Evita mostrar “No rooms available” antes del primer refresh real
+        // Evita mostrar "No rooms available" antes del primer refresh real
         private bool hasRefreshedOnce = false;
 
-        // Solo letras, números y espacios.
+        // Solo letras, nÃºmeros y espacios.
         private static readonly Regex NameRegex = new Regex(@"^[A-Za-z0-9 ]+$", RegexOptions.Compiled);
 
+        /// <summary>
+        /// Resuelve referencias y suscribe los listeners de botones y desplegables.
+        /// </summary>
         private void Awake()
         {
             if (panelOnlineRoom == null)
@@ -87,6 +125,9 @@ namespace CapsuleArena.UI.Networking
             ForceClosedState();
         }
 
+        /// <summary>
+        /// Suscribe eventos de OnlineLobbyService2 y restablece la UI limpia al activarse.
+        /// </summary>
         private void OnEnable()
         {
             var svc = OnlineLobbyService2.Instance;
@@ -106,10 +147,12 @@ namespace CapsuleArena.UI.Networking
 
             hasRefreshedOnce = false;
 
-            // ✅ NO borrar cachedRooms aquí; solo limpiar UI
             ClearDropdownUI();
         }
 
+        /// <summary>
+        /// Desuscribe eventos para prevenir fugas de memoria al desactivar el panel.
+        /// </summary>
         private void OnDisable()
         {
             var svc = OnlineLobbyService2.Instance;
@@ -121,12 +164,20 @@ namespace CapsuleArena.UI.Networking
             }
         }
 
-        // --- API externa ---
+        /// <summary>
+        /// Abre el panel en la modalidad especificada con transiciÃ³n de fundido.
+        /// </summary>
+        /// <param name="mode">Modalidad de cola online (1vs1 o 2vs2).</param>
         public void Open(OnlineQueueMode mode)
         {
             Open(mode, useTransition: true);
         }
 
+        /// <summary>
+        /// Abre el panel permitiendo omitir o incluir la transiciÃ³n visual.
+        /// </summary>
+        /// <param name="mode">Modalidad de juego online.</param>
+        /// <param name="useTransition">True para ejecutar fade con PanelTransitionController.</param>
         public void Open(OnlineQueueMode mode, bool useTransition)
         {
             void Apply()
@@ -162,13 +213,14 @@ namespace CapsuleArena.UI.Networking
             PanelTransitionController.EnsureInstance().Transition(Apply);
         }
 
-        // --- Tabs ---
+        /// <summary>
+        /// Abre la pestaÃ±a de creaciÃ³n y alojamiento de salas (Host).
+        /// </summary>
         private void OpenHostTab()
         {
             panelHostingCreation?.SetActive(true);
             panelJoiningMatch?.SetActive(false);
 
-            // ✅ No tocar cache al ir a Host
             ClearDropdownUI();
             hasRefreshedOnce = false;
 
@@ -176,30 +228,31 @@ namespace CapsuleArena.UI.Networking
             SetStatus("Host: configure match and create room.");
         }
 
+        /// <summary>
+        /// Abre la pestaÃ±a de bÃºsqueda y uniÃ³n a salas existentes (Join).
+        /// </summary>
         private void OpenJoinTab()
         {
             panelHostingCreation?.SetActive(false);
             panelJoiningMatch?.SetActive(true);
 
             SetError("");
-
-            // ✅ No borrar cache aquí. Solo limpiar UI y pintar lo que ya haya.
             ClearDropdownUI();
 
             if (cachedRooms.Count > 0)
             {
-                // Ya hay rooms cacheadas de un Refresh anterior
                 PaintDropdownFromCache();
                 SetStatus("Select a room to join.");
             }
             else
             {
-                // Aún no se ha hecho refresh o no hay rooms
                 SetStatus(hasRefreshedOnce ? "No rooms available." : "Join: press Refresh to load rooms.");
             }
         }
 
-        // --- Hosting ---
+        /// <summary>
+        /// Callback al pulsar crear sala: valida nombre y solicita creaciÃ³n a OnlineLobbyService2.
+        /// </summary>
         private void OnCreateClicked()
         {
             var svc = OnlineLobbyService2.Instance;
@@ -226,6 +279,9 @@ namespace CapsuleArena.UI.Networking
             svc.CreateAndHost(name, currentMode, pw);
         }
 
+        /// <summary>
+        /// Limpia los campos de texto de creaciÃ³n.
+        /// </summary>
         private void OnCancelCreateClicked()
         {
             if (matchNameInput) matchNameInput.text = "";
@@ -234,7 +290,9 @@ namespace CapsuleArena.UI.Networking
             SetStatus("Host: configure match and create room.");
         }
 
-        // --- Joining ---
+        /// <summary>
+        /// Solicita a OnlineLobbyService2 que refresque el listado de salas para la modalidad actual.
+        /// </summary>
         private void OnRefreshClicked()
         {
             var svc = OnlineLobbyService2.Instance;
@@ -250,6 +308,11 @@ namespace CapsuleArena.UI.Networking
             svc.RefreshRooms(currentMode);
         }
 
+        /// <summary>
+        /// Callback al seleccionar una sala en el desplegable.
+        /// Activa el campo de contraseÃ±a si la sala lo requiere.
+        /// </summary>
+        /// <param name="index">Ãndice en el desplegable.</param>
         private void OnRoomSelected(int index)
         {
             bool valid = index >= 0 && index < cachedRooms.Count;
@@ -266,6 +329,9 @@ namespace CapsuleArena.UI.Networking
                 joinPasswordInput.text = "";
         }
 
+        /// <summary>
+        /// Callback al pulsar unirse: verifica la selecciÃ³n y envÃ­a la peticiÃ³n a OnlineLobbyService2.
+        /// </summary>
         private void OnJoinClicked()
         {
             var svc = OnlineLobbyService2.Instance;
@@ -283,8 +349,6 @@ namespace CapsuleArena.UI.Networking
             }
 
             var room = cachedRooms[idx];
-
-            // 🟢 Leer password del input
             string pw = joinPasswordInput ? joinPasswordInput.text.Trim() : "";
 
             if (room.requiresPassword && string.IsNullOrEmpty(pw))
@@ -298,18 +362,17 @@ namespace CapsuleArena.UI.Networking
             svc.JoinSelectedRoom(room, pw);
         }
 
-        // --- Service events ---
+        /// <summary>
+        /// Recibe la lista actualizada de salas desde el servicio y actualiza la cachÃ© y la UI.
+        /// </summary>
         private void HandleRoomsChanged(IReadOnlyList<RoomDescriptor> rooms)
         {
-            // ✅ Cachear SIEMPRE
             cachedRooms.Clear();
             if (rooms != null) cachedRooms.AddRange(rooms);
 
-            // ✅ Si no estás en Join tab, no pintes aún
             if (panelJoiningMatch == null || !panelJoiningMatch.activeInHierarchy)
                 return;
 
-            // Pintar según resultado
             ClearDropdownUI();
             if (cachedRooms.Count > 0)
             {
@@ -322,6 +385,9 @@ namespace CapsuleArena.UI.Networking
             }
         }
 
+        /// <summary>
+        /// Actualiza los mensajes de estado segÃºn las transiciones del lobby online.
+        /// </summary>
         private void HandleStateChanged(OnlineLobbyState2 st)
         {
             if (st == OnlineLobbyState2.InLobby)
@@ -332,17 +398,25 @@ namespace CapsuleArena.UI.Networking
                 SetStatus("Uniendo a la sala...");
         }
 
+        /// <summary>
+        /// Muestra mensajes de error enviados por el servicio.
+        /// </summary>
         private void HandleError(string msg)
         {
             SetError(msg);
         }
 
-        // --- Close / Back ---
+        /// <summary>
+        /// Cierra el panel de sala online y regresa a la selecciÃ³n de creaciÃ³n de partida.
+        /// </summary>
         private void ClosePanel()
         {
             ForceClosedState();
         }
 
+        /// <summary>
+        /// Restablece el panel a su estado completamente cerrado y muestra de nuevo el menÃº de creaciÃ³n.
+        /// </summary>
         private void ForceClosedState()
         {
             panelHostingCreation?.SetActive(false);
@@ -361,7 +435,9 @@ namespace CapsuleArena.UI.Networking
             matchCreation?.ShowCreationContent();
         }
 
-        // --- UI helpers ---
+        /// <summary>
+        /// Vuelca la lista en cachÃ© al control TMP_Dropdown.
+        /// </summary>
         private void PaintDropdownFromCache()
         {
             if (roomsDropdown == null) return;
@@ -374,13 +450,15 @@ namespace CapsuleArena.UI.Networking
 
             roomsDropdown.AddOptions(options);
 
-            // Selección inicial coherente
             roomsDropdown.value = 0;
             roomsDropdown.RefreshShownValue();
 
             if (joinButton) joinButton.interactable = cachedRooms.Count > 0;
         }
 
+        /// <summary>
+        /// Limpia las opciones visibles en el desplegable y desactiva el botÃ³n de unirse.
+        /// </summary>
         private void ClearDropdownUI()
         {
             if (roomsDropdown != null)
@@ -390,17 +468,25 @@ namespace CapsuleArena.UI.Networking
                 joinButton.interactable = false;
         }
 
+        /// <summary>
+        /// Escribe el texto de estado.
+        /// </summary>
         private void SetStatus(string msg)
         {
             if (statusText) statusText.text = msg ?? "";
         }
 
+        /// <summary>
+        /// Escribe el texto de error.
+        /// </summary>
         private void SetError(string msg)
         {
             if (errorText) errorText.text = msg ?? "";
         }
 
-        // --- Validation helpers ---
+        /// <summary>
+        /// Normaliza espacios redundantes en el nombre de la sala.
+        /// </summary>
         private string NormalizeName(string raw)
         {
             if (string.IsNullOrWhiteSpace(raw)) return "";
@@ -410,6 +496,9 @@ namespace CapsuleArena.UI.Networking
             return trimmed;
         }
 
+        /// <summary>
+        /// Valida que el nombre de la sala cumpla las restricciones de longitud y caracteres alfanumÃ©ricos.
+        /// </summary>
         private bool ValidateName(string name, out string error)
         {
             if (string.IsNullOrWhiteSpace(name))

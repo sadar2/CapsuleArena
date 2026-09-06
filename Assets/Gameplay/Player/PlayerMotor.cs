@@ -2,58 +2,112 @@ using Gameplay.Match;
 using Gameplay.Match.Hazards;
 using UnityEngine;
 
+/// <summary>
+/// PROPÓSITO: Controlador físico principal de locomoción de la cápsula del jugador.
+/// Gestiona el movimiento sobre el plano horizontal (XZ) relativo a la orientación de la cámara,
+/// la aceleración y frenado físico mediante fuerzas de Rigidbody, el sprint, la rotación del cuerpo
+/// y la ejecución de maniobras evasivas laterales (Dash) con ventana de invulnerabilidad/esquiva.
+/// 
+/// DÓNDE SE COLOCA (UNITY):
+/// - En el GameObject raíz del Prefab del Jugador (ej. "Player_Capsule" en modo local o "PlayerNetwork" en online).
+/// 
+/// DEPENDENCIAS E INSPECTOR:
+/// - [RequireComponent] Rigidbody: Físicas de Unity (masa, arrastre, linearVelocity).
+/// - [RequireComponent] PlayerInputHandler: Fuente desacoplada de entradas de PC y móvil.
+/// - cameraTransform: Transform de la cámara activa para orientar los ejes de avance y strafe (si no se asigna,
+///   se autodescubre buscando CameraController o Camera.main).
+/// - En Awake() garantiza la existencia de componentes clave: ArenaHazardPlayerDriver, PlayerBallCarry,
+///   PlayerPlayAreaBounds, PlayerMoveAudio y PlayerCrosshair.
+/// </summary>
 [RequireComponent(typeof(Rigidbody))]
 [RequireComponent(typeof(PlayerInputHandler))]
 public class PlayerMotor : MonoBehaviour
 {
     [Header("Move")]
+    [Tooltip("Velocidad de desplazamiento estándar caminando en unidades/segundo.")]
     [SerializeField] private float moveSpeed = 6f;
+
+    [Tooltip("Multiplicador aplicado a la velocidad base cuando se mantiene el botón de sprint.")]
     [SerializeField] private float sprintMultiplier = 1.5f;
+
+    [Tooltip("Velocidad de interpolación angular para orientar el personaje hacia la dirección de avance.")]
     [SerializeField] private float turnSpeed = 10f;
+
+    [Tooltip("Aceleración física en unidades/s² aplicada mediante fuerzas de Rigidbody.")]
     [SerializeField] private float acceleration = 30f;
 
     [Header("Camera")]
+    [Tooltip("Referencia a la cámara para alinear los vectores de movimiento y rotación.")]
     [SerializeField] private Transform cameraTransform;
 
     [Header("Dash (double tap)")]
+    [Tooltip("Velocidad de desplazamiento forzado durante la maniobra de Dash.")]
     [SerializeField] private float dashSpeed = 12f;
+
+    [Tooltip("Duración temporal del impulso de Dash en segundos.")]
     [SerializeField] private float dashDuration = 0.35f;
+
+    [Tooltip("Tiempo de recarga (cooldown) mínimo entre maniobras de Dash consecutivas.")]
     [SerializeField] private float dashCooldown = 0.6f;
+
+    [Tooltip("Si es verdadero, restringe el Dash exclusivamente a cuando el jugador toca suelo estable.")]
     [SerializeField] private bool dashOnlyOnGround = true;
+
+    [Tooltip("Si es verdadero, activa el estado IsDodging durante el Dash para evitar colisiones dañinas.")]
     [SerializeField] private bool dashGivesDodgeWindow = true;
 
+    /// <summary>
+    /// Indica si el jugador se encuentra actualmente en una ventana de esquiva activa (invulnerabilidad temporal).
+    /// Consultado por PlayerHitboxAvanzado y sistemas de daño para verificar si el impacto debe ser mitigado.
+    /// </summary>
     public bool IsDodging { get; private set; }
+
+    /// <summary>
+    /// Indica si la maniobra física de Dash se está ejecutando activamente en este frame.
+    /// </summary>
     public bool IsDashing => isDashing;
 
     private Rigidbody rb;
     private PlayerInputHandler input;
 
-    private int dashRequestedSide = 0; // -1 left, +1 right
+    private int dashRequestedSide = 0; // -1: izquierda, +1: derecha, 0: inactivo
     private bool isDashing;
     private float dashTimer;
     private float dashCooldownTimer;
     private Vector3 dashDir;
 
-    // Referencia opcional a PlayerJump para saber si estamos grounded (solo para dashOnlyOnGround)
+    // Referencias auxiliares cacheadas
     private PlayerJump playerJump;
     private ArenaHazardPlayerDriver hazardDriver;
 
+    /// <summary>
+    /// Inicializa las referencias locales al Rigidbody y al PlayerInputHandler.
+    /// Auto-incorpora componentes de gameplay complementarios si no fueron preconfigurados en el Inspector.
+    /// </summary>
     private void Awake()
     {
         rb = GetComponent<Rigidbody>();
         input = GetComponent<PlayerInputHandler>();
         playerJump = GetComponent<PlayerJump>();
+
+        // Garantizar presencia de subsistemas acoplados al ciclo de vida del jugador
         if (GetComponent<ArenaHazardPlayerDriver>() == null)
             gameObject.AddComponent<ArenaHazardPlayerDriver>();
         hazardDriver = GetComponent<ArenaHazardPlayerDriver>();
+
         if (GetComponent<PlayerBallCarry>() == null)
             gameObject.AddComponent<PlayerBallCarry>();
+
         if (GetComponent<PlayerPlayAreaBounds>() == null)
             gameObject.AddComponent<PlayerPlayAreaBounds>();
+
         if (GetComponent<PlayerMoveAudio>() == null)
             gameObject.AddComponent<PlayerMoveAudio>();
+
         if (GetComponent<PlayerCrosshair>() == null)
             gameObject.AddComponent<PlayerCrosshair>();
+
+        // Resolver la cámara si no fue asignada en el Inspector
         if (cameraTransform == null)
         {
             var camCtrl = GetComponentInChildren<CameraController>(true);
@@ -64,6 +118,11 @@ public class PlayerMotor : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Muestreo por frame de pulsaciones de corta duración (flancos) en Update().
+    /// FLUJO: Lee DashLeftPressed y DashRightPressed desde PlayerInputHandler para encolar la solicitud
+    /// antes del siguiente ciclo de física en FixedUpdate.
+    /// </summary>
     private void Update()
     {
         if (input == null) return;
@@ -72,19 +131,37 @@ public class PlayerMotor : MonoBehaviour
         if (input.DashRightPressed) dashRequestedSide = +1;
     }
 
+    /// <summary>
+    /// Bucle de simulación física del motor.
+    /// FLUJO Y POR QUÉ LLAMA A OTROS:
+    /// 1. Consulta GameStateManager.IsFrozenNow: detiene la locomoción durante cinemáticas o pausas de gol.
+    /// 2. Consulta hazardDriver.BlocksControl: ignora inputs si el jugador está aturdido o derribado por un terremoto.
+    /// 3. Consulta playerJump.IsGroundedStable: comprueba suelo estable para autorizar el Dash.
+    /// 4. Llama a ArenaHazardGameplay (FilterMove, MoveScale, WindDriftVelocity): aplica efectos de escenario
+    ///    (viento, deslizamiento sobre hielo o inversión por náusea).
+    /// 5. Aplica fuerza con rb.AddForce(accelStep, ForceMode.VelocityChange): garantiza una respuesta de aceleración
+    ///    independiente de la masa del Rigidbody.
+    /// 6. Interpola rb.rotation con Quaternion.Slerp hacia la orientación frontal de la cámara.
+    /// </summary>
     private void FixedUpdate()
     {
         if (rb == null || input == null) return;
+
+        // Comprobación de congelación por estado de partida
         if (GameStateManager.IsFrozenNow)
             return;
+
+        // Comprobación de aturdimiento / bloqueo por peligros ambientales
         if (hazardDriver != null && hazardDriver.BlocksControl)
             return;
 
         bool grounded = playerJump != null ? playerJump.IsGroundedStable : false;
 
+        // Gestión del tiempo de recarga del Dash
         if (dashCooldownTimer > 0f)
             dashCooldownTimer -= Time.fixedDeltaTime;
 
+        // Procesamiento de solicitudes de Dash encoladas desde Update()
         if (dashRequestedSide != 0)
         {
             if (ArenaHazardGameplay.AllowJump())
@@ -92,6 +169,7 @@ public class PlayerMotor : MonoBehaviour
             dashRequestedSide = 0;
         }
 
+        // Ejecución activa del Dash físico
         if (isDashing)
         {
             dashTimer -= Time.fixedDeltaTime;
@@ -107,7 +185,7 @@ public class PlayerMotor : MonoBehaviour
             }
         }
 
-        // Movimiento relativo a camara (nauseas invierte ejes)
+        // Movimiento relativo a cámara con filtrado ambiental (inversión por náusea, etc.)
         Vector2 m = ArenaHazardGameplay.FilterMove(input.Move);
         var hazardTuning = ArenaHazardDirector.Instance != null
             ? ArenaHazardDirector.Instance.Settings
@@ -116,6 +194,7 @@ public class PlayerMotor : MonoBehaviour
         Vector3 camForward = Vector3.forward;
         Vector3 camRight = Vector3.right;
 
+        // Proyección horizontal de la orientación de cámara para evitar inclinaciones verticales
         if (cameraTransform != null)
         {
             camForward = cameraTransform.forward;
@@ -133,9 +212,11 @@ public class PlayerMotor : MonoBehaviour
                 camRight = transform.right;
         }
 
+        // Vector final de dirección combinando avance y strafe
         Vector3 moveDir = (camForward * m.y + camRight * m.x);
         if (moveDir.sqrMagnitude > 1f) moveDir.Normalize();
 
+        // Cálculo de velocidad objetivo incorporando modificadores ambientales y sprint
         float speed = moveSpeed * ArenaHazardGameplay.MoveScale(hazardTuning, input.SprintHeld, sprintMultiplier);
         Vector3 targetVel = moveDir * speed;
         targetVel += ArenaHazardGameplay.WindDriftVelocity(hazardTuning);
@@ -143,6 +224,7 @@ public class PlayerMotor : MonoBehaviour
         Vector3 vel = rb.linearVelocity;
         Vector3 velXZ = new Vector3(vel.x, 0f, vel.z);
 
+        // Aceleración y frenado físico adaptable a superficies resbaladizas o frenado normal
         float accelMul = moveDir.sqrMagnitude > 0.0001f
             ? ArenaHazardGameplay.AccelerationScale(hazardTuning)
             : ArenaHazardGameplay.BrakeScale(hazardTuning);
@@ -151,6 +233,7 @@ public class PlayerMotor : MonoBehaviour
         Vector3 accelStep = Vector3.ClampMagnitude(velChange, accel * Time.fixedDeltaTime);
         rb.AddForce(accelStep, ForceMode.VelocityChange);
 
+        // Rotación del cuerpo orientada hacia el punto de mira de la cámara
         if (moveDir.sqrMagnitude > 0.0001f)
         {
             Vector3 desiredLook = (cameraTransform != null) ? cameraTransform.forward : moveDir;
@@ -160,9 +243,17 @@ public class PlayerMotor : MonoBehaviour
             Quaternion targetRot = Quaternion.LookRotation(desiredLook.normalized, Vector3.up);
             rb.MoveRotation(Quaternion.Slerp(rb.rotation, targetRot, turnSpeed * Time.fixedDeltaTime));
         }
-        //Debug.Log($"raw={playerJump?.IsGroundedRaw} stable={playerJump?.IsGroundedStable} hold={Time.time}");  comprobador si esta detectando bien el suelo
     }
 
+    /// <summary>
+    /// Inicia una maniobra de Dash hacia la izquierda o derecha relativa a la vista de la cámara.
+    /// FLUJO Y POR QUÉ LLAMA A OTROS:
+    /// - Verifica cooldown y contacto con suelo si dashOnlyOnGround está habilitado.
+    /// - Activa IsDodging para señalizar invulnerabilidad temporal a PlayerHitboxAvanzado.
+    /// - Invoca CapsuleArena.Core.Audio.SfxService.EnsureInstance().PlayDash() para emitir feedback sonoro espacial.
+    /// </summary>
+    /// <param name="side">-1 para evasión izquierda, +1 para evasión derecha.</param>
+    /// <param name="grounded">Estado de contacto estable con el suelo reportado por PlayerJump.</param>
     private void RequestDash(int side, bool grounded)
     {
         if (isDashing) return;

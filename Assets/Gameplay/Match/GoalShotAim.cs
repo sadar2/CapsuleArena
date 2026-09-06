@@ -1,11 +1,28 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace Gameplay.Match
 {
+    /// <summary>
+    /// PROPÃ“SITO:
+    /// Algoritmo matemÃ¡tico y espacial de asistencia de tiro a porterÃ­a contraria (Lob Shot / Golpe Elevado).
+    /// Calcula una trayectoria orientada hacia la porterÃ­a rival muestreando la apertura lateral del arco
+    /// y una cota de altura variable (<see cref="MaxGoalHeight"/>) para generar disparos bombeados creÃ­bles y competitivos.
+    ///
+    /// DÃ“NDE SE COLOCA:
+    /// Clase estÃ¡tica utilitaria consumida por <see cref="PlayerHitboxAvanzado"/> al ejecutar golpes altos.
+    /// </summary>
     public static class GoalShotAim
     {
+        /// <summary>Altura mÃ¡xima en metros para muestreo aleatorio en la boca de gol.</summary>
         public const float MaxGoalHeight = 3f;
 
+        /// <summary>
+        /// Intenta calcular la direcciÃ³n vectorial normalizada hacia la porterÃ­a rival a partir de la posiciÃ³n del atacante.
+        /// </summary>
+        /// <param name="hitter">Jugador que realiza el disparo.</param>
+        /// <param name="from">PosiciÃ³n de origen del impacto.</param>
+        /// <param name="direction">Vector de direcciÃ³n resultante hacia el arco.</param>
+        /// <returns>True si se localizÃ³ la porterÃ­a rival y se generÃ³ una direcciÃ³n vÃ¡lida.</returns>
         public static bool TryAimAtOpponentGoal(PlayerMotor hitter, Vector3 from, out Vector3 direction)
         {
             direction = Vector3.forward;
@@ -30,6 +47,9 @@ namespace Gameplay.Match
             return true;
         }
 
+        /// <summary>
+        /// Localiza el GoalTrigger en escena configurado para otorgar puntos al equipo atacante.
+        /// </summary>
         private static GoalTrigger FindScoringGoal(Team scoringTeam)
         {
             var goals = Object.FindObjectsByType<GoalTrigger>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
@@ -63,6 +83,9 @@ namespace Gameplay.Match
             return best;
         }
 
+        /// <summary>
+        /// Muestrea un punto tridimensional dentro del rectÃ¡ngulo del arco rival.
+        /// </summary>
         private static Vector3 SampleGoalTarget(GoalTrigger goal)
         {
             var col = goal.GetComponent<Collider>();

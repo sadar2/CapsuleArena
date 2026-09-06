@@ -1,54 +1,98 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 using UnityEngine.SceneManagement;
 using Gameplay.Match.Arenas;
 
+/// <summary>
+/// PROPÃ“SITO:
+/// Gestiona la pantalla de configuraciÃ³n previa para partidos locales 1 vs 1 (PanelInputSelection).
+/// Controla la asignaciÃ³n por drag-and-drop de perifÃ©ricos (Teclado / Gamepad) a los dos jugadores,
+/// la selecciÃ³n de duraciÃ³n del partido en minutos con Slider, la previsualizaciÃ³n y elecciÃ³n de arena
+/// desde ArenaCatalog, la validaciÃ³n para permitir iniciar el partido y el empaquetado final
+/// de MatchConfig en MatchConfigStore antes de cargar la escena de juego.
+/// 
+/// DÃ“NDE SE COLOCA (UNITY):
+/// Se ubica en el GameObject "PanelInputSelection" dentro de PanelGameCreation en el Canvas de menÃº.
+/// 
+/// DEPENDENCIAS E INSPECTOR:
+/// - player1Slot / player2Slot: Componentes InputSlot donde se depositan los perifÃ©ricos.
+/// - keyboardIcon / gamepadIcon: Iconos arrastrables de la paleta central (DraggableDeviceIcon).
+/// - durationSlider / durationValueText: Elementos UI para la duraciÃ³n del encuentro.
+/// - stageSlider / stageImage: Elementos UI para elegir y previsualizar el estadio.
+/// - launchImage: BotÃ³n / imagen para arrancar la partida cuando ambos jugadores tienen mando/teclado.
+/// - ArenaCatalog: CatÃ¡logo ScriptableObject de estadios y miniaturas.
+/// - MatchConfigStore: AlmacÃ©n global donde se deposita la configuraciÃ³n antes de SceneManager.LoadScene.
+/// </summary>
 public class InputSelectionController : MonoBehaviour
 {
     private const int DefaultMaxStageIndex = 2;
 
     [Header("Slots")]
+    [Tooltip("Slot de asignaciÃ³n de perifÃ©rico para el Jugador 1.")]
     [SerializeField] private InputSlot player1Slot;
+    [Tooltip("Slot de asignaciÃ³n de perifÃ©rico para el Jugador 2.")]
     [SerializeField] private InputSlot player2Slot;
 
     [Header("Palette Icons (center)")]
+    [Tooltip("Icono arrastrable de teclado en la paleta central.")]
     [SerializeField] private DraggableDeviceIcon keyboardIcon;
+    [Tooltip("Icono arrastrable de mando en la paleta central.")]
     [SerializeField] private DraggableDeviceIcon gamepadIcon;
 
     [Header("Slot Sprites")]
+    [Tooltip("Sprite mostrado en un slot cuando se le asigna Teclado.")]
     [SerializeField] private Sprite keyboardSprite;
+    [Tooltip("Sprite mostrado en un slot cuando se le asigna Mando.")]
     [SerializeField] private Sprite gamepadSprite;
+    [Tooltip("Sprite por defecto del Slot 1 cuando estÃ¡ vacÃ­o.")]
     [SerializeField] private Sprite noneSprite1;
+    [Tooltip("Sprite por defecto del Slot 2 cuando estÃ¡ vacÃ­o.")]
     [SerializeField] private Sprite noneSprite2;
 
     [Header("Palette Tints")]
+    [Tooltip("Color del icono en la paleta cuando estÃ¡ disponible.")]
     [SerializeField] private Color paletteNormal = Color.white;
+    [Tooltip("Color del icono en la paleta cuando no estÃ¡ disponible (ej. teclado ya en uso).")]
     [SerializeField] private Color paletteDisabled = new Color(0.5f, 0.5f, 0.5f, 1f);
 
     [Header("Duration UI")]
+    [Tooltip("Slider para configurar la duraciÃ³n del partido.")]
     [SerializeField] private Slider durationSlider;
-    [Tooltip("GameDurationSliderText: muestra el valor actual del slider (minutos).")]
+    [Tooltip("Texto que refleja el valor numÃ©rico de minutos.")]
     [SerializeField] private TMP_Text durationValueText;
+    [Tooltip("DuraciÃ³n mÃ­nima configurable en minutos.")]
     [SerializeField] private int minMinutes = 2;
+    [Tooltip("DuraciÃ³n mÃ¡xima configurable en minutos.")]
     [SerializeField] private int maxMinutes = 15;
-    [SerializeField] private bool showSuffixMin = true; // "2 min" vs "2"
+    [Tooltip("Determina si el texto aÃ±ade el sufijo ' min'.")]
+    [SerializeField] private bool showSuffixMin = true;
 
     [Header("Stage UI")]
+    [Tooltip("Slider para recorrer los estadios disponibles.")]
     [SerializeField] private Slider stageSlider;
+    [Tooltip("Imagen cruda que proyecta la captura en miniatura del estadio.")]
     [SerializeField] private RawImage stageImage;
+    [Tooltip("Ãndice mÃ¡ximo por defecto para la selecciÃ³n de arena.")]
     [SerializeField] private int maxStageIndex = DefaultMaxStageIndex;
 
     [Header("Clickable Images")]
-    [SerializeField] private Image launchImage;              // Launch1vs1LocalButton (Image)
-    [SerializeField] private Image returnImage;              // ReturnPanelInputButton (Image)
+    [Tooltip("Imagen que actÃºa como botÃ³n de inicio (Launch1vs1LocalButton).")]
+    [SerializeField] private Image launchImage;
+    [Tooltip("Imagen que actÃºa como botÃ³n para volver al menÃº anterior.")]
+    [SerializeField] private Image returnImage;
 
     [Header("Launch Visuals")]
+    [Tooltip("Tinte del botÃ³n de inicio cuando los perifÃ©ricos estÃ¡n vÃ¡lidos.")]
     [SerializeField] private Color launchEnabledTint = Color.white;
+    [Tooltip("Tinte del botÃ³n de inicio cuando faltan perifÃ©ricos por asignar.")]
     [SerializeField] private Color launchDisabledTint = new Color(0.5f, 0.5f, 0.5f, 1f);
+    [Tooltip("Si es true, ambos jugadores deben tener un perifÃ©rico asignado para poder jugar.")]
     [SerializeField] private bool requireBothAssigned = true;
 
+    /// <summary>Minutos seleccionados actualmente.</summary>
     public int SelectedMinutes { get; private set; } = 2;
+    /// <summary>Ãndice de arena seleccionada actualmente.</summary>
     public int SelectedStageIndex { get; private set; }
 
     private MatchCreationController matchCreationController;
@@ -57,6 +101,9 @@ public class InputSelectionController : MonoBehaviour
     private UIImageClick returnClick;
     private bool _suppressSliderEvents;
 
+    /// <summary>
+    /// Configura referencias, slots, sliders y vinculaciÃ³n de eventos de click.
+    /// </summary>
     private void Awake()
     {
         matchCreationController = GetComponentInParent<MatchCreationController>(true);
@@ -79,6 +126,9 @@ public class InputSelectionController : MonoBehaviour
         RefreshLaunchState();
     }
 
+    /// <summary>
+    /// Al reactivarse el panel, reconfigura valores iniciales de sliders y estado de lanzamiento.
+    /// </summary>
     private void OnEnable()
     {
         ConfigureDurationSlider();
@@ -86,8 +136,12 @@ public class InputSelectionController : MonoBehaviour
         RefreshLaunchState();
     }
 
-    // ---------------- Drag & Drop API (called by InputSlot) ----------------
-
+    /// <summary>
+    /// Intenta asignar un perifÃ©rico a un slot objetivo.
+    /// Controla la exclusividad: un teclado solo puede asignarse a un Ãºnico jugador a la vez.
+    /// </summary>
+    /// <param name="targetSlot">Slot que recibiÃ³ el dispositivo arrastrado.</param>
+    /// <param name="device">Tipo de dispositivo arrastrado.</param>
     public void TryAssignDevice(InputSlot targetSlot, InputDeviceType device)
     {
         if (targetSlot == null) return;
@@ -106,6 +160,9 @@ public class InputSelectionController : MonoBehaviour
         RefreshLaunchState();
     }
 
+    /// <summary>
+    /// Asigna el teclado al slot especificado. Si el otro jugador lo tenÃ­a, se lo retira.
+    /// </summary>
     private void AssignKeyboard(InputSlot target)
     {
         SetSlot(target, InputDeviceType.Keyboard);
@@ -117,6 +174,9 @@ public class InputSelectionController : MonoBehaviour
         SetKeyboardPaletteAvailable(false);
     }
 
+    /// <summary>
+    /// Asigna un mando al slot especificado. Si el slot tenÃ­a teclado, libera el teclado para la paleta.
+    /// </summary>
     private void AssignGamepad(InputSlot target)
     {
         bool targetHadKeyboard = target.Current == InputDeviceType.Keyboard;
@@ -136,6 +196,9 @@ public class InputSelectionController : MonoBehaviour
         SetGamepadPaletteAvailable(true);
     }
 
+    /// <summary>
+    /// Aplica el dispositivo al slot y actualiza su representaciÃ³n visual.
+    /// </summary>
     private void SetSlot(InputSlot slot, InputDeviceType device)
     {
         switch (device)
@@ -154,6 +217,9 @@ public class InputSelectionController : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Devuelve el sprite representativo para un slot desocupado.
+    /// </summary>
     private Sprite GetNoneSpriteForSlot(InputSlot slot)
     {
         if (slot == player1Slot)
@@ -163,20 +229,27 @@ public class InputSelectionController : MonoBehaviour
         return noneSprite1 != null ? noneSprite1 : noneSprite2;
     }
 
+    /// <summary>
+    /// Ajusta la disponibilidad del icono de teclado en la paleta central.
+    /// </summary>
     private void SetKeyboardPaletteAvailable(bool available)
     {
         if (keyboardIcon == null) return;
         keyboardIcon.SetInteractable(available, available ? paletteNormal : paletteDisabled);
     }
 
+    /// <summary>
+    /// Ajusta la disponibilidad del icono de mando en la paleta central (siempre disponible para mÃºltiples mandos).
+    /// </summary>
     private void SetGamepadPaletteAvailable(bool available)
     {
         if (gamepadIcon == null) return;
         gamepadIcon.SetInteractable(available, paletteNormal);
     }
 
-    // ---------------- Duration slider ----------------
-
+    /// <summary>
+    /// Configura los rangos y listeners del slider de duraciÃ³n de partido.
+    /// </summary>
     private void ConfigureDurationSlider()
     {
         if (durationSlider == null) return;
@@ -202,6 +275,9 @@ public class InputSelectionController : MonoBehaviour
         RefreshDurationValueText();
     }
 
+    /// <summary>
+    /// Callback al modificar el valor del slider de duraciÃ³n.
+    /// </summary>
     private void OnDurationChanged(float value)
     {
         if (_suppressSliderEvents)
@@ -211,6 +287,9 @@ public class InputSelectionController : MonoBehaviour
         RefreshDurationValueText();
     }
 
+    /// <summary>
+    /// Actualiza el texto con los minutos seleccionados.
+    /// </summary>
     private void RefreshDurationValueText()
     {
         if (durationValueText == null) return;
@@ -220,8 +299,9 @@ public class InputSelectionController : MonoBehaviour
             : SelectedMinutes.ToString();
     }
 
-    // ---------------- Stage slider ----------------
-
+    /// <summary>
+    /// Configura el slider de selecciÃ³n de estadio consultando el ArenaCatalog.
+    /// </summary>
     private void ConfigureStageSlider()
     {
         if (_arenaCatalog == null)
@@ -255,6 +335,9 @@ public class InputSelectionController : MonoBehaviour
         ApplyStagePreview(SelectedStageIndex);
     }
 
+    /// <summary>
+    /// Callback al deslizar la selecciÃ³n de estadio.
+    /// </summary>
     private void OnStageChanged(float value)
     {
         if (_suppressSliderEvents)
@@ -264,6 +347,9 @@ public class InputSelectionController : MonoBehaviour
         ApplyStagePreview(SelectedStageIndex);
     }
 
+    /// <summary>
+    /// Carga y proyecta la textura en miniatura del estadio seleccionado.
+    /// </summary>
     private void ApplyStagePreview(int stageIndex)
     {
         if (stageImage == null)
@@ -281,6 +367,9 @@ public class InputSelectionController : MonoBehaviour
         stageImage.enabled = tex != null;
     }
 
+    /// <summary>
+    /// Resuelve el identificador de arena en texto segÃºn el catÃ¡logo.
+    /// </summary>
     private string ResolveSelectedArenaId()
     {
         if (_arenaCatalog == null)
@@ -292,8 +381,9 @@ public class InputSelectionController : MonoBehaviour
         return _arenaCatalog.GetArenaIdByIndex(SelectedStageIndex);
     }
 
-    // ---------------- Image clicks ----------------
-
+    /// <summary>
+    /// Enlaza componentes UIImageClick en las imÃ¡genes de lanzar y retroceder.
+    /// </summary>
     private void BindImageClicks()
     {
         if (launchImage != null)
@@ -317,6 +407,9 @@ public class InputSelectionController : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// AcciÃ³n de click en botÃ³n de retorno: delega en MatchCreationController.
+    /// </summary>
     private void OnReturnClicked()
     {
         if (matchCreationController != null)
@@ -325,6 +418,15 @@ public class InputSelectionController : MonoBehaviour
             gameObject.SetActive(false);
     }
 
+    /// <summary>
+    /// Inicia la partida local 1 vs 1 empaquetando MatchConfig y llamando a SceneManager.
+    /// FLUJO Y POR QUÃ‰ LLAMA A OTROS:
+    /// - Verifica CanLaunch(): ambos jugadores deben tener perifÃ©ricos.
+    /// - Convierte InputDeviceType a PlayerInputType para el motor de juego.
+    /// - Guarda la configuraciÃ³n en MatchConfigStore.Set(cfg) para que LocalMatchBootstrap la lea.
+    /// - Llama a OnlineMatchReportEndPanelController.PreservePanelAcrossMatch() para asegurar la persistencia del panel de informe de partido.
+    /// - Ejecuta SceneManager.LoadScene() cargando la escena de arena "Training2players".
+    /// </summary>
     private void OnLaunchClicked()
     {
         if (!CanLaunch())
@@ -353,6 +455,9 @@ public class InputSelectionController : MonoBehaviour
         SceneManager.LoadScene(cfg.arenaScene);
     }
 
+    /// <summary>
+    /// Mapea el tipo de dispositivo de UI al tipo utilizado en el subsistema de input del jugador.
+    /// </summary>
     private PlayerInputType Convert(InputDeviceType t)
     {
         return t switch
@@ -363,6 +468,9 @@ public class InputSelectionController : MonoBehaviour
         };
     }
 
+    /// <summary>
+    /// Comprueba si se cumplen las condiciones para lanzar el encuentro local.
+    /// </summary>
     private bool CanLaunch()
     {
         if (!requireBothAssigned) return true;
@@ -373,6 +481,9 @@ public class InputSelectionController : MonoBehaviour
         return p1Ok && p2Ok;
     }
 
+    /// <summary>
+    /// Actualiza el color del botÃ³n de lanzar segÃºn si CanLaunch es vÃ¡lido.
+    /// </summary>
     private void RefreshLaunchState()
     {
         bool enabled = CanLaunch();
@@ -381,6 +492,9 @@ public class InputSelectionController : MonoBehaviour
             launchImage.color = enabled ? launchEnabledTint : launchDisabledTint;
     }
 
+    /// <summary>
+    /// BÃºsqueda automÃ¡tica en la jerarquÃ­a de los sliders e imÃ¡genes si no se asignaron en Inspector.
+    /// </summary>
     private void TryAutoWireFromHierarchy()
     {
         var root = transform;
@@ -414,6 +528,9 @@ public class InputSelectionController : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// BÃºsqueda en profundidad por nombre de Transform hijo.
+    /// </summary>
     private static Transform FindDeepChild(Transform parent, string exactName)
     {
         if (parent == null || string.IsNullOrEmpty(exactName))

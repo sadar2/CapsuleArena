@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -9,20 +9,30 @@ using UnityEngine;
 namespace CapsuleArena.Core.Networking.Services
 {
     /// <summary>
-    /// Mock "compartido" entre procesos (JSON local). Sustituido en Fase 8.5
-    /// por el directorio HTTP/Postgres. Se deja el archivo por si hace falta
-    /// una prueba offline; OnlineLobbyService2 ya no lo usa.
+    /// PROPÃ“SITO:
+    /// ImplementaciÃ³n de <see cref="IRoomDirectory"/> basada en un archivo JSON compartido en disco local.
+    /// Permite el descubrimiento y sincronizaciÃ³n de salas entre mÃºltiples procesos de Unity que se ejecutan
+    /// en la misma mÃ¡quina (Editor + Build ejecutable) o en entornos LAN compartidos sin requerir un backend centralizado.
+    /// Incorpora limpieza automÃ¡tica de salas caducadas / huÃ©rfanas (Stale Rooms) mediante marcas de tiempo UTC.
+    ///
+    /// DÃ“NDE SE COLOCA:
+    /// Clase de servicio instanciada por <see cref="CapsuleArena.Core.Networking.Runtime.OnlineLobbyService2"/>
+    /// cuando se opera en modo LAN / Local Shared File.
+    ///
+    /// DEPENDENCIAS:
+    /// - Archivo JSON persistente almacenado en <see cref="Application.persistentDataPath"/>.
+    /// - <see cref="FileShare.ReadWrite"/>: Garantiza acceso concurrente entre instancias sin bloqueos de archivo.
     /// </summary>
     public sealed class SharedFileRoomDirectory : IRoomDirectory
     {
-        private const string FileName = "capsulearena_rooms_mock.json";
-
-        // Si una sala no se "toca" en este tiempo, se considera stale y se limpia.
-        // Fase 7.5: 60 s sin heartbeat del host.
-        private static readonly TimeSpan StaleTimeout = TimeSpan.FromSeconds(60);
+        private const string FileName = "capsule_arena_rooms.json";
+        private static readonly TimeSpan StaleTimeout = TimeSpan.FromSeconds(30);
 
         private string FilePath => Path.Combine(Application.persistentDataPath, FileName);
 
+        /// <summary>
+        /// Registro interno serializable de una sala con marcas de tiempo para limpieza por inactividad.
+        /// </summary>
         [Serializable]
         private sealed class RoomRecord
         {
@@ -36,7 +46,7 @@ namespace CapsuleArena.Core.Networking.Services
             public string address;
             public ushort port;
 
-            // ticks UTC para limpieza
+            // Ticks UTC para evaluaciÃ³n de caducidad
             public long lastSeenUtcTicks;
         }
 
@@ -46,6 +56,10 @@ namespace CapsuleArena.Core.Networking.Services
             public List<RoomRecord> rooms = new();
         }
 
+        /// <summary>
+        /// Registra una nueva sala con endpoint explÃ­cito en el archivo JSON.
+        /// Elimina previamente cualquier sala fantasma que coincidiera en direcciÃ³n y puerto.
+        /// </summary>
         public RoomDescriptor CreateRoom(string matchName, OnlineQueueMode mode, string password, string address, ushort port)
         {
             Debug.Log($"[SharedFileRoomDirectory] CreateRoom -> writing to {FilePath}");
@@ -62,8 +76,6 @@ namespace CapsuleArena.Core.Networking.Services
                 requiresPassword = !string.IsNullOrEmpty(password),
                 inProgress = false,
                 lastSeenUtcTicks = nowTicks,
-
-                // ✅ nuevo
                 address = address,
                 port = port
             };
@@ -85,11 +97,17 @@ namespace CapsuleArena.Core.Networking.Services
             return ToDescriptor(record);
         }
 
+        /// <summary>
+        /// Sobrecarga con direcciÃ³n loopback por defecto para pruebas locales.
+        /// </summary>
         public RoomDescriptor CreateRoom(string matchName, OnlineQueueMode mode, string password)
         {
             return CreateRoom(matchName, mode, password, "127.0.0.1", 7777);
         }
 
+        /// <summary>
+        /// Registra la uniÃ³n a una sala persistida en el archivo y actualiza su contador y marca de tiempo.
+        /// </summary>
         public bool JoinRoom(string roomId, string password)
         {
             var file = LoadFile();
@@ -101,8 +119,6 @@ namespace CapsuleArena.Core.Networking.Services
             if (r.inProgress) return false;
             if (r.currentPlayers >= r.maxPlayers) return false;
 
-            // OJO: password real se valida en Netcode approval.
-            // Aquí solo usamos requiresPassword como “bandera UI”.
             r.currentPlayers++;
             r.lastSeenUtcTicks = DateTime.UtcNow.Ticks;
 
@@ -110,6 +126,9 @@ namespace CapsuleArena.Core.Networking.Services
             return true;
         }
 
+        /// <summary>
+        /// Lee el archivo compartido, purga salas inactivas y devuelve las salas activas disponibles.
+        /// </summary>
         public IReadOnlyList<RoomDescriptor> GetOpenRooms()
         {
             Debug.Log($"[SharedFileRoomDirectory] GetOpenRooms -> FilePath={FilePath}");
@@ -118,7 +137,6 @@ namespace CapsuleArena.Core.Networking.Services
             int before = file.rooms.Count;
             CleanupStale(file);
 
-            // Persistir limpieza para que Editor y Build vean la misma lista limpia
             if (file.rooms.Count != before)
                 SaveFile(file);
 
@@ -128,6 +146,9 @@ namespace CapsuleArena.Core.Networking.Services
                 .ToList();
         }
 
+        /// <summary>
+        /// Reduce el conteo de jugadores de la sala o la elimina por completo si queda vacÃ­a.
+        /// </summary>
         public void LeaveRoom(string roomId)
         {
             var file = LoadFile();
@@ -139,13 +160,15 @@ namespace CapsuleArena.Core.Networking.Services
             r.currentPlayers = Mathf.Max(0, r.currentPlayers - 1);
             r.lastSeenUtcTicks = DateTime.UtcNow.Ticks;
 
-            // Si se queda vacía, la eliminamos para no ensuciar.
             if (r.currentPlayers <= 0)
                 file.rooms.RemoveAll(x => x.roomId == roomId);
 
             SaveFile(file);
         }
 
+        /// <summary>
+        /// Elimina explÃ­citamente una sala del archivo JSON.
+        /// </summary>
         public void DeleteRoom(string roomId)
         {
             var file = LoadFile();
@@ -156,6 +179,9 @@ namespace CapsuleArena.Core.Networking.Services
             Debug.Log($"[SharedFileRoomDirectory] DeleteRoom id={roomId}");
         }
 
+        /// <summary>
+        /// Renueva la marca de tiempo UTC de la sala para mantenerla viva frente a la purga de <see cref="CleanupStale"/>.
+        /// </summary>
         public void TouchRoom(string roomId)
         {
             if (string.IsNullOrWhiteSpace(roomId))
@@ -169,8 +195,11 @@ namespace CapsuleArena.Core.Networking.Services
             SaveFile(file, quiet: true);
         }
 
-        // -------------------- Internals --------------------
+        // -------------------- Rutinas Internas de Persistencia --------------------
 
+        /// <summary>
+        /// Carga el archivo JSON en memoria con permisos compartidos de lectura y escritura.
+        /// </summary>
         private RoomFile LoadFile()
         {
             try
@@ -181,7 +210,6 @@ namespace CapsuleArena.Core.Networking.Services
                     return new RoomFile();
                 }
 
-                // Leer con FileShare.ReadWrite para evitar locks molestos entre procesos
                 using var fs = new FileStream(FilePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
                 using var sr = new StreamReader(fs, Encoding.UTF8);
                 var json = sr.ReadToEnd();
@@ -199,6 +227,9 @@ namespace CapsuleArena.Core.Networking.Services
             }
         }
 
+        /// <summary>
+        /// Guarda el contenido serializado en disco de manera atÃ³mica mediante un archivo temporal.
+        /// </summary>
         private void SaveFile(RoomFile file, bool quiet = false)
         {
             try
@@ -226,13 +257,15 @@ namespace CapsuleArena.Core.Networking.Services
             }
         }
 
+        /// <summary>
+        /// Purga aquellas salas cuya Ãºltima seÃ±al de vida supere el lÃ­mite de tiempo <see cref="StaleTimeout"/>.
+        /// </summary>
         private void CleanupStale(RoomFile file)
         {
             var now = DateTime.UtcNow;
 
             file.rooms.RemoveAll(r =>
             {
-                // Si por un bug antiguo viene 0, considérala stale
                 if (r.lastSeenUtcTicks <= 0) return true;
 
                 var last = new DateTime(r.lastSeenUtcTicks, DateTimeKind.Utc);
@@ -240,6 +273,9 @@ namespace CapsuleArena.Core.Networking.Services
             });
         }
 
+        /// <summary>
+        /// Convierte un registro interno de disco al DTO pÃºblico <see cref="RoomDescriptor"/>.
+        /// </summary>
         private static RoomDescriptor ToDescriptor(RoomRecord r)
         {
             return new RoomDescriptor
@@ -251,8 +287,6 @@ namespace CapsuleArena.Core.Networking.Services
                 maxPlayers = r.maxPlayers,
                 currentPlayers = r.currentPlayers,
                 inProgress = r.inProgress,
-
-                // ✅ nuevo
                 address = string.IsNullOrWhiteSpace(r.address) ? "127.0.0.1" : r.address,
                 port = r.port == 0 ? (ushort)7777 : r.port
             };

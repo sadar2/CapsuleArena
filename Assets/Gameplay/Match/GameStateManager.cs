@@ -1,13 +1,38 @@
-using System.Collections;
+﻿using System.Collections;
 using UnityEngine;
 using System;
 
 namespace Gameplay.Match
 {
+    /// <summary>
+    /// PROPÃ“SITO:
+    /// MÃ¡quina de estados central del desarrollo de un partido en CapsuleArena.
+    /// Gobierna las transiciones entre fases:
+    /// 1. Cuenta atrÃ¡s inicial cinemÃ¡tica (<see cref="MatchState.IntroCountdown"/>: Ready -> Go!).
+    /// 2. Juego en curso activo (<see cref="MatchState.Playing"/>).
+    /// 3. Pausa momentÃ¡nea por gol (<see cref="MatchState.GoalPause"/>), actualizando el marcador con <see cref="ScoreManager"/>.
+    /// 4. Saque neutral (<see cref="MatchState.Kickoff"/>), reubicando jugadores y balÃ³n mediante <see cref="PlayerRespawnManager"/> y <see cref="BallRespawnManager"/>.
+    /// 5. ConclusiÃ³n reglamentaria (<see cref="MatchState.PostMatch"/>), bloqueando entradas y congelando el partido.
+    /// Notifica los cambios de congelaciÃ³n de gameplay mediante el evento global <see cref="OnGameplayPauseChanged"/>.
+    ///
+    /// DÃ“NDE SE COLOCA (UNITY):
+    /// Adjunto al GameObject gestor de partido (<c>GameStateManager</c>) presente en escenas de juego
+    /// (<c>Training2Players</c>, <c>SceneOnlineMatch</c>).
+    ///
+    /// DEPENDENCIAS E INSPECTOR:
+    /// - <see cref="ScoreManager"/>: Registro de puntuaciÃ³n de goles.
+    /// - <see cref="BallRespawnManager"/>: RecolocaciÃ³n del balÃ³n en el centro de la arena.
+    /// - <see cref="PlayerRespawnManager"/>: Reposicionamiento de los jugadores en sus marcas de spawn.
+    /// - <see cref="GoalDetector"/>: Detector de balones en porterÃ­a.
+    /// </summary>
     public class GameStateManager : MonoBehaviour
     {
         public static GameStateManager Instance { get; private set; }
+
+        /// <summary>Evento global que notifica si la jugabilidad estÃ¡ congelada por cinemÃ¡ticas, gol o fin de juego.</summary>
         public static event Action<bool> OnGameplayPauseChanged;
+
+        /// <summary>Indica si el partido se encuentra en cualquier estado distinto a Playing.</summary>
         public bool IsPaused => state != MatchState.Playing;
 
         [Header("References")]
@@ -16,9 +41,16 @@ namespace Gameplay.Match
         [SerializeField] private PlayerRespawnManager playerRespawnManager;
 
         [Header("Timings")]
+        [Tooltip("DuraciÃ³n en segundos de la pausa de celebraciÃ³n tras un gol.")]
         [SerializeField] private float goalPauseSeconds = 0.75f;
+
+        [Tooltip("Tiempo de gracia en segundos tras el saque neutral antes de reanudar el juego.")]
         [SerializeField] private float kickoffSeconds = 0.5f;
+
+        [Tooltip("Tiempo en segundos del letrero 'READY' en la cuenta atrÃ¡s.")]
         [SerializeField] private float introReadySeconds = 2f;
+
+        [Tooltip("Tiempo en segundos del letrero 'GO!' en la cuenta atrÃ¡s.")]
         [SerializeField] private float introGoSeconds = 1f;
 
         [Header("Runtime")]
@@ -54,6 +86,9 @@ namespace Gameplay.Match
                 Instance = null;
         }
 
+        /// <summary>
+        /// Resuelve referencias a los gestores de puntuaciÃ³n y respawn en la jerarquÃ­a si no estÃ¡n asignados en el Inspector.
+        /// </summary>
         public void ResolveReferences()
         {
             if (scoreManager == null)
@@ -65,7 +100,7 @@ namespace Gameplay.Match
         }
 
         /// <summary>
-        /// Re-suscribe tras swap de tema o si GoalDetector tardó en inicializarse.
+        /// Fuerza la re-suscripciÃ³n al detector de goles tras un intercambio de tema de arena dinÃ¡mico.
         /// </summary>
         public void ForceSubscribeGoals(GoalDetector detector = null)
         {
@@ -112,6 +147,9 @@ namespace Gameplay.Match
             _subscribedDetector = null;
         }
 
+        /// <summary>
+        /// Corrutina de cuenta atrÃ¡s cinemÃ¡tica previa al silbato inicial (Ready -> Go! -> Playing).
+        /// </summary>
         private IEnumerator IntroCountdownFlow()
         {
             SetState(MatchState.IntroCountdown);
@@ -143,8 +181,7 @@ namespace Gameplay.Match
         }
 
         /// <summary>
-        /// Kickoff en clientes cuando el host detecta un gol (ClientRpc).
-        /// No pasa por GoalDetector.TryRegisterGoal para evitar goalLocked bloqueado.
+        /// Activa la secuencia de kickoff tras gol sincronizada desde la red en clientes.
         /// </summary>
         public void TriggerGoalKickoffFromNetwork(Team scoringTeam)
         {
@@ -157,6 +194,9 @@ namespace Gameplay.Match
             flowRoutine = StartCoroutine(GoalFlow(scoringTeam));
         }
 
+        /// <summary>
+        /// Corrutina que ejecuta la pausa por gol, actualiza el marcador y efectÃºa el saque neutral.
+        /// </summary>
         private IEnumerator GoalFlow(Team scoringTeam)
         {
             try
@@ -199,6 +239,7 @@ namespace Gameplay.Match
             else if (GoalDetector.Instance != null)
                 GoalDetector.Instance.ResetLock();
         }
+
         private void SetState(MatchState newState)
         {
             state = newState;
@@ -214,24 +255,25 @@ namespace Gameplay.Match
             OnGameplayPauseChanged?.Invoke(paused);
         }
 
-
+        /// <summary>Estado actual de la partida.</summary>
         public MatchState CurrentState => state;
 
         /// <summary>
-        /// Congela timer y locomoción: intro Ready/Go, gol y post-partido.
-        /// Kickoff sigue siendo una transición corta jugable.
+        /// Indica si la simulaciÃ³n debe congelar la locomociÃ³n y controles (intro, gol o post-partido).
         /// </summary>
         public bool IsGameplayFrozen =>
             state == MatchState.GoalPause ||
             state == MatchState.IntroCountdown ||
             state == MatchState.PostMatch;
 
+        /// <summary>Consulta estÃ¡tica del estado de congelaciÃ³n de gameplay.</summary>
         public static bool IsFrozenNow => Instance != null && Instance.IsGameplayFrozen;
 
-
+        /// <summary>
+        /// Finaliza el partido de forma definitiva bloqueando entradas y deteniendo corrutinas en curso.
+        /// </summary>
         public void EndMatch()
         {
-            // Detiene cualquier flujo en curso (goal flow / intro)
             if (flowRoutine != null)
             {
                 StopCoroutine(flowRoutine);
@@ -243,8 +285,5 @@ namespace Gameplay.Match
 
             SetState(MatchState.PostMatch);
         }
-
     }
-
-
 }

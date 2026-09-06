@@ -1,42 +1,52 @@
+﻿using System.Collections.Generic;
 using UnityEngine;
 
 namespace Gameplay.Match
 {
     /// <summary>
-    /// Aplica pausa de gameplay a un Player (deshabilita scripts de movimiento/combate).
-    /// No toca la c�mara salvo que t� lo incluyas en la lista.
+    /// PROPÃ“SITO:
+    /// Receptor de eventos de congelaciÃ³n de jugabilidad (<see cref="GameStateManager.OnGameplayPauseChanged"/>).
+    /// Se acopla a las entidades dinÃ¡micas (cÃ¡psula del jugador o balÃ³n) para deshabilitar temporalmente
+    /// sus scripts de control (<see cref="behavioursToDisable"/>) y anular velocidades inerciales
+    /// (<see cref="zeroVelocitiesOnPause"/>) durante las transiciones de gol, cinemÃ¡ticas o pausas de menÃº.
+    ///
+    /// DÃ“NDE SE COLOCA (UNITY):
+    /// Adjunto a los prefabs de jugador (<c>Player_Red.prefab</c>, <c>Player_Blue.prefab</c>)
+    /// y opcionalmente al balÃ³n de juego.
     /// </summary>
-    public class GameplayPauseApplier : MonoBehaviour
+    public sealed class GameplayPauseApplier : MonoBehaviour
     {
-        [Header("Disable on Pause")]
-        [Tooltip("Arrastra aqu� PlayerMotor, PlayerJump, PlayerCombat/Avanzado, etc.")]
-        [SerializeField] private Behaviour[] behavioursToDisable;
+        [Tooltip("Lista de componentes (PlayerMotor, PlayerJump, PlayerCombat, etc.) que se desactivan al congelar.")]
+        [SerializeField] private List<Behaviour> behavioursToDisable = new();
 
-        [Header("Optional Physics Reset")]
+        [Tooltip("Si es verdadero, anula las velocidades lineales y angulares del Rigidbody al pausar.")]
         [SerializeField] private bool zeroVelocitiesOnPause = true;
 
         private Rigidbody cachedRb;
 
         private void Awake()
         {
-            var body = transform.Find("PlayerBody");
-            if (body != null)
-                cachedRb = body.GetComponent<Rigidbody>();
+            cachedRb = GetComponent<Rigidbody>();
             if (cachedRb == null)
                 cachedRb = GetComponentInChildren<Rigidbody>();
         }
 
         private void OnEnable()
         {
-            GameStateManager.OnGameplayPauseChanged += ApplyPause;
+            GameStateManager.OnGameplayPauseChanged += HandlePauseChanged;
+            if (GameStateManager.Instance != null)
+                HandlePauseChanged(GameStateManager.Instance.IsGameplayFrozen);
         }
 
         private void OnDisable()
         {
-            GameStateManager.OnGameplayPauseChanged -= ApplyPause;
+            GameStateManager.OnGameplayPauseChanged -= HandlePauseChanged;
         }
 
-        private void ApplyPause(bool paused)
+        /// <summary>
+        /// Aplica la deshabilitaciÃ³n de componentes y el frenado de velocidades fÃ­sicas segÃºn el estado de pausa.
+        /// </summary>
+        private void HandlePauseChanged(bool paused)
         {
             if (behavioursToDisable != null)
             {
@@ -48,7 +58,7 @@ namespace Gameplay.Match
 
             if (paused && zeroVelocitiesOnPause && cachedRb != null && !cachedRb.isKinematic)
             {
-                cachedRb.linearVelocity = Vector3.zero;   // Unity 6.x
+                cachedRb.linearVelocity = Vector3.zero;
                 cachedRb.angularVelocity = Vector3.zero;
             }
         }

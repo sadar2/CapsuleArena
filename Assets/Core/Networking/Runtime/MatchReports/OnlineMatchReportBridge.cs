@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using CapsuleArena.Core.Auth;
 using CapsuleArena.Core.Match.Results;
 using CapsuleArena.Core.Match.Results.Persistence;
@@ -11,8 +11,22 @@ using UnityEngine.SceneManagement;
 namespace CapsuleArena.Core.Networking.Runtime.MatchReports
 {
     /// <summary>
-    /// Fase 8.6: envía POST /matches/report al acabar una partida online
-    /// (tiempo) o al abandonar.
+    /// PROPÃ“SITO:
+    /// Puente de enlace para el reporte formal de resultados de partidas online hacia el backend central.
+    /// Responsable de:
+    /// 1. Capturar el fin de partida por tiempo reglamentario (<see cref="ApplyNetworkTimeExpired"/>) o abandono (<see cref="ReportAbandonFromLeave"/>).
+    /// 2. Persistir localmente el historial de partido mediante <see cref="MatchFileRepository"/>.
+    /// 3. Transmitir el resultado competitivo (Victoria/Derrota/Empate) a la API REST del backend
+    ///    mediante <c>POST /matches/report</c> para el cÃ³mputo de clasificaciones y estadÃ­sticas del jugador.
+    ///
+    /// DÃ“NDE SE COLOCA (UNITY):
+    /// Singleton persistente (<see cref="Object.DontDestroyOnLoad"/>) instanciado dinÃ¡micamente mediante
+    /// <see cref="EnsureInstance"/> o al iniciar sesiones online.
+    ///
+    /// DEPENDENCIAS:
+    /// - <see cref="AuthSession"/>: Comprueba sesiÃ³n activa y suministra el token de sesiÃ³n.
+    /// - <see cref="AccountApiClient"/>: Cliente HTTP que ejecuta la peticiÃ³n de reporte hacia el backend.
+    /// - <see cref="MatchEndCoordinator"/>: Escucha el evento de guardado de informe cuando finaliza la partida local/online.
     /// </summary>
     public sealed class OnlineMatchReportBridge : MonoBehaviour
     {
@@ -22,6 +36,9 @@ namespace CapsuleArena.Core.Networking.Runtime.MatchReports
         private bool _reported;
         private string _activeMatchKey;
 
+        /// <summary>
+        /// Asegura la existencia del singleton persistente en la jerarquÃ­a.
+        /// </summary>
         public static OnlineMatchReportBridge EnsureInstance()
         {
             if (Instance != null)
@@ -62,7 +79,10 @@ namespace CapsuleArena.Core.Networking.Runtime.MatchReports
             TryHookCoordinator();
         }
 
-        /// <summary>Llamar al entrar en InMatch para permitir un report fresco.</summary>
+        /// <summary>
+        /// Prepara el puente para una nueva partida online reseteando la bandera de reporte.
+        /// </summary>
+        /// <param name="matchKey">Clave identificadora Ãºnica de la partida.</param>
         public void BeginOnlineMatch(string matchKey)
         {
             _reported = false;
@@ -74,9 +94,12 @@ namespace CapsuleArena.Core.Networking.Runtime.MatchReports
         }
 
         /// <summary>
-        /// Fin por tiempo sincronizado desde el HOST (marcador autoritativo).
-        /// Guarda MatchRecord local, loguea y POST /matches/report.
+        /// Fin por tiempo reglamentario sincronizado desde el Host autoritativo.
+        /// Guarda el registro local en disco y transmite el reporte competitivo al backend.
         /// </summary>
+        /// <param name="teamAScore">Goles anotados por el Equipo A (Rojo).</param>
+        /// <param name="teamBScore">Goles anotados por el Equipo B (Azul).</param>
+        /// <param name="durationMinutes">DuraciÃ³n total de juego en minutos.</param>
         public void ApplyNetworkTimeExpired(int teamAScore, int teamBScore, int durationMinutes)
         {
             if (_reported)
@@ -132,6 +155,9 @@ namespace CapsuleArena.Core.Networking.Runtime.MatchReports
             });
         }
 
+        /// <summary>
+        /// Notifica al backend la rendiciÃ³n o abandono prematuro voluntario de la partida.
+        /// </summary>
         public void ReportAbandonFromLeave()
         {
             if (_reported)
@@ -185,7 +211,6 @@ namespace CapsuleArena.Core.Networking.Runtime.MatchReports
             if (!IsOnlineSession())
                 return;
 
-            // Solo el fin limpio por tiempo cuenta como ranked.
             if (record.EndReason != MatchEndReason.TimeExpired || !record.IsRanked)
                 return;
 
@@ -206,12 +231,15 @@ namespace CapsuleArena.Core.Networking.Runtime.MatchReports
             });
         }
 
+        /// <summary>
+        /// EnvÃ­a el DTO de informe mediante <see cref="AccountApiClient.ReportMatch"/>.
+        /// </summary>
         private void SendReport(ReportMatchRequestDto body)
         {
             var auth = AuthSession.Instance;
             if (auth == null || !auth.IsAuthenticated)
             {
-                AuthTrace.Warn("No se pudo reportar partida: sin sesión.");
+                AuthTrace.Warn("No se pudo reportar partida: sin sesiÃ³n.");
                 return;
             }
 
@@ -220,7 +248,7 @@ namespace CapsuleArena.Core.Networking.Runtime.MatchReports
             {
                 if (r == null || !r.ok)
                 {
-                    AuthTrace.Warn($"Report match falló: {(r != null ? r.userMessage : "null")}");
+                    AuthTrace.Warn($"Report match fallÃ³: {(r != null ? r.userMessage : "null")}");
                     return;
                 }
 
@@ -229,12 +257,15 @@ namespace CapsuleArena.Core.Networking.Runtime.MatchReports
             });
         }
 
+        /// <summary>
+        /// Resuelve el resultado personal ("win", "loss" o "draw") en funciÃ³n del rol y equipo en la sesiÃ³n.
+        /// </summary>
         private static string ResolvePersonalResult(MatchRecord record)
         {
             if (record.Winner == MatchWinner.Draw)
                 return "draw";
 
-            // 1v1: host = TeamA (índice 0), cliente = TeamB.
+            // 1v1 canÃ³nico: Host = TeamA, Cliente = TeamB.
             bool isHost = NetworkManager.Singleton != null && NetworkManager.Singleton.IsServer;
             if (isHost)
                 return record.Winner == MatchWinner.TeamA ? "win" : "loss";

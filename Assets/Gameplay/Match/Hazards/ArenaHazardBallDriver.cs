@@ -1,18 +1,41 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
 namespace Gameplay.Match.Hazards
 {
     /// <summary>
-    /// Hierro (velocidad que sube con cada golpe de jugador y baja en suelo/pared),
-    /// fuego (humo + flash en cámara) y explosiva (radio ajustable).
+    /// PROPÃ“SITO:
+    /// Controlador fÃ­sico, estÃ©tico y de comportamiento reactivo para los modificadores aplicables a la pelota:
+    /// - Pelota de Hierro (<see cref="BallHazard.Iron"/>): Acumula velocidad incremental tras cada disparo de los jugadores
+    ///   (<see cref="OnKicked"/> hasta el tope configurado), decae en velocidad cinÃ©tica tras rebotar en superficies sÃ³lidas,
+    ///   y transmite retroceso violento (<see cref="HitPlayer"/>) a cualquier avatar que la reciba a alta velocidad.
+    /// - Pelota de Fuego (<see cref="BallHazard.Fire"/>): Emite una densa nube de humo Ã­gneo (<see cref="EnsureSmoke"/>),
+    ///   reproduce un bucle de audio llameante (<see cref="EnsureFireAudio"/>) y produce ceguera rojiza en pantalla
+    ///   (<see cref="ArenaHazardPlayerDriver.FlashFire"/>) en el jugador que reciba el pelotazo.
+    /// - Pelota Explosiva (<see cref="BallHazard.Explosive"/>): Se activa al ser pateada con golpe fuerte (<see cref="HitType.Strong"/>),
+    ///   ignora temporalmente al lanzador y detona al chocar con otro jugador, pared o suelo (<see cref="TryExplodeAfterKick"/>,
+    ///   <see cref="Explode"/>), aplicando una onda expansiva de fuerza radial (<see cref="Rigidbody.AddExplosionForce"/>),
+    ///   sonido de detonaciÃ³n y partÃ­culas volumÃ©tricas de explosiÃ³n (<see cref="SpawnExplosionFx"/>).
+    /// - Efectos comunes: DesvÃ­o continuo por aceleraciÃ³n de viento lateral (<see cref="ApplyWind"/>) y generaciÃ³n
+    ///   de bocanadas de polvo al rebotar violentamente contra la arena (<see cref="TrySpawnImpactDust"/>).
+    ///
+    /// DÃ“NDE SE COLOCA (UNITY):
+    /// Adjunto al GameObject de la pelota de juego ("Ball", requiere <see cref="Rigidbody"/>).
+    ///
+    /// DEPENDENCIAS E INSPECTOR:
+    /// - <see cref="Rigidbody"/> y <see cref="ballRenderer"/>: Para fÃ­sicas y sustituciÃ³n dinÃ¡mica de materiales.
+    /// - <see cref="HazardVfxCatalog"/>: CatÃ¡logo de materiales, prefabs de humo/polvo/explosiÃ³n y clips de audio.
+    /// - <see cref="ArenaHazardDirector"/>: Para consultar parÃ¡metros cinÃ©ticos y de daÃ±o.
     /// </summary>
     [RequireComponent(typeof(Rigidbody))]
     public sealed class ArenaHazardBallDriver : MonoBehaviour
     {
+        [Tooltip("Sistema de partÃ­culas para el efecto de humo de fuego en la pelota.")]
         [SerializeField] private ParticleSystem smokeParticles;
+        [Tooltip("Renderer de la malla de la pelota donde se aplican los materiales de los peligros.")]
         [SerializeField] private Renderer ballRenderer;
+        [Tooltip("Factor de escala del emisor de partÃ­culas de humo de fuego.")]
         [SerializeField] private float fireSmokeScale = 1.35f;
 
         private GameObject _dustRoot;
@@ -38,6 +61,10 @@ namespace Gameplay.Match.Hazards
         private readonly Collider[] _armOverlap = new Collider[32];
         private static Material _fireSmokeMat;
 
+        /// <summary>
+        /// Inicializa referencias fÃ­sicas, carga materiales del catÃ¡logo, prepara emisores de partÃ­culas y audio,
+        /// y se suscribe a los cambios de peligros en <see cref="ArenaHazardRuntime"/>.
+        /// </summary>
         private void Awake()
         {
             _rb = GetComponent<Rigidbody>();
@@ -52,6 +79,9 @@ namespace Gameplay.Match.Hazards
             ApplyBallMaterial();
         }
 
+        /// <summary>
+        /// Desvincula eventos, apaga emisores de audio y limpia objetos auxiliares al destruirse.
+        /// </summary>
         private void OnDestroy()
         {
             ArenaHazardRuntime.OnChanged -= OnHazardChanged;
@@ -61,11 +91,23 @@ namespace Gameplay.Match.Hazards
                 Destroy(_dustRoot);
         }
 
+        /// <summary>
+        /// Sobrecarga bÃ¡sica invocada al patear la pelota con golpe ligero.
+        /// </summary>
         public float OnKicked(float requestedSpeed)
         {
             return OnKicked(requestedSpeed, null, HitType.Light);
         }
 
+        /// <summary>
+        /// NotificaciÃ³n recibida cuando un avatar impacta la pelota:
+        /// - En pelota explosiva: se arma el proyectil (<see cref="_explosiveArmed"/>), registrando si fue golpe fuerte para detonar en suelo.
+        /// - En pelota de hierro: acumula velocidad cinÃ©tica adicional sumando <see cref="ArenaHazardDirector.Tuning.ironSpeedPerHit"/>.
+        /// </summary>
+        /// <param name="requestedSpeed">Velocidad de salida solicitada por el jugador.</param>
+        /// <param name="hitter">Avatar que ejecuta el disparo.</param>
+        /// <param name="hitType">Tipo de impacto (Ligero o Fuerte).</param>
+        /// <returns>Velocidad final de salida calculada.</returns>
         public float OnKicked(float requestedSpeed, PlayerMotor hitter, HitType hitType)
         {
             if (ArenaHazardRuntime.Ball == BallHazard.Explosive && !ArenaHazardRuntime.BallWarning)
@@ -95,6 +137,9 @@ namespace Gameplay.Match.Hazards
             return _ironCarrySpeed;
         }
 
+        /// <summary>
+        /// Actualiza materiales, bucles de audio de fuego y estados de armado al cambiar los peligros globales.
+        /// </summary>
         private void OnHazardChanged()
         {
             ApplyBallMaterial();
@@ -118,6 +163,10 @@ namespace Gameplay.Match.Hazards
             }
         }
 
+        /// <summary>
+        /// EvalÃºa si se autoriza a un jugador golpear la pelota segÃºn su estado;
+        /// si estÃ¡ armada en modo explosivo, Ãºnicamente admite golpes fuertes.
+        /// </summary>
         public bool AllowHit(PlayerMotor hitter, HitType hitType)
         {
             if (ArenaHazardRuntime.Ball != BallHazard.Explosive || ArenaHazardRuntime.BallWarning)
@@ -127,6 +176,9 @@ namespace Gameplay.Match.Hazards
             return hitType == HitType.Strong;
         }
 
+        /// <summary>
+        /// Provoca la detonaciÃ³n inmediata de la pelota explosiva en el punto indicado.
+        /// </summary>
         public void ExplodeAt(Vector3 point)
         {
             var t = ArenaHazardDirector.Instance != null ? ArenaHazardDirector.Instance.Settings : null;
@@ -141,11 +193,18 @@ namespace Gameplay.Match.Hazards
             Explode(point, t);
         }
 
+        /// <summary>
+        /// Emite exclusivamente el efecto visual y sonoro de explosiÃ³n sin aplicar fuerzas fÃ­sicas a los cuerpos.
+        /// </summary>
         public static void PlayExplosionOnly(Vector3 point)
         {
             SpawnExplosionFx(point);
         }
 
+        /// <summary>
+        /// Registra una instantÃ¡nea de los colisionadores en contacto Ã­ntimo con la pelota en el momento del saque
+        /// para que la detonaciÃ³n ignore colisiones accidentales inmediatas con el propio lanzador.
+        /// </summary>
         public void SnapshotArmContacts()
         {
             _armIgnoreColliderIds.Clear();
@@ -160,6 +219,9 @@ namespace Gameplay.Match.Hazards
             }
         }
 
+        /// <summary>
+        /// Restablece los parÃ¡metros de detonaciÃ³n y seguridad tras un gol o reinicio de saque.
+        /// </summary>
         public void ResetAfterKickoff()
         {
             _explosiveArmed = false;
@@ -169,6 +231,10 @@ namespace Gameplay.Match.Hazards
             _armIgnoreColliderIds.Clear();
         }
 
+        /// <summary>
+        /// En cada paso de fÃ­sicas: aplica la aceleraciÃ³n del viento sobre la pelota y calcula
+        /// el decaimiento gradual de velocidad cinÃ©tica si la pelota de hierro estÃ¡ en fase de desaceleraciÃ³n.
+        /// </summary>
         private void FixedUpdate()
         {
             ApplyWind();
@@ -191,6 +257,9 @@ namespace Gameplay.Match.Hazards
             _rb.linearVelocity = new Vector3(xz.x, v.y, xz.z);
         }
 
+        /// <summary>
+        /// Empuja el Rigidbody de la pelota si el peligro de viento lateral estÃ¡ activo.
+        /// </summary>
         private void ApplyWind()
         {
             if (_rb == null || _rb.isKinematic)
@@ -201,6 +270,9 @@ namespace Gameplay.Match.Hazards
                 _rb.AddForce(wind, ForceMode.Acceleration);
         }
 
+        /// <summary>
+        /// Monitoriza la expiraciÃ³n de las partÃ­culas de polvo de impacto y pausa el audio de fuego durante pausas.
+        /// </summary>
         private void Update()
         {
             if (_dustRoot != null && _dustRoot.activeSelf && _dustStopAt > 0f && Time.time >= _dustStopAt)
@@ -220,6 +292,13 @@ namespace Gameplay.Match.Hazards
             }
         }
 
+        /// <summary>
+        /// Procesa colisiones de la pelota:
+        /// - Desencadena polvo de impacto en choques duros contra la pista.
+        /// - Reproduce efectos de voz de dolor en jugadores impactados.
+        /// - Aplica retroceso severo si es de hierro o ceguera si es de fuego.
+        /// - Comprueba si debe detonar si es explosiva.
+        /// </summary>
         private void OnCollisionEnter(Collision collision)
         {
             var ball = GetComponent<BallController>();
@@ -273,6 +352,10 @@ namespace Gameplay.Match.Hazards
                 TryExplodeAfterKick(collision, t);
         }
 
+        /// <summary>
+        /// Aplica los efectos mecÃ¡nicos resultantes de impactar a un jugador:
+        /// retroceso de gran fuerza para pelota de hierro o fogonazo visual para pelota de fuego.
+        /// </summary>
         private void HitPlayer(PlayerMotor motor, ArenaHazardDirector.Tuning t)
         {
             var prb = motor.GetComponent<Rigidbody>();
@@ -303,6 +386,9 @@ namespace Gameplay.Match.Hazards
             _armIgnoreColliderIds.Remove(collision.collider.GetInstanceID());
         }
 
+        /// <summary>
+        /// Comprueba si se cumplen las condiciones para detonar la pelota armada tras una colisiÃ³n.
+        /// </summary>
         private void TryExplodeAfterKick(Collision collision, ArenaHazardDirector.Tuning t)
         {
             if (!_explosiveArmed || t == null)
@@ -331,6 +417,10 @@ namespace Gameplay.Match.Hazards
             Explode(collision.GetContact(0).point, t);
         }
 
+        /// <summary>
+        /// Ejecuta la onda expansiva: emite VFX de explosiÃ³n y aplica impulso de dispersiÃ³n
+        /// (<see cref="Rigidbody.AddExplosionForce"/>) a todos los jugadores situados dentro del radio.
+        /// </summary>
         private void Explode(Vector3 point, ArenaHazardDirector.Tuning t)
         {
             SpawnExplosionFx(point);
@@ -348,6 +438,9 @@ namespace Gameplay.Match.Hazards
             }
         }
 
+        /// <summary>
+        /// Carga los materiales especiales de la pelota desde el catÃ¡logo <see cref="HazardVfxCatalog"/>.
+        /// </summary>
         private void LoadBallMaterials()
         {
             var catalog = HazardVfxCatalog.Load();
@@ -363,6 +456,9 @@ namespace Gameplay.Match.Hazards
                 _standardMat = ballRenderer.sharedMaterial;
         }
 
+        /// <summary>
+        /// Aplica sobre el Renderer de la pelota el material acorde al modificador activo (hierro, bomba o fuego).
+        /// </summary>
         private void ApplyBallMaterial()
         {
             if (ballRenderer == null)

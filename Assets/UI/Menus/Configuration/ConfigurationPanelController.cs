@@ -1,4 +1,4 @@
-using CapsuleArena.Core.Audio;
+﻿using CapsuleArena.Core.Audio;
 using CapsuleArena.UI;
 using TMPro;
 using UnityEngine;
@@ -9,7 +9,25 @@ using UnityEngine.UI;
 namespace CapsuleArena.UI.Menus.Configuration
 {
     /// <summary>
-    /// PanelConfiguration: volúmenes de música y FX (0–100, default 80), persistidos.
+    /// =================================================================================================
+    /// PROPÃ“SITO:
+    /// Controlador del panel de configuraciÃ³n de opciones de audio (PanelConfiguration).
+    /// Permite al jugador ajustar en tiempo real los volÃºmenes de mÃºsica y efectos sonoros (SFX):
+    /// - Conecta dos deslizadores grÃ¡ficos (Slider) graduados de 0 a 100 con valor predeterminado de 80.
+    /// - Actualiza dinÃ¡micamente las etiquetas numÃ©ricas adyacentes al mover los deslizadores.
+    /// - Aplica el volumen inmediatamente al componente AudioSource de MusicService.
+    /// - Persiste los valores modificados en PlayerPrefs mediante AudioSettingsStore al soltar el ratÃ³n o cerrar el panel.
+    /// - Gestiona transiciones de pantalla con fundido suave hacia y desde PanelMainMenu.
+    ///
+    /// DÃ“NDE SE COLOCA (UNITY):
+    /// Se adjunta al GameObject "PanelConfiguration" dentro de Scene_MainMenu o Canvas general.
+    ///
+    /// DEPENDENCIAS E INSPECTOR:
+    /// - panelRoot: GameObject raÃ­z del panel de configuraciÃ³n.
+    /// - openImage / closeImage: Botones para abrir y cerrar el panel.
+    /// - musicSlider / sfxSlider: Sliders UI para modular mÃºsica y SFX.
+    /// - musicValueLabel / sfxValueLabel: Textos donde se proyecta el porcentaje numÃ©rico.
+    /// =================================================================================================
     /// </summary>
     public sealed class ConfigurationPanelController : MonoBehaviour
     {
@@ -32,6 +50,7 @@ namespace CapsuleArena.UI.Menus.Configuration
 
         private bool _wired;
 
+        /// <summary>Carga la configuraciÃ³n almacenada y resuelve referencias iniciales.</summary>
         private void Awake()
         {
             AudioSettingsStore.EnsureLoaded();
@@ -42,8 +61,10 @@ namespace CapsuleArena.UI.Menus.Configuration
                 panelRoot.SetActive(false);
         }
 
+        /// <summary>Indica si el panel de configuraciÃ³n estÃ¡ actualmente abierto.</summary>
         public bool IsOpen => panelRoot != null && panelRoot.activeSelf;
 
+        /// <summary>Abre el panel de configuraciÃ³n sincronizando los valores de los sliders.</summary>
         public void Open()
         {
             ResolveBindings();
@@ -69,6 +90,7 @@ namespace CapsuleArena.UI.Menus.Configuration
             });
         }
 
+        /// <summary>Cierra el panel guardando los valores de volumen y reactiva el menÃº principal.</summary>
         public void Close()
         {
             if (PanelTransitionController.Instance != null && PanelTransitionController.Instance.IsBusy)

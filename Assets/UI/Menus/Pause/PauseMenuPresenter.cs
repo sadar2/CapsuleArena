@@ -1,23 +1,50 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.UI;
 using CapsuleArena.Core.GameLoop.Pause;
 
 namespace CapsuleArena.UI.Menus.Pause
 {
     /// <summary>
-    /// UI del menú de pausa. No decide si se congela el mundo
-    /// (eso lo hace LocalPauseController: local sí / online no).
+    /// =================================================================================================
+    /// PROPÃ“SITO:
+    /// Presentador de interfaz de usuario del menÃº de pausa durante las partidas (locales y online).
+    /// Se suscribe a los eventos OnPaused y OnResumed emitidos por LocalPauseController para mostrar u
+    /// ocultar el Canvas del menÃº de pausa:
+    /// - BotÃ³n Continuar (btnContinue): Invoca LocalPauseController.Resume().
+    /// - BotÃ³n Abandonar / Salir (btnExit): Notifica la salida y delega la ejecuciÃ³n en ExitToMenuHandler.ExitToMenu().
+    ///   En partidas locales restaura el timeScale, mientras que en online invoca la salida ordenada del Relay/Lobby.
+    ///
+    /// DÃ“NDE SE COLOCA (UNITY):
+    /// Se adjunta al GameObject de interfaz de pausa en las escenas de juego (LocalMatch, OnlineMatch).
+    /// Admite configuraciÃ³n en tiempo de diseÃ±o o inyecciÃ³n en runtime mediante WireRuntime() desde
+    /// OnlineMatchPauseBootstrap.
+    ///
+    /// DEPENDENCIAS E INSPECTOR:
+    /// - pauseController: Instancia de LocalPauseController que gobierna la lÃ³gica de pausa.
+    /// - rootCanvas: GameObject raÃ­z del panel de pausa que se activa/desactiva.
+    /// - btnContinue, btnExit, btnSettings: Botones interactivos de la interfaz.
+    /// - exitHandler: Instancia de ExitToMenuHandler para retornar al menÃº principal.
+    /// =================================================================================================
     /// </summary>
     public sealed class PauseMenuPresenter : MonoBehaviour
     {
         [Header("References")]
+        [Tooltip("Controlador de pausa local.")]
         [SerializeField] private LocalPauseController pauseController;
 
+        [Tooltip("Canvas o GameObject raÃ­z del panel de pausa.")]
         [SerializeField] private GameObject rootCanvas;
+
+        [Tooltip("BotÃ³n para reanudar el partido.")]
         [SerializeField] private Button btnContinue;
+
+        [Tooltip("BotÃ³n para abandonar el partido.")]
         [SerializeField] private Button btnExit;
+
+        [Tooltip("BotÃ³n de ajustes (deshabilitado actualmente).")]
         [SerializeField] private Button btnSettings;
 
+        [Tooltip("Manejador de salida al menÃº principal.")]
         [SerializeField] private ExitToMenuHandler exitHandler;
 
         private void Awake()
@@ -32,7 +59,9 @@ namespace CapsuleArena.UI.Menus.Pause
                 exitHandler = FindFirstObjectByType<ExitToMenuHandler>();
         }
 
-        /// <summary>Usado por OnlineMatchPauseBootstrap (UI creada en runtime).</summary>
+        /// <summary>
+        /// InyecciÃ³n y cableado de dependencias en tiempo de ejecuciÃ³n utilizado por OnlineMatchPauseBootstrap.
+        /// </summary>
         public void WireRuntime(
             LocalPauseController pause,
             GameObject canvas,
@@ -62,6 +91,7 @@ namespace CapsuleArena.UI.Menus.Pause
             Unsubscribe();
         }
 
+        /// <summary>Suscribe los eventos de pausa y botones interactivos.</summary>
         private void Subscribe()
         {
             Unsubscribe();
@@ -83,6 +113,7 @@ namespace CapsuleArena.UI.Menus.Pause
             }
         }
 
+        /// <summary>Desvincula los eventos para evitar fugas de memoria.</summary>
         private void Unsubscribe()
         {
             if (pauseController != null)
@@ -116,8 +147,6 @@ namespace CapsuleArena.UI.Menus.Pause
         private void OnExitClicked()
         {
             Debug.Log("[PauseMenuPresenter] Exit / Abandonar");
-            // En online RequestLeave vía ExitToMenuHandler; no hace falta Resume previo
-            // (el teardown restaura timeScale). En local sí conviene reanudar.
             if (pauseController != null && pauseController.IsWorldFrozen)
                 pauseController.Resume();
 

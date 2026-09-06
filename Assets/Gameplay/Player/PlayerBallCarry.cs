@@ -3,17 +3,47 @@ using Unity.Netcode;
 using CapsuleArena.Core.Networking.Runtime;
 using Gameplay.Match;
 
+/// <summary>
+/// PROPÓSITO: Implementación canónica de la mecánica "Hold para Catch" (Fase 11) en el jugador.
+/// Permite atrapar, transportar y lanzar el balón manteniendo presionado el botón de golpe (débil o fuerte).
+/// Controla la ventana de retención segura (2.0s), la sobrecarga explosiva si se retiene más de 2.5s,
+/// la supresión temporal de colisiones físicas entre jugador y balón, y la sincronización cliente-servidor en partidas online.
+/// 
+/// DÓNDE SE COLOCA (UNITY):
+/// - En el GameObject raíz del Prefab del Jugador (ej. "Player_Capsule" o "PlayerNetwork").
+/// - Es añadido automáticamente por PlayerMotor.Awake() si no se encuentra en el Inspector.
+/// 
+/// DEPENDENCIAS E INSPECTOR:
+/// - [RequireComponent] PlayerInputHandler: Consulta HitLightHeld y HitStrongHeld para evaluar la intención de agarre.
+/// - [RequireComponent] PlayerMotor: Referencia al motor para asociar al portador del balón.
+/// - holdPoint: Punto de anclaje frontal donde se posiciona el balón mientras es transportado (si es null,
+///   se crea un hijo "BallHoldPoint" a 1.15m al frente y 0.7m de altura).
+/// </summary>
 [RequireComponent(typeof(PlayerInputHandler))]
 [RequireComponent(typeof(PlayerMotor))]
 public sealed class PlayerBallCarry : MonoBehaviour
 {
+    /// <summary>Tiempo máximo recomendado de posesión segura antes de que el balón comience a sobrecalentarse (2.0 segundos).</summary>
     public const float SafeHoldSeconds = 2f;
+
+    /// <summary>Tiempo límite absoluto tras el cual el balón detona por retención excesiva (2.5 segundos).</summary>
     public const float ExplodeHoldSeconds = 2.5f;
+
+    /// <summary>Tiempo de recarga (5.0 segundos) antes de poder volver a atrapar el balón tras haberlo lanzado.</summary>
     public const float CooldownSeconds = 5f;
 
+    [Header("Hold Transform")]
+    [Tooltip("Punto de anclaje al que se adhiere el balón durante la posesión.")]
     [SerializeField] private Transform holdPoint;
+
+    [Tooltip("Distancia frontal de separación del punto de anclaje respecto al centro del jugador.")]
     [SerializeField] private float holdForward = 1.15f;
+
+    [Tooltip("Elevación vertical del punto de anclaje respecto a los pies del jugador.")]
     [SerializeField] private float holdHeight = 0.7f;
+
+    [Header("Overhold Penalty")]
+    [Tooltip("Magnitud del impulso físico aplicado al jugador hacia arriba cuando el balón explota por sobrecarga.")]
     [SerializeField] private float overholdLaunch = 16f;
 
     private PlayerInputHandler _input;
@@ -30,10 +60,25 @@ public sealed class PlayerBallCarry : MonoBehaviour
     private GameStateManager _gsm;
     private bool _watchRemoteRelease;
 
+    /// <summary>
+    /// Indica si el jugador puede atrapar el balón en este instante (sin balón en mano y cooldown superado).
+    /// Consultado por PlayerHitboxAvanzado al detectar una colisión con el balón.
+    /// </summary>
     public bool CanGrab => _held == null && Time.time >= _readyAt;
+
+    /// <summary>
+    /// Indica si el jugador tiene actualmente el balón en posesión activa.
+    /// </summary>
     public bool IsHolding => _held != null;
+
+    /// <summary>
+    /// Transform de anclaje donde el balón debe seguir al portador en cada ciclo de FixedUpdate.
+    /// </summary>
     public Transform HoldAnchor => holdPoint != null ? holdPoint : transform;
 
+    /// <summary>
+    /// Inicializa referencias internas y genera el Transform de anclaje frontal si no fue asignado.
+    /// </summary>
     private void Awake()
     {
         _input = GetComponent<PlayerInputHandler>();
@@ -49,6 +94,14 @@ public sealed class PlayerBallCarry : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Evalúa si el usuario mantiene pulsado el botón correspondiente al tipo de golpe ejecutado.
+    /// FLUJO:
+    /// - Consultado por PlayerHitboxAvanzado al colisionar: si devuelve true y CanGrab es true,
+    ///   el golpe se convierte en captura en lugar de rechace cinético.
+    /// </summary>
+    /// <param name="type">Tipo de golpe (Light o Strong).</param>
+    /// <returns>True si el botón asociado se encuentra presionado en este frame.</returns>
     public bool WantsGrab(HitType type)
     {
         if (_input == null)
@@ -58,6 +111,11 @@ public sealed class PlayerBallCarry : MonoBehaviour
         return _input.HitLightHeld;
     }
 
+    /// <summary>
+    /// Notifica la intención de agarre en clientes remotos (no host/servidor) para coordinar
+    /// la liberación de red a través de NetworkMatchBootstrapOnline.
+    /// </summary>
+    /// <param name="type">Tipo de golpe con el que se pretende atrapar.</param>
     public void NotifyGrabIntent(HitType type)
     {
         var nm = NetworkManager.Singleton;
@@ -68,6 +126,17 @@ public sealed class PlayerBallCarry : MonoBehaviour
         _holdStart = Time.time;
     }
 
+    /// <summary>
+    /// Comienza activamente la posesión física del balón por parte de este jugador.
+    /// FLUJO Y POR QUÉ LLAMA A OTROS:
+    /// - Es invocado por BallController.ApplyPlayerHit() en el Host cuando la condición de captura se cumple.
+    /// - Desactiva colisiones mutuas entre jugador y balón con Physics.IgnoreCollision para evitar empujes anómalos.
+    /// </summary>
+    /// <param name="ball">Instancia del balón a sujetar.</param>
+    /// <param name="type">Tipo de golpe usado para la captura.</param>
+    /// <param name="throwDir">Dirección vectorial calculada para el lanzamiento posterior.</param>
+    /// <param name="throwSpeed">Velocidad que se imprimirá al balón al soltar el botón.</param>
+    /// <returns>True si la posesión inició exitosamente.</returns>
     public bool BeginCarry(BallController ball, HitType type, Vector3 throwDir, float throwSpeed)
     {
         if (ball == null || !CanGrab)
@@ -85,11 +154,18 @@ public sealed class PlayerBallCarry : MonoBehaviour
         return true;
     }
 
+    /// <summary>
+    /// Suelta el balón de inmediato sin aplicar velocidad de lanzamiento ni tiempo de recarga
+    /// (usado en pausas, goles o reinicios de escenario).
+    /// </summary>
     public void ReleaseWithoutThrow()
     {
         EndCarry(false, Vector3.zero, 0f, applyCooldown: false);
     }
 
+    /// <summary>
+    /// Ejecuta el lanzamiento de la pelota ordenado a través de RPC de red en clientes sincronizados.
+    /// </summary>
     public void NetworkReleaseThrow()
     {
         if (_held == null)
@@ -97,6 +173,16 @@ public sealed class PlayerBallCarry : MonoBehaviour
         EndCarry(true, _throwDir, _throwSpeed);
     }
 
+    /// <summary>
+    /// Bucle de control y temporización de la posesión en Update().
+    /// FLUJO Y POR QUÉ LLAMA A OTROS:
+    /// 1. Comprueba GameStateManager.IsPaused: libera el balón pacíficamente si la partida se pausa.
+    /// 2. En clientes online sin balón local (_watchRemoteRelease): supervisa si el botón se soltó
+    ///    para enviar un RPC al servidor mediante NetworkMatchBootstrapOnline.Instance.RequestBallCarryRelease().
+    /// 3. Comprueba sobrecarga (Time.time - _holdStart >= ExplodeHoldSeconds): si se retuvo más de 2.5s,
+    ///    invoca OverholdExplode().
+    /// 4. Si el jugador local soltó el botón (!WantsGrab), llama a EndCarry() para disparar el lanzamiento.
+    /// </summary>
     private void Update()
     {
         if (_gsm == null)
@@ -109,6 +195,7 @@ public sealed class PlayerBallCarry : MonoBehaviour
             return;
         }
 
+        // Supervisión en clientes remotos
         if (_watchRemoteRelease && _held == null)
         {
             if (!WantsGrab(_heldWith))
@@ -123,6 +210,7 @@ public sealed class PlayerBallCarry : MonoBehaviour
         if (_held == null)
             return;
 
+        // Comprobación de tiempo límite de posesión (castigo por retención excesiva)
         float heldFor = Time.time - _holdStart;
         if (heldFor >= ExplodeHoldSeconds)
         {
@@ -130,10 +218,16 @@ public sealed class PlayerBallCarry : MonoBehaviour
             return;
         }
 
+        // Lanzamiento al soltar el botón retenido
         if (HasLocalHoldInput() && !WantsGrab(_heldWith))
             EndCarry(true, _throwDir, _throwSpeed);
     }
 
+    /// <summary>
+    /// Bucle físico para mantener el balón alineado al ancla frontal.
+    /// FLUJO: Invoca BallController.FollowCarry(holdPoint.position) para que el balón se desplace suavemente
+    /// sin jitter físico junto con la cápsula.
+    /// </summary>
     private void FixedUpdate()
     {
         if (_held == null || holdPoint == null)
@@ -141,6 +235,9 @@ public sealed class PlayerBallCarry : MonoBehaviour
         _held.FollowCarry(holdPoint.position);
     }
 
+    /// <summary>
+    /// Determina si este jugador posee control local de entrada (en modo local o como dueño de NetworkObject).
+    /// </summary>
     private bool HasLocalHoldInput()
     {
         var nm = NetworkManager.Singleton;
@@ -152,6 +249,9 @@ public sealed class PlayerBallCarry : MonoBehaviour
         return no.IsOwner;
     }
 
+    /// <summary>
+    /// Localiza el collider sólido principal del jugador descartando triggers auxiliares.
+    /// </summary>
     private Collider FindSolidCollider()
     {
         var cols = GetComponentsInChildren<Collider>(true);
@@ -164,6 +264,11 @@ public sealed class PlayerBallCarry : MonoBehaviour
         return GetComponent<Collider>();
     }
 
+    /// <summary>
+    /// Castigo por sobrecalentamiento de posesión: detona el balón, emite VFX de explosión
+    /// y propulsa al jugador verticalmente mediante fuerzas físicas.
+    /// FLUJO: Llama a ArenaHazardBallDriver.ExplodeAt() o PlayExplosionOnly() y aplica AddForce al Rigidbody.
+    /// </summary>
     private void OverholdExplode()
     {
         var ball = _held;
@@ -187,6 +292,18 @@ public sealed class PlayerBallCarry : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Finaliza el estado de posesión del balón.
+    /// FLUJO Y POR QUÉ LLAMA A OTROS:
+    /// 1. Asigna el tiempo de recarga _readyAt = Time.time + CooldownSeconds para impedir posesiones infinitas.
+    /// 2. Restablece colisiones físicas normales con Physics.IgnoreCollision(_playerCol, _ballCol, false).
+    /// 3. Invoca ball.EndCarry(throwBall, dir, speed, _heldWith, _motor) para que el balón retome su simulación
+    ///    física con la inercia calculada.
+    /// </summary>
+    /// <param name="throwBall">True si se realiza un lanzamiento con impulso; false si se suelta inerte.</param>
+    /// <param name="dir">Dirección vectorial del lanzamiento.</param>
+    /// <param name="speed">Velocidad escalar imprimida al balón.</param>
+    /// <param name="applyCooldown">Si es true, activa los 5 segundos de espera antes del próximo agarre.</param>
     private void EndCarry(bool throwBall, Vector3 dir, float speed, bool applyCooldown = true)
     {
         var ball = _held;
@@ -203,6 +320,9 @@ public sealed class PlayerBallCarry : MonoBehaviour
             ball.EndCarry(throwBall, dir, speed, _heldWith, _motor);
     }
 
+    /// <summary>
+    /// Asegura la liberación limpia del balón si el componente se desactiva (p. ej. respawn o destrucción).
+    /// </summary>
     private void OnDisable()
     {
         if (_held != null)

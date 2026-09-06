@@ -1,12 +1,32 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.UI;
 using CapsuleArena.Core.Networking.Models;
 using CapsuleArena.UI;
 using CapsuleArena.UI.Networking;
 using CapsuleArena.Core.Platform;
 
+/// <summary>
+/// PROPÃ“SITO:
+/// Orquestador del flujo de selecciÃ³n y creaciÃ³n de partidas dentro de PanelGameCreation.
+/// Permite al jugador alternar y elegir modalidades (1vsComputer, 1vs1 Local, 1vs1 Online, 2vs2 Online),
+/// gestionando restricciones por plataforma (ej. 1vs1 Local deshabilitado en tÃ¡ctil segÃºn Fase 13.2/13.3,
+/// y 1vsComputer deshabilitado para todos temporalmente). Conduce a la selecciÃ³n de perifÃ©ricos locales
+/// (PanelInputSelection) o a las salas multijugador online (OnlineRoomPanelController).
+/// 
+/// DÃ“NDE SE COLOCA (UNITY):
+/// Se coloca en el GameObject "PanelGameCreation" dentro de la jerarquÃ­a de UI de la escena de menÃº.
+/// 
+/// DEPENDENCIAS E INSPECTOR:
+/// - uiRoot: Transform raÃ­z de bÃºsqueda (usualmente el propio PanelGameCreation).
+/// - onlineRoomPanelController: Referencia al panel de gestiÃ³n de salas multijugador online.
+/// - ModeOptionClick: Componentes auxiliares creados o vinculados sobre las imÃ¡genes de cada modo.
+/// - MobilePlay: Consulta estÃ¡tica para detectar si la plataforma es mÃ³vil o tÃ¡ctil.
+/// </summary>
 public class MatchCreationController : MonoBehaviour
 {
+    /// <summary>
+    /// Tipos de partida seleccionables desde el menÃº de creaciÃ³n.
+    /// </summary>
     public enum MatchMode
     {
         None,
@@ -17,52 +37,66 @@ public class MatchCreationController : MonoBehaviour
     }
 
     [Header("Root donde buscar (PanelGameCreation recomendado)")]
+    [Tooltip("Transform raÃ­z para la resoluciÃ³n automÃ¡tica de contenedores.")]
     [SerializeField] private Transform uiRoot;
 
     [Header("UI Containers (names)")]
+    [Tooltip("Nombre del contenedor con los paneles de selecciÃ³n local y online.")]
     [SerializeField] private string creationContentName = "PanelCreationContent";
+    [Tooltip("Nombre del bloqueador de fondo cuando se abre la selecciÃ³n de inputs.")]
     [SerializeField] private string blockerName = "PanelBlocker";
+    [Tooltip("Nombre del panel de configuraciÃ³n de perifÃ©ricos locales.")]
     [SerializeField] private string panelInputSelectionName = "PanelInputSelection";
 
     [Header("Buttons (names)")]
+    [Tooltip("Nombre del botÃ³n para confirmar y avanzar con la creaciÃ³n.")]
     [SerializeField] private string creationButtonName = "CreationButton";
+    [Tooltip("Nombre del botÃ³n para retroceder desde la selecciÃ³n de inputs.")]
     [SerializeField] private string returnInputButtonName = "ReturnPanelInputButton";
 
     [Header("Mode panels (names)")]
+    [Tooltip("Nombre del subpanel que agrupa las opciones de juego local.")]
     [SerializeField] private string panelLocalName = "PanelCreationLocal";
+    [Tooltip("Nombre del subpanel que agrupa las opciones de juego online.")]
     [SerializeField] private string panelOnlineName = "PanelCreationOnline";
 
     [Header("Mode images (names)")]
+    [Tooltip("Nombre del GameObject de la opciÃ³n 1 vs MÃ¡quina.")]
     [SerializeField] private string img1vComputerName = "Image1vsComputer";
+    [Tooltip("Nombre del GameObject de la opciÃ³n 1 vs 1 Local.")]
     [SerializeField] private string imgLocal1v1Name = "Image1vs1";
+    [Tooltip("Nombre del GameObject de la opciÃ³n 1 vs 1 Online.")]
     [SerializeField] private string imgOnline1v1Name = "Image1vs1Online";
+    [Tooltip("Nombre del GameObject de la opciÃ³n 2 vs 2 Online.")]
     [SerializeField] private string imgOnline2v2Name = "Image2vs2Online";
 
     [Header("Tint")]
+    [Tooltip("Tinte de color aplicado a las opciones deshabilitadas o no seleccionadas.")]
     [SerializeField] private Color disabledTint = new Color(0.5f, 0.5f, 0.5f, 1f);
 
-    // ✅ NUEVO: Online Room Panel
     [Header("Online Room Panel")]
+    [Tooltip("Referencia al controlador del panel de sala online.")]
     [SerializeField] private OnlineRoomPanelController onlineRoomPanelController;
+    [Tooltip("Nombre del GameObject del panel de sala online para resoluciÃ³n automÃ¡tica.")]
     [SerializeField] private string panelOnlineRoomName = "PanelOnlineRoom";
 
-    // Containers
+    // Contenedores UI
     private GameObject creationContent;
     private GameObject blocker;
     private GameObject panelInputSelection;
 
-    // Panels
+    // Paneles de modo
     private GameObject panelLocal;
     private GameObject panelOnline;
 
-    // Buttons
+    // BotÃ³n de creaciÃ³n
     private Button creationButton;
     private Image creationButtonImage;
     private Color creationNativeColor;
 
     private Button returnInputButton;
 
-    // Options (clickables)
+    // Opciones clickeables de modo
     private ModeOptionClick opt1vComputer;
     private ModeOptionClick optLocal1v1;
     private ModeOptionClick optOnline1v1;
@@ -70,11 +104,16 @@ public class MatchCreationController : MonoBehaviour
 
     private MatchMode selectedMode = MatchMode.None;
 
+    /// <summary>
+    /// Resuelve las referencias a los subpaneles, botones y opciones de modo.
+    /// Aplica las reglas de deshabilitaciÃ³n de plataformas (1vsComputer desactivado globalmente,
+    /// 1vs1 Local desactivado exclusivamente en tÃ¡ctil/mÃ³vil).
+    /// </summary>
     private void Awake()
     {
         if (uiRoot == null) uiRoot = transform;
 
-        // Containers
+        // Contenedores
         creationContent = FindGO(creationContentName, errorIfMissing: true);
         blocker = FindGO(blockerName, errorIfMissing: false);
         panelInputSelection = FindGO(panelInputSelectionName, errorIfMissing: true);
@@ -82,11 +121,11 @@ public class MatchCreationController : MonoBehaviour
         if (blocker != null) blocker.SetActive(false);
         if (panelInputSelection != null) panelInputSelection.SetActive(false);
 
-        // Panels inside content
+        // Paneles dentro del contenido
         panelLocal = FindGO(panelLocalName, errorIfMissing: true);
         panelOnline = FindGO(panelOnlineName, errorIfMissing: true);
 
-        // ✅ NUEVO: localizar OnlineRoomPanelController si no está asignado
+        // Localizar OnlineRoomPanelController si no estÃ¡ asignado en Inspector
         if (onlineRoomPanelController == null)
         {
             var panelOnlineRoomGO = FindGO(panelOnlineRoomName, errorIfMissing: false);
@@ -94,7 +133,7 @@ public class MatchCreationController : MonoBehaviour
                 onlineRoomPanelController = panelOnlineRoomGO.GetComponent<OnlineRoomPanelController>();
         }
 
-        // Creation button (must have Button)
+        // BotÃ³n de creaciÃ³n principal
         var creationGO = FindGO(creationButtonName, errorIfMissing: true);
         if (creationGO != null)
         {
@@ -102,7 +141,7 @@ public class MatchCreationController : MonoBehaviour
             creationButtonImage = creationGO.GetComponent<Image>();
 
             if (creationButton == null)
-                Debug.LogError($"[MatchCreationController] '{creationButtonName}' NO tiene Button. Añádelo en el Inspector.");
+                Debug.LogError($"[MatchCreationController] '{creationButtonName}' NO tiene Button. AÃ±Ã¡delo en el Inspector.");
             if (creationButtonImage == null)
                 Debug.LogError($"[MatchCreationController] '{creationButtonName}' no tiene Image.");
 
@@ -116,7 +155,7 @@ public class MatchCreationController : MonoBehaviour
             }
         }
 
-        // Return image inside InputSelection (Image click, no Button)
+        // BotÃ³n de retorno desde selecciÃ³n de perifÃ©ricos (usa UIImageClick)
         var returnGO = FindGO(returnInputButtonName, errorIfMissing: false);
         if (returnGO != null)
         {
@@ -137,15 +176,15 @@ public class MatchCreationController : MonoBehaviour
         }
         else
         {
-            Debug.LogWarning($"[MatchCreationController] No se encontró '{returnInputButtonName}'.");
+            Debug.LogWarning($"[MatchCreationController] No se encontrÃ³ '{returnInputButtonName}'.");
         }
 
-        // Mode options
-        // 1vsComputer: Desactivado y en gris para todos (Windows y Android) hasta después del TFG
+        // Opciones de modo:
+        // 1vsComputer: Desactivado y en gris para todos (Windows y Android) hasta despuÃ©s del TFG
         DisableOptionElement(img1vComputerName);
         opt1vComputer = null;
 
-        // 1vs1 Local: Desactivado y en gris SOLO en Android / Móvil
+        // 1vs1 Local: Desactivado y en gris SOLO en Android / MÃ³vil (Fase 13.2)
         if (MobilePlay.IsTouchPlay)
         {
             DisableOptionElement(imgLocal1v1Name);
@@ -162,8 +201,9 @@ public class MatchCreationController : MonoBehaviour
         ResetState();
     }
 
-    // ---------------- Public API ----------------
-
+    /// <summary>
+    /// Restablece el estado de selecciÃ³n a ninguno, oculta paneles secundarios y desactiva el botÃ³n de creaciÃ³n.
+    /// </summary>
     public void ResetState()
     {
         selectedMode = MatchMode.None;
@@ -184,13 +224,18 @@ public class MatchCreationController : MonoBehaviour
         if (MobilePlay.IsTouchPlay)
             ApplyDisabledVisual(imgLocal1v1Name);
 
-        // ✅ NUEVO: asegurar OnlineRoom cerrado al resetear
+        // Asegurar OnlineRoom cerrado al resetear
         if (onlineRoomPanelController != null && onlineRoomPanelController.gameObject.activeSelf)
             onlineRoomPanelController.gameObject.SetActive(false);
 
         SetCreationEnabled(false);
     }
 
+    /// <summary>
+    /// Invocado por un ModeOptionClick al pulsar sobre una imagen de modo.
+    /// Valida que el modo estÃ© habilitado y abre el panel correspondiente si procede.
+    /// </summary>
+    /// <param name="mode">Modo de juego seleccionado.</param>
     internal void NotifySelected(MatchMode mode)
     {
         if (mode == MatchMode.Local_1vComputer)
@@ -213,7 +258,7 @@ public class MatchCreationController : MonoBehaviour
     }
 
     /// <summary>
-    /// Entry point para EventTrigger de Image1vs1 (PanelCreationLocal).
+    /// Punto de entrada para EventTrigger directo en Image1vs1 (PanelCreationLocal).
     /// </summary>
     public void OpenLocal1v1()
     {
@@ -224,9 +269,10 @@ public class MatchCreationController : MonoBehaviour
     }
 
     /// <summary>
-    /// Entry point para EventTrigger de Image1vs1Online / Image2vs2Online.
+    /// Punto de entrada para EventTrigger de Image1vs1Online / Image2vs2Online.
     /// Oculta PanelCreationContent antes de abrir la sala online.
     /// </summary>
+    /// <param name="mode">Modalidad de cola online (1vs1 o 2vs2).</param>
     public void OpenOnlineFromEntry(OnlineQueueMode mode)
     {
         selectedMode = mode == OnlineQueueMode.OneVsOne
@@ -242,6 +288,9 @@ public class MatchCreationController : MonoBehaviour
         OpenOnlineRoom(mode);
     }
 
+    /// <summary>
+    /// Muestra el contenido de selecciÃ³n de partidas.
+    /// </summary>
     public void ShowCreationContent()
     {
         if (creationContent != null)
@@ -250,14 +299,18 @@ public class MatchCreationController : MonoBehaviour
             panelOnline.SetActive(true);
     }
 
+    /// <summary>
+    /// Oculta el contenedor de selecciÃ³n de partidas al abrir un subpanel como salas online.
+    /// </summary>
     public void HideCreationContent()
     {
         if (creationContent != null)
             creationContent.SetActive(false);
     }
 
-    // ---------------- Flow ----------------
-
+    /// <summary>
+    /// Callback del botÃ³n principal de creaciÃ³n cuando se pulsa.
+    /// </summary>
     private void OnCreationPressed()
     {
         if (selectedMode == MatchMode.None) return;
@@ -269,7 +322,7 @@ public class MatchCreationController : MonoBehaviour
                 break;
 
             case MatchMode.Local_1vComputer:
-                Debug.LogWarning("[MatchCreationController] 1vsComputer aún no implementado.");
+                Debug.LogWarning("[MatchCreationController] 1vsComputer aÃºn no implementado.");
                 break;
 
             case MatchMode.Online_1v1:
@@ -282,6 +335,9 @@ public class MatchCreationController : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Abre la sala online configurada con la modalidad seleccionada utilizando transiciones suaves.
+    /// </summary>
     private void OpenOnlineRoom(OnlineQueueMode mode)
     {
         if (onlineRoomPanelController == null)
@@ -302,6 +358,9 @@ public class MatchCreationController : MonoBehaviour
         });
     }
 
+    /// <summary>
+    /// Abre el panel de selecciÃ³n de perifÃ©ricos para partido local 1vs1.
+    /// </summary>
     private void OpenInputSelectionPanel()
     {
         if (PanelTransitionController.Instance != null && PanelTransitionController.Instance.IsBusy)
@@ -316,6 +375,9 @@ public class MatchCreationController : MonoBehaviour
         });
     }
 
+    /// <summary>
+    /// Cierra el panel de selecciÃ³n de inputs y regresa a la vista de selecciÃ³n de modo de juego.
+    /// </summary>
     public void CloseInputSelectionPanel()
     {
         if (PanelTransitionController.Instance != null && PanelTransitionController.Instance.IsBusy)
@@ -330,14 +392,18 @@ public class MatchCreationController : MonoBehaviour
         });
     }
 
-    // ---------------- Helpers ----------------
-
+    /// <summary>
+    /// Habilita o deshabilita el botÃ³n de confirmaciÃ³n de creaciÃ³n y actualiza su color.
+    /// </summary>
     private void SetCreationEnabled(bool enabled)
     {
         if (creationButton != null) creationButton.interactable = enabled;
         if (creationButtonImage != null) creationButtonImage.color = enabled ? creationNativeColor : disabledTint;
     }
 
+    /// <summary>
+    /// Desactiva todos los componentes interactivos de una opciÃ³n de modo (ModeOptionClick, EventTrigger, FX).
+    /// </summary>
     private void DisableOptionElement(string goName)
     {
         var go = FindGO(goName, errorIfMissing: false);
@@ -358,6 +424,9 @@ public class MatchCreationController : MonoBehaviour
         if (hover != null) hover.enabled = false;
     }
 
+    /// <summary>
+    /// Aplica el tinte grisÃ¡ceo y desactiva el raycastTarget para una opciÃ³n inhabilitada.
+    /// </summary>
     private void ApplyDisabledVisual(string goName)
     {
         var go = FindGO(goName, errorIfMissing: false);
@@ -371,6 +440,9 @@ public class MatchCreationController : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Fabrica y configura el componente ModeOptionClick sobre la imagen de una modalidad.
+    /// </summary>
     private ModeOptionClick CreateOption(string goName, MatchMode mode)
     {
         var go = FindGO(goName, errorIfMissing: true);
@@ -392,18 +464,24 @@ public class MatchCreationController : MonoBehaviour
         return opt;
     }
 
+    /// <summary>
+    /// Encuentra un GameObject hijo por nombre recursivamente bajo uiRoot.
+    /// </summary>
     private GameObject FindGO(string name, bool errorIfMissing)
     {
         var t = FindTransformDeep(uiRoot, name);
         if (t == null)
         {
             if (errorIfMissing)
-                Debug.LogError($"[MatchCreationController] No se encontró '{name}' dentro de '{uiRoot.name}'.");
+                Debug.LogError($"[MatchCreationController] No se encontrÃ³ '{name}' dentro de '{uiRoot.name}'.");
             return null;
         }
         return t.gameObject;
     }
 
+    /// <summary>
+    /// BÃºsqueda recursiva en profundidad por nombre de Transform.
+    /// </summary>
     private static Transform FindTransformDeep(Transform root, string targetName)
     {
         if (root.name == targetName) return root;

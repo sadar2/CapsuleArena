@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
@@ -10,11 +10,21 @@ using CapsuleArena.UI.Menus.Pause;
 namespace CapsuleArena.Core.Networking.Runtime
 {
     /// <summary>
-    /// Asegura menú Escape en SceneOnlineMatch (no congela la partida).
-    /// Continuar / Abandonar → RequestLeave vía ExitToMenuHandler.
+    /// PROPÃ“SITO:
+    /// Constructor e inyector en tiempo de ejecuciÃ³n del menÃº de pausa / desconexiÃ³n para la escena de juego online (<c>SceneOnlineMatch</c>).
+    /// Asegura que la tecla Escape o el botÃ³n de pausa mÃ³vil abran una interfaz limpia que permita:
+    /// 1. Continuar jugando (cerrar el menÃº sin congelar la partida, ya que el partido online sigue corriendo en tiempo real).
+    /// 2. Abandonar la partida de manera controlada invocando el flujo de <see cref="ExitToMenuHandler"/> y <see cref="OnlineLobbyService2.RequestLeave"/>.
+    /// 3. Garantizar la presencia de un <see cref="EventSystem"/> con <see cref="InputSystemUIInputModule"/> funcional en la escena.
+    ///
+    /// DÃ“NDE SE COLOCA (UNITY):
+    /// Adjunto a un GameObject en la escena de juego en red (<c>SceneOnlineMatch</c>) o instanciado durante el arranque de partida.
     /// </summary>
     public sealed class OnlineMatchPauseBootstrap : MonoBehaviour
     {
+        /// <summary>
+        /// Comprueba si ya existe un controlador de pausa en la escena; si no, construye la UI en runtime.
+        /// </summary>
         private void Awake()
         {
             if (FindFirstObjectByType<LocalPauseController>() != null)
@@ -26,6 +36,9 @@ namespace CapsuleArena.Core.Networking.Runtime
             BuildRuntimePauseUi();
         }
 
+        /// <summary>
+        /// Ensambla programÃ¡ticamente la jerarquÃ­a completa del Canvas de pausa online y sus botones.
+        /// </summary>
         private static void BuildRuntimePauseUi()
         {
             EnsureEventSystem();
@@ -66,9 +79,12 @@ namespace CapsuleArena.Core.Networking.Runtime
             var presenter = root.AddComponent<PauseMenuPresenter>();
             presenter.WireRuntime(pause, canvasGo, btnContinue, btnExit, exit);
 
-            Debug.Log("[OnlineMatchPauseBootstrap] Menú Escape online + EventSystem listos.");
+            Debug.Log("[OnlineMatchPauseBootstrap] MenÃº Escape online + EventSystem listos.");
         }
 
+        /// <summary>
+        /// Comprueba la presencia de un EventSystem activo en la escena; si falta, crea uno configurado con el nuevo Input System.
+        /// </summary>
         private static void EnsureEventSystem()
         {
             if (EventSystem.current != null || Object.FindFirstObjectByType<EventSystem>() != null)
@@ -77,7 +93,6 @@ namespace CapsuleArena.Core.Networking.Runtime
             var esGo = new GameObject("EventSystem");
             esGo.AddComponent<EventSystem>();
 
-            // Proyecto usa New Input System
             var uiModule = esGo.AddComponent<InputSystemUIInputModule>();
             uiModule.AssignDefaultActions();
 
@@ -98,7 +113,7 @@ namespace CapsuleArena.Core.Networking.Runtime
             tmp.fontSize = size;
             tmp.alignment = TextAlignmentOptions.Center;
             tmp.color = Color.white;
-            tmp.raycastTarget = false; // no robe clics a los botones
+            tmp.raycastTarget = false;
             return tmp;
         }
 
