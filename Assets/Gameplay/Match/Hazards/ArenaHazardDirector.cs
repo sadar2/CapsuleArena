@@ -35,6 +35,8 @@ namespace Gameplay.Match.Hazards
             [Tooltip("Cuánto sube la probabilidad cada segundo que aguanta sin caer.")]
             [Range(0f, 1f)] public float rockTripChanceRampPerSecond = 0.03f;
             [Range(0f, 1f)] public float rockTripChanceMax = 0.28f;
+            [Tooltip("Probabilidad de caer al intentar saltar desde el suelo o al aterrizar durante el terremoto (34%).")]
+            [Range(0f, 1f)] public float rockJumpTripChance = 0.34f;
             public float rockTripInterval = 1.8f;
             public float rockTripForce = 8f;
             public float rockKnockdownSeconds = 1f;

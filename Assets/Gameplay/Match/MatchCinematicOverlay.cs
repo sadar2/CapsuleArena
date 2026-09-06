@@ -23,6 +23,8 @@ namespace Gameplay.Match
                 _root.SetActive(false);
         }
 
+        public static bool IsVisible => _root != null && _root.activeInHierarchy;
+
         private static void Show(string text, Color veil)
         {
             EnsureBuilt();

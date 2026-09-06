@@ -3,6 +3,7 @@ using UnityEngine.UI;
 using CapsuleArena.Core.Networking.Models;
 using CapsuleArena.UI;
 using CapsuleArena.UI.Networking;
+using CapsuleArena.Core.Platform;
 
 public class MatchCreationController : MonoBehaviour
 {
@@ -140,8 +141,21 @@ public class MatchCreationController : MonoBehaviour
         }
 
         // Mode options
-        opt1vComputer = CreateOption(img1vComputerName, MatchMode.Local_1vComputer);
-        optLocal1v1 = CreateOption(imgLocal1v1Name, MatchMode.Local_1v1);
+        // 1vsComputer: Desactivado y en gris para todos (Windows y Android) hasta después del TFG
+        DisableOptionElement(img1vComputerName);
+        opt1vComputer = null;
+
+        // 1vs1 Local: Desactivado y en gris SOLO en Android / Móvil
+        if (MobilePlay.IsTouchPlay)
+        {
+            DisableOptionElement(imgLocal1v1Name);
+            optLocal1v1 = null;
+        }
+        else
+        {
+            optLocal1v1 = CreateOption(imgLocal1v1Name, MatchMode.Local_1v1);
+        }
+
         optOnline1v1 = CreateOption(imgOnline1v1Name, MatchMode.Online_1v1);
         optOnline2v2 = CreateOption(imgOnline2v2Name, MatchMode.Online_2v2);
 
@@ -165,6 +179,11 @@ public class MatchCreationController : MonoBehaviour
         if (panelOnline != null) panelOnline.SetActive(true);
         if (panelLocal != null) panelLocal.SetActive(true);
 
+        // Asegurar que las opciones deshabilitadas conserven su aspecto gris
+        ApplyDisabledVisual(img1vComputerName);
+        if (MobilePlay.IsTouchPlay)
+            ApplyDisabledVisual(imgLocal1v1Name);
+
         // ✅ NUEVO: asegurar OnlineRoom cerrado al resetear
         if (onlineRoomPanelController != null && onlineRoomPanelController.gameObject.activeSelf)
             onlineRoomPanelController.gameObject.SetActive(false);
@@ -174,6 +193,11 @@ public class MatchCreationController : MonoBehaviour
 
     internal void NotifySelected(MatchMode mode)
     {
+        if (mode == MatchMode.Local_1vComputer)
+            return;
+        if (mode == MatchMode.Local_1v1 && MobilePlay.IsTouchPlay)
+            return;
+
         selectedMode = mode;
 
         opt1vComputer?.SetSelected(mode == MatchMode.Local_1vComputer);
@@ -193,6 +217,9 @@ public class MatchCreationController : MonoBehaviour
     /// </summary>
     public void OpenLocal1v1()
     {
+        if (MobilePlay.IsTouchPlay)
+            return;
+
         NotifySelected(MatchMode.Local_1v1);
     }
 
@@ -309,6 +336,39 @@ public class MatchCreationController : MonoBehaviour
     {
         if (creationButton != null) creationButton.interactable = enabled;
         if (creationButtonImage != null) creationButtonImage.color = enabled ? creationNativeColor : disabledTint;
+    }
+
+    private void DisableOptionElement(string goName)
+    {
+        var go = FindGO(goName, errorIfMissing: false);
+        if (go == null) return;
+
+        ApplyDisabledVisual(goName);
+
+        var opt = go.GetComponent<ModeOptionClick>();
+        if (opt != null) Destroy(opt);
+
+        var trigger = go.GetComponent<UnityEngine.EventSystems.EventTrigger>();
+        if (trigger != null) trigger.enabled = false;
+
+        var fx = go.GetComponent<UIArcadeButtonFX>();
+        if (fx != null) fx.enabled = false;
+
+        var hover = go.GetComponent<UIHoverScaleAndPressTintLegacy>();
+        if (hover != null) hover.enabled = false;
+    }
+
+    private void ApplyDisabledVisual(string goName)
+    {
+        var go = FindGO(goName, errorIfMissing: false);
+        if (go == null) return;
+
+        var img = go.GetComponent<Image>();
+        if (img != null)
+        {
+            img.raycastTarget = false;
+            img.color = new Color(0.35f, 0.35f, 0.35f, 0.55f);
+        }
     }
 
     private ModeOptionClick CreateOption(string goName, MatchMode mode)

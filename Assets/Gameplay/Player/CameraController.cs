@@ -1,3 +1,4 @@
+using Gameplay.Match.Hazards;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -13,6 +14,10 @@ public class CameraController : MonoBehaviour
     [Tooltip("Suavizado aplicado a la entrada de cámara; valores pequeños = más reactivo")]
     private float smoothing = 8f;
     [SerializeField] private bool invertY = false;
+
+    [Header("Earthquake Shake")]
+    [SerializeField] private float earthquakeShakeIntensity = 0.045f;
+    [SerializeField] private float earthquakeShakeFrequency = 32f;
 
     [Header("Safety")]
     [SerializeField]
@@ -34,8 +39,16 @@ public class CameraController : MonoBehaviour
 
     private void Start()
     {
-        Cursor.lockState = CursorLockMode.Locked;
-        Cursor.visible = false;
+        if (CapsuleArena.Core.Platform.MobilePlay.IsTouchPlay)
+        {
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+        }
+        else
+        {
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+        }
         SyncYawPitchFromTransforms();
         inputHandler = GetComponentInParent<PlayerInputHandler>();
     }
@@ -137,5 +150,31 @@ public class CameraController : MonoBehaviour
     public void OnLook(InputValue value)
     {
         lookInput = value.Get<Vector2>();
+    }
+
+    private void LateUpdate()
+    {
+        ApplyEarthquakeShake();
+    }
+
+    private void ApplyEarthquakeShake()
+    {
+        if (cameraTransform == null)
+            return;
+
+        bool isEarthquake = ArenaHazardRuntime.Unique == UniqueScenarioHazard.Rocks
+                            && !ArenaHazardRuntime.UniqueWarning;
+
+        if (isEarthquake)
+        {
+            float t = Time.time * earthquakeShakeFrequency;
+            float offsetX = (Mathf.PerlinNoise(t, 0.25f) - 0.5f) * 2f * earthquakeShakeIntensity;
+            float offsetY = (Mathf.PerlinNoise(0.75f, t) - 0.5f) * 2f * earthquakeShakeIntensity;
+            cameraTransform.localPosition = new Vector3(offsetX, offsetY, 0f);
+        }
+        else if (cameraTransform.localPosition != Vector3.zero)
+        {
+            cameraTransform.localPosition = Vector3.zero;
+        }
     }
 }

@@ -18,10 +18,12 @@ namespace Gameplay.Match.Hazards
         private float _uprightYaw;
         private RigidbodyConstraints _savedConstraints;
         private bool _knockedDown;
+        private float _immuneUntil = -1f;
         private Image _fireOverlay;
         private float _fireUntil;
 
         public bool IsKnockedDown => _knockedDown && Time.time < _knockUntil;
+        public bool IsImmune => _knockedDown || (Time.time < _knockUntil) || (Time.time < _immuneUntil);
         public bool BlocksControl => IsKnockedDown;
 
         private void Awake()
@@ -94,9 +96,48 @@ namespace Gameplay.Match.Hazards
             _fireUntil = Time.unscaledTime + Mathf.Max(0.1f, seconds);
         }
 
+        public bool TryTripOnJumpTakeoff()
+        {
+            if (ArenaHazardRuntime.Unique != UniqueScenarioHazard.Rocks || ArenaHazardRuntime.UniqueWarning)
+                return false;
+            if (IsImmune)
+                return false;
+
+            var t = ArenaHazardDirector.Instance != null ? ArenaHazardDirector.Instance.Settings : null;
+            float chance = t != null ? t.rockJumpTripChance : 0.34f;
+
+            if (Random.value < chance)
+            {
+                BeginKnockdown(t);
+                CapsuleArena.Core.Audio.SfxService.EnsureInstance().PlayFall();
+                return true;
+            }
+
+            return false;
+        }
+
+        public void TryTripOnLanding()
+        {
+            if (ArenaHazardRuntime.Unique != UniqueScenarioHazard.Rocks || ArenaHazardRuntime.UniqueWarning)
+                return;
+            if (IsImmune)
+                return;
+
+            var t = ArenaHazardDirector.Instance != null ? ArenaHazardDirector.Instance.Settings : null;
+            float chance = t != null ? t.rockJumpTripChance : 0.34f;
+
+            if (Random.value < chance)
+            {
+                BeginKnockdown(t);
+                CapsuleArena.Core.Audio.SfxService.EnsureInstance().PlayFall();
+            }
+        }
+
         private void TryRockTrip(ArenaHazardDirector.Tuning t)
         {
             if (ArenaHazardRuntime.Unique != UniqueScenarioHazard.Rocks || ArenaHazardRuntime.UniqueWarning)
+                return;
+            if (IsImmune)
                 return;
             if (_jump != null && !_jump.IsGroundedStable)
                 return;
@@ -170,6 +211,7 @@ namespace Gameplay.Match.Hazards
         {
             _knockedDown = false;
             _knockUntil = -1f;
+            _immuneUntil = Time.time + 1.2f;
             Quaternion up = Quaternion.Euler(0f, _uprightYaw, 0f);
             if (_rb != null)
             {

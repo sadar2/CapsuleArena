@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7d4e8a21c9b04f6ab3e15c82f0a94d17, type: 3}
   m_Name: BackendConfig
   m_EditorClassIdentifier: Assembly-CSharp::CapsuleArena.Core.Auth.BackendConfig
-  host: 192.168.1.73
+  host: 88.27.117.84
   httpPort: 3000
   httpsPort: 8443
   webSocketPath: /ws

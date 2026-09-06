@@ -329,6 +329,12 @@ public class PlayerInputHandler : MonoBehaviour
 
     private bool subscribed;
 
+    private Vector2 _touchMove;
+    private bool _hasTouchMove;
+    private bool _hasTouchLook;
+    private bool _touchHitLightHeld;
+    private bool _touchHitStrongHeld;
+
     private void Awake()
     {
         playerInput = GetComponent<PlayerInput>();
@@ -494,18 +500,76 @@ public class PlayerInputHandler : MonoBehaviour
     public void ClearLook()
     {
         Look = Vector2.zero;
+        _hasTouchLook = false;
+    }
+
+    public void SetTouchMove(Vector2 move)
+    {
+        _touchMove = Vector2.ClampMagnitude(move, 1f);
+        _hasTouchMove = true;
+        Move = _touchMove;
+        DetectDashDoubleTap(Move.x);
+    }
+
+    public void ClearTouchMove()
+    {
+        if (!_hasTouchMove)
+            return;
+        _hasTouchMove = false;
+        _touchMove = Vector2.zero;
+        Move = Vector2.zero;
+        DetectDashDoubleTap(0f);
+    }
+
+    public void AddTouchLook(Vector2 pixelDelta)
+    {
+        Look = pixelDelta;
+        _hasTouchLook = true;
+    }
+
+    public void NotifyTouchJump() => JumpPressed = true;
+    public void NotifyTouchHitLight() => HitLightPressed = true;
+    public void NotifyTouchHitStrong() => HitStrongPressed = true;
+    public void NotifyTouchDashLeft() => DashLeftPressed = true;
+    public void NotifyTouchDashRight() => DashRightPressed = true;
+    public void SetTouchSprint(bool sprint) => SprintHeld = sprint;
+
+    public void SetTouchHitLightHeld(bool held)
+    {
+        _touchHitLightHeld = held;
+        HitLightHeld = _touchHitLightHeld || (hitLightAction != null && hitLightAction.IsPressed());
+    }
+
+    public void SetTouchHitStrongHeld(bool held)
+    {
+        _touchHitStrongHeld = held;
+        HitStrongHeld = _touchHitStrongHeld || (hitStrongAction != null && hitStrongAction.IsPressed());
     }
 
     private void Update()
     {
         // Critico: <Mouse>/delta NO siempre dispara canceled al parar.
-        // Si nos quedamos con el �ltimo delta, CameraController orbita sin fin.
-        // ReadValue cada frame devuelve 0 cuando el rat�n no se mueve; el stick sigue vivo.
-        if (lookAction != null && lookAction.enabled)
+        // Si nos quedamos con el último delta, CameraController orbita sin fin.
+        // ReadValue cada frame devuelve 0 cuando el ratón no se mueve; el stick sigue vivo.
+        if (_hasTouchLook)
+        {
+            _hasTouchLook = false;
+            Look = Vector2.zero;
+        }
+        else if (lookAction != null && lookAction.enabled)
+        {
             Look = lookAction.ReadValue<Vector2>();
+        }
+        else
+        {
+            Look = Vector2.zero;
+        }
 
-        HitLightHeld = hitLightAction != null && hitLightAction.IsPressed();
-        HitStrongHeld = hitStrongAction != null && hitStrongAction.IsPressed();
+        if (_hasTouchMove)
+            Move = _touchMove;
+
+        HitLightHeld = _touchHitLightHeld || (hitLightAction != null && hitLightAction.IsPressed());
+        HitStrongHeld = _touchHitStrongHeld || (hitStrongAction != null && hitStrongAction.IsPressed());
     }
 
     private void OnSprintPerformed(InputAction.CallbackContext ctx) => SprintHeld = ctx.ReadValueAsButton();

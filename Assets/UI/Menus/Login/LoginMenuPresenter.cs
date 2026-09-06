@@ -48,10 +48,12 @@ namespace CapsuleArena.UI.Menus.Login
             if (panelBackground != null && loginBackground != null)
                 panelBackground.sprite = loginBackground;
 
-            acceptButton.onClick.AddListener(OnAccept);
-            quitButton.onClick.AddListener(OnQuit);
-            registerButton.onClick.AddListener(OnOpenRegister);
-            forgotPasswordButton.onClick.AddListener(OnForgotPassword);
+            if (acceptButton != null) acceptButton.onClick.AddListener(OnAccept);
+            if (quitButton != null) quitButton.onClick.AddListener(OnQuit);
+            if (registerButton != null) registerButton.onClick.AddListener(OnOpenRegister);
+            if (forgotPasswordButton != null) forgotPasswordButton.onClick.AddListener(OnForgotPassword);
+
+            WireDisconnectButton();
 
             if (forgotPasswordButton != null)
                 forgotPasswordButton.gameObject.SetActive(true);
@@ -237,6 +239,34 @@ namespace CapsuleArena.UI.Menus.Login
         private void OnQuit()
         {
             Application.Quit();
+        }
+
+        private void WireDisconnectButton()
+        {
+            Transform t = transform.Find("DisconnectButton");
+            if (t == null)
+            {
+                var panel = transform.Find("LoginPanel");
+                if (panel != null)
+                    t = panel.Find("DisconnectButton");
+            }
+            if (t == null)
+            {
+                var go = GameObject.Find("DisconnectButton");
+                if (go != null)
+                    t = go.transform;
+            }
+
+            if (t != null)
+            {
+                var btn = t.GetComponent<Button>();
+                if (btn == null)
+                    btn = t.gameObject.AddComponent<Button>();
+
+                btn.onClick.RemoveListener(OnQuit);
+                btn.onClick.AddListener(OnQuit);
+                AuthTrace.Info("[LoginMenuPresenter] DisconnectButton cableado a OnQuit.");
+            }
         }
 
         private void OnForgotPassword()

@@ -187,6 +187,7 @@ public class MainMenuController : MonoBehaviour
 
         ResolveUiRoot();
         PanelTransitionController.EnsureInstance();
+        CapsuleArena.UI.Menus.Login.AccountLogoutPresenter.EnsureInstance();
 
         panelMainMenu = FindGOInChildrenSafe(uiRoot, panelMainMenuName);
         panelCreationPanel = FindGOInChildrenSafe(uiRoot, panelCreationName);

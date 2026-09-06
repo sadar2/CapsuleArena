@@ -1,0 +1,390 @@
+﻿<html xmlns:o="urn:schemas-microsoft-com:office:office"
+      xmlns:w="urn:schemas-microsoft-com:office:word"
+      xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+<meta charset="utf-8">
+<title>CapsuleArena — TFG Fase 13 Unity Relay e internet</title>
+<!--[if gte mso 9]><xml>
+<w:WordDocument>
+<w:View>Print</w:View>
+<w:Zoom>100</w:Zoom>
+</w:WordDocument>
+</xml><![endif]-->
+<style>
+@page { size: 210mm 297mm; margin: 2.2cm 2cm 2.2cm 2cm; }
+body { font-family: Calibri, Arial, sans-serif; font-size: 11pt; color: #1a1a1a; line-height: 1.35; }
+h1 { font-size: 22pt; color: #1b365d; border-bottom: 2.5pt solid #1b365d; padding-bottom: 6px; }
+h2 { font-size: 16pt; color: #1b365d; margin-top: 22pt; border-bottom: 1pt solid #8faadc; }
+h3 { font-size: 13pt; color: #2e5a88; margin-top: 14pt; }
+h4 { font-size: 11.5pt; color: #3d4f66; margin-top: 10pt; }
+p { margin: 6pt 0; }
+ul, ol { margin: 6pt 0 8pt 22pt; }
+li { margin: 2pt 0; }
+table { border-collapse: collapse; width: 100%; margin: 8pt 0 12pt 0; font-size: 10pt; }
+th { background: #1b365d; color: #fff; text-align: left; padding: 5px 7px; font-weight: bold; }
+td { border: 0.75pt solid #8faadc; padding: 4px 7px; vertical-align: top; }
+tr:nth-child(even) td { background: #f3f6fb; }
+.cover { text-align: center; margin: 48pt 0 36pt 0; }
+.cover h1 { border: none; font-size: 28pt; }
+.muted { color: #555; }
+.note { background: #fff8e6; border-left: 4pt solid #c9a227; padding: 8px 12px; margin: 10pt 0; }
+.ok { background: #eef8ef; border-left: 4pt solid #2e7d32; padding: 8px 12px; margin: 10pt 0; }
+.warn { background: #fdeeee; border-left: 4pt solid #c0392b; padding: 8px 12px; margin: 10pt 0; }
+code, .path { font-family: Consolas, "Courier New", monospace; font-size: 9.5pt; }
+pre { font-family: Consolas, "Courier New", monospace; font-size: 8.5pt; background: #f4f6f9; border: 0.75pt solid #c5d0e0; padding: 10px 12px; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+
+<div class="cover">
+<p class="muted">Trabajo de Fin de Grado — Cliente Unity y backend</p>
+<h1>CapsuleArena</h1>
+<p style="font-size:16pt;color:#2e5a88;margin-top:4pt;"><b>Fase 13 — Online real: Unity Relay e internet</b></p>
+<p>Documentación técnica de la implantación: arquitectura de dos canales, flujo host/invitado, cambios en Unity y en el servidor, incidencias y cierre de alcance.</p>
+<p class="muted">Agosto 2026 · Rama de referencia <code>release/fase11-BasicGamePlay</code><br>
+Unity 6 URP · Netcode for GameObjects 2.9.2 · Unity Relay (UGS) · Backend Docker + Nginx TLS</p>
+</div>
+
+<p><b>Estado:</b> implementada (agosto 2026). Esta fase <b>cierra la profundidad de producto del TFG</b>. No se añaden más sistemas (ni Fase 12, ni dedicated server, ni Android). Lo que queda es pulir una release, afinar gameplay y recoger bugs de playtest.</p>
+<p><b>Precondiciones:</b> Fases 8–9 (cuentas, HTTPS/WSS, directorio de salas) y online LAN de Fases 7/11 (Netcode host P2P, PreMatch, <code>SceneOnlineMatch</code>).</p>
+<p><b>Repositorios:</b> cliente Unity <code>sadar2/CapsuleArena</code>; servidor <code>CapsuleArena-Server</code> (cambios menores de contrato y auth, no un servicio de relay).</p>
+
+<div class="ok">
+<b>Criterio de cierre (cumplido en código):</b> un segundo jugador fuera de la LAN entra al lobby y a la partida sin reenviar UDP 7777–7826; login y salas siguen en el backend propio; si Relay no está disponible, el online LAN de Fase 11 sigue funcionando.
+</div>
+
+<div class="note">
+<b>Congelación de alcance.</b> A partir de aquí el TFG no crece en sistemas. Pulido de release y ajuste de sensación de juego sí. Una build táctil Android, si hay tiempo después de la entrega, se documenta como <b>fase de mejoras</b>, no como deuda de esta Beta.
+</div>
+
+<h2>1. Objetivo de la fase</h2>
+<p>Que un amigo <b>fuera de la red local</b> pueda entrar al lobby y a la partida <b>sin reenviar UDP</b> y <b>sin que el PC host tenga IP pública</b>. El tráfico de <b>Netcode</b> (PreMatch + partido) pasa por <b>Unity Relay</b>. Login, listado de salas, heartbeat, reportes y rankings <b>siguen en el backend propio</b> (HTTPS 8443 / WSS).</p>
+<p>Esta fase <b>no cambia el gameplay</b> ni el PreMatch: misma escena <code>SceneOnlineMatch</code>, mismos RPCs, mismo modelo host-authoritative. Solo cambia <b>cómo se abre el socket</b> de Unity Transport.</p>
+
+<h2>2. El problema que cierra</h2>
+<p>Hasta Fase 11 el online era <b>P2P UDP</b> sobre Unity Transport:</p>
+<ol>
+<li>El host publica su IP LAN y un puerto libre (7777–7826) en <code>POST /rooms</code>.</li>
+<li>El invitado hace <code>StartClient</code> contra esa IP:puerto.</li>
+<li>Eso <b>solo funciona en la misma red</b>, o con redirección UDP en el router <b>y</b> sin CGNAT del ISP.</li>
+</ol>
+<p>Abrir <b>un solo puerto TCP 8443</b> hacia la VM Linux <b>nunca bastó para la partida</b>: el proceso Unity del host vive en el PC Windows, no en Docker. El backend es un <b>directorio de salas</b>, no un dedicated server de simulación.</p>
+
+<table>
+<tr><th>Opción descartada</th><th>Por qué no entra en el TFG</th></tr>
+<tr><td>Dedicated server Netcode en la VM</td><td>Simulación, ticks, despliegue y coste; fuera de alcance.</td></tr>
+<tr><td>UDP hole punching propio</td><td>Frágil con CGNAT; no es el tema del trabajo.</td></tr>
+<tr><td>Redirigir UDP 7777 al PC host</td><td>Exige IP pública en el PC, un puerto distinto por partida, y falla con CGNAT.</td></tr>
+</table>
+<p><b>Decisión:</b> Unity Relay (Unity Gaming Services). Host e invitado se conectan a un servidor de retransmisión de Unity. El <i>join code</i> se publica en el campo <code>address</code> de la sala del backend.</p>
+
+<h2>3. Arquitectura: dos canales (no confundir)</h2>
+<p>CapsuleArena online usa <b>dos redes distintas</b>. Relay <b>no sustituye</b> al backend de cuentas y salas.</p>
+<pre>
+                    ┌─────────────────────────────────────┐
+  Login / salas /   │  Backend propio (Fases 8–9)         │
+  rankings / WS     │  https://HOST:8443  (Nginx TLS)     │
+                    │  wss://HOST:8443/ws                 │
+                    │  VM Linux + Docker                  │
+                    └─────────────────────────────────────┘
+                                      ▲
+                                      │  REST + WebSocket
+                                      │  token CapsuleArena (64 hex)
+                 Unity cliente (host y guest)
+                                      │
+                                      │  Netcode (Unity Transport)
+                                      ▼
+                    ┌─────────────────────────────────────┐
+  Partida 1v1/2v2   │  Unity Relay (UGS)                  │
+  PreMatch + match  │  DTLS, join code ~6 caracteres      │
+                    │  address de sala = "relay:XXXXXX"   │
+                    └─────────────────────────────────────┘
+</pre>
+<table>
+<tr><th>Canal</th><th>Qué transporta</th><th>Cómo sale a internet</th></tr>
+<tr><td><b>API + WebSocket</b></td><td>Login, <code>GET/POST /rooms</code>, join/leave, heartbeat, report, rankings, sesión WS</td><td>El cliente debe alcanzar <code>BackendConfig</code> (LAN <code>192.168.1.73:8443</code> o IP pública + NAT TCP 8443). Relay no interviene.</td></tr>
+<tr><td><b>Partida Netcode</b></td><td>Aprobación de conexión, PreMatch, carga de escena, inputs, pelota, goles, timer</td><td>Unity Relay. Si Allocate/Join falla → fallback LAN (UDP 7777–7826), igual que Fase 11.</td></tr>
+</table>
+<div class="note">
+Un jugador <b>fuera de casa</b> necesita <b>las dos cosas</b>: alcanzar la API (8443 público o VPN) <b>y</b> Relay activo. Si solo hay Relay y la API sigue en la IP LAN <code>.73</code>, el remoto no puede ni listar salas.
+</div>
+
+<h2>4. Qué es Unity Relay</h2>
+<ol>
+<li>El <b>host</b> pide una <i>allocation</i> a UGS: <code>RelayService.CreateAllocationAsync(extraPeers)</code>.</li>
+<li><code>extraPeers = maxPlayers − 1</code> (1v1 → 1; 2v2 → 3). El host no cuenta como peer extra.</li>
+<li>UGS devuelve endpoints del relay y un <b>join code</b> corto (<code>GetJoinCodeAsync</code>).</li>
+<li>El host configura <code>UnityTransport.SetRelayServerData(..., "dtls")</code> y hace <code>StartHost</code> <b>sin</b> <code>SetConnectionData</code> LAN.</li>
+<li>El <b>invitado</b> lee el join code, <code>JoinAllocationAsync</code>, configura el mismo transport y <code>StartClient</code> <b>sin</b> pisar esos datos con una IP:puerto.</li>
+</ol>
+<p>Prefijo de contrato con el backend: <code>relay:</code> + join code. Ejemplo: <code>relay:ABC12D</code>.</p>
+
+<h3>4.1 Proyecto UGS</h3>
+<table>
+<tr><th>Campo</th><th>Valor</th></tr>
+<tr><td>Proyecto</td><td>CapsuleArena</td></tr>
+<tr><td>Organización</td><td><code>sadar2</code></td></tr>
+<tr><td><code>cloudProjectId</code></td><td><code>8ebb0e90-4d04-4723-8f74-f3f52cc17b99</code></td></tr>
+<tr><td>Paquete nuevo</td><td><code>com.unity.services.multiplayer</code> 1.1.6 (arrastra Authentication, QoS y Relay)</td></tr>
+<tr><td>Netcode (ya existía)</td><td><code>com.unity.netcode.gameobjects</code> 2.9.2</td></tr>
+<tr><td>Transporte Relay</td><td>DTLS (<code>UnityRelaySession.ConnectionType = "dtls"</code>)</td></tr>
+</table>
+
+<h3>4.2 Dos identidades (no mezclar)</h3>
+<table>
+<tr><th>Identidad</th><th>Para qué</th><th>Cómo se obtiene</th></tr>
+<tr><td><b>Sesión CapsuleArena</b></td><td>API, WS, salas, rankings</td><td>Login email/contraseña → token 64 hex en <code>AuthSession</code></td></tr>
+<tr><td><b>UGS Anonymous</b></td><td>Solo Relay / servicios Unity</td><td><code>UnityServices.InitializeAsync</code> + <code>AuthenticationService.SignInAnonymouslyAsync</code></td></tr>
+</table>
+<p>La cuenta del juego <b>no</b> es la cuenta de Unity. El sign-in anónimo es un requisito de UGS, no un segundo login de usuario visible en la UI.</p>
+
+<h3>4.3 Dashboard (una vez)</h3>
+<ol>
+<li><b>Authentication</b> → proveedor <b>Anonymous</b> activado.</li>
+<li><b>Multiplayer / Relay</b> activado en el entorno que usa el Editor y la build (Production).</li>
+<li>Abrir el proyecto una vez para que Package Manager resuelva <code>com.unity.services.multiplayer</code>.</li>
+</ol>
+<p>Sin (1) o (2), el log avisa que Relay no está disponible y el host publica LAN. En internet eso equivale a “el remoto no entra a la partida”.</p>
+
+<h2>5. Flujo completo</h2>
+<p>Tras el login (Fases 8–9) el jugador está en MainMenu. Crear o unirse a sala usa <b>el mismo UI</b> que el online LAN.</p>
+
+<h3>5.1 Host (crear sala)</h3>
+<pre>
+1.  OnlineLobbyService2.CreateRoom(nombre, modo, password)
+2.  UnityRelaySession.CreateHostAllocation(maxPlayers)
+       → Initialize UGS + SignInAnonymously (si hace falta)
+       → CreateAllocationAsync + GetJoinCodeAsync
+       → UnityTransport.SetRelayServerData (DTLS)
+3a. OK     address = "relay:&lt;joinCode&gt;"
+           port    = 7777     (placeholder; Relay no usa UDP local)
+           bindLan = false
+3b. FALLO  fallback LAN:
+           address = IP LAN (PortUtility.GetAdvertisedLanAddress)
+           port    = UDP libre 7777–7826
+           bindLan = true
+4.  Releer token CapsuleArena (por si UGS tocó headers HTTP)
+5.  POST /rooms  { name, maxPlayers, password, address, port }
+6.  NetworkSessionManager.StartHostWithPassword(..., bindLan)
+       bindLan=false → NO llama SetConnectionData (conserva Relay)
+       bindLan=true  → SetConnectionData("0.0.0.0", port)
+7.  Heartbeat cada 10 s, HookNetcode, PrepareForNetworkSession
+8.  Estado InLobby. Espera ConnectedClients.Count == maxPlayers
+9.  Lobby lleno → OnlinePreMatchService.BeginPreMatchAsHost
+10. Host pulsa Play → LoadScene("SceneOnlineMatch")  (igual que Fases 10–11)
+</pre>
+<p>Si <code>StartHost</code> falla <b>después</b> de <code>POST /rooms</code>, se hace <code>DELETE</code> de la sala (rollback) para no dejar un fantasma en el listado.</p>
+
+<h3>5.2 Invitado (unirse)</h3>
+<pre>
+1. GET /rooms → elige sala (address empieza por "relay:" o es IPv4)
+2. POST /rooms/:id/join  (password de sala; no es el join code)
+3. Si address es relay:
+      UnityRelaySession.JoinAllocation(joinCode)
+      StartClientWithPassword(..., configureEndpoint: false)
+      timeout de conexión 25 s
+   Si no (LAN):
+      StartClientWithPassword(address, port) → SetConnectionData
+      timeout 12 s
+4. Si Join Relay o StartClient fallan → LeaveRoom + Fail
+5. IsConnectedClient → NotifyLocalClientConnected → PreMatch
+</pre>
+<p>El invitado <b>no escribe el join code a mano</b>. Lo obtiene del directorio de salas, igual que antes obtenía la IP LAN.</p>
+
+<h3>5.3 Tras el lobby (sin cambios de diseño)</h3>
+<p><code>HandleClientConnected</code> en el host: cuando <code>ConnectedClients.Count == maxPlayers</code> entra PreMatch. Chat, roster, duración y escenario (<code>CA_PM_SETTINGS</code>) son los de Fase 10. La partida, goles, timer y reporte son los de Fase 11. Relay solo cambia cómo se abre el socket Netcode.</p>
+
+<h2>6. Contrato de sala (address / port)</h2>
+<p>El backend <b>no entiende Relay</b>. Sigue guardando <code>host_address</code> (string) y <code>host_port</code> (int). El cliente Unity <b>codifica el modo de conexión</b> en esos campos.</p>
+<table>
+<tr><th>Modo</th><th>address publicado</th><th>port en POST</th><th>Uso real del puerto</th></tr>
+<tr><td>Relay</td><td><code>relay:XXXXXX</code></td><td><b>7777</b> (placeholder)</td><td>Ninguno. Zod exige <code>port ≥ 1</code>; no se puede enviar 0.</td></tr>
+<tr><td>LAN (fallback)</td><td>IPv4 LAN, p.ej. <code>192.168.1.73</code></td><td>UDP real 7777–7826</td><td>Unity Transport escucha en <code>0.0.0.0:port</code>.</td></tr>
+</table>
+<p>Al <b>leer</b> una sala Relay, <code>ToDescriptor</code> pone <code>port = 0</code> en memoria: el invitado nunca llama <code>SetConnectionData</code>. El 7777 de la API es ruido necesario para pasar validación.</p>
+<p>Longitud: join code UGS típico de 6 caracteres → <code>relay:</code> + código cabe en el máximo de 64 de Zod. No hace falta migración Prisma.</p>
+
+<h2>7. Cambios en Unity</h2>
+<table>
+<tr><th>Archivo</th><th>Papel en Fase 13</th></tr>
+<tr><td><code>Packages/manifest.json</code></td><td>Dependencia <code>com.unity.services.multiplayer</code> 1.1.6</td></tr>
+<tr><td><code>Assets/Core/Networking/Runtime/Relay/UnityRelaySession.cs</code></td><td><b>Nuevo.</b> Allocate/Join, prefijo <code>relay:</code>, DTLS, <code>SetRelayServerData</code></td></tr>
+<tr><td><code>Assets/Core/Networking/Runtime/OnlineLobbyService2.cs</code></td><td>Host: Relay primero, fallback LAN, <code>POST /rooms</code>, timeout 25 s. Guest: detecta prefijo y JoinAllocation. Relee token tras Allocate.</td></tr>
+<tr><td><code>Assets/Core/Networking/Session/NetworkSessionManager.cs</code></td><td><code>StartHostWithPassword(..., bindLan)</code> y <code>StartClientWithPassword(..., configureEndpoint)</code> para no pisar Relay con <code>SetConnectionData</code></td></tr>
+<tr><td><code>Assets/Core/Auth/Backend/AccountApiClient.cs</code></td><td>Cada JSON autenticado envía <code>Authorization: Bearer</code> y <code>X-Session-Token</code> (token CapsuleArena)</td></tr>
+<tr><td><code>Assets/Core/Auth/Backend/AccountApiModels.cs</code></td><td><code>VALIDATION_ERROR</code> genérico (no “email/password”)</td></tr>
+<tr><td><code>Assets/UI/PanelTransitionController.cs</code></td><td>El fade no hace DontDestroyOnLoad de <code>UIController</code> (objeto raíz)</td></tr>
+<tr><td><code>Assets/UI/Networking/OnlinePreMatchPanelController.cs</code></td><td><code>ResolvePanelPreMatch()</code> si se pierde la referencia (también inactivos)</td></tr>
+</table>
+<p><b>No se tocan</b> (siguen igual que LAN): <code>OnlinePreMatchService</code>, <code>NetworkMatchBootstrapOnline</code>, reportes, rankings, <code>BackendConfig</code> (host y puerto TLS).</p>
+
+<h3>7.1 UnityRelaySession</h3>
+<ul>
+<li><code>AddressPrefix = "relay:"</code></li>
+<li><code>ConnectionType = "dtls"</code></li>
+<li><code>IsRelayAddress</code> / <code>FormatAddress</code> / <code>TryGetJoinCode</code></li>
+<li>Corrutinas <code>CreateHostAllocation</code> / <code>JoinAllocation</code> (el lobby es coroutine, no async void)</li>
+</ul>
+
+<h3>7.2 NetworkSessionManager: por qué dos flags</h3>
+<p>Antes, <code>StartHost</code> siempre hacía <code>SetConnectionData("0.0.0.0", port)</code> y el cliente <code>SetConnectionData(ip, port)</code>. Eso <b>borra</b> <code>SetRelayServerData</code>.</p>
+<ul>
+<li><code>bindLan == false</code> → host: solo <code>StartHost()</code>.</li>
+<li><code>configureEndpoint == false</code> → client: solo payload de password + <code>StartClient()</code>.</li>
+</ul>
+<p>Connection Approval (password de sala en <code>ConnectionData</code>) <b>sigue activo</b> en Relay y en LAN.</p>
+
+<h2>8. Cambios en el backend</h2>
+<p>El servidor <b>no implementa Unity Relay</b>. Sigue siendo el directorio de cuentas, salas y rankings. Esta fase solo ajusta el <b>contrato de <code>POST /rooms</code></b> y el <b>middleware de auth</b> para convivir con UGS.</p>
+
+<h3>8.1 Qué no cambia</h3>
+<table>
+<tr><th>Área</th><th>Sigue igual que Fases 8–9</th></tr>
+<tr><td>Docker</td><td><code>api</code> :3000 interno, <code>nginx</code> TLS 8443, <code>postgres</code></td></tr>
+<tr><td>Auth de juego</td><td>Token 64 hex, bcrypt, sesión única, WebSocket <code>/ws</code></td></tr>
+<tr><td>Endpoints de salas</td><td><code>POST /rooms</code>, <code>GET /rooms</code>, join/leave, heartbeat, delete</td></tr>
+<tr><td>Prisma <code>Room</code></td><td><code>host_address</code> (string), <code>host_port</code> (int); <b>sin migración</b></td></tr>
+<tr><td>Rankings y report</td><td>Sin cambios</td></tr>
+</table>
+
+<h3>8.2 Schema Zod de creación de sala</h3>
+<p>Archivo: <code>src/schemas/room.schemas.ts</code></p>
+<table>
+<tr><th>Campo</th><th>Regla</th><th>Notas Fase 13</th></tr>
+<tr><td><code>name</code></td><td>3–24, <code>[A-Za-z0-9 ]</code></td><td>Igual</td></tr>
+<tr><td><code>maxPlayers</code></td><td>2 o 4</td><td>Igual</td></tr>
+<tr><td><code>password</code></td><td>opcional, máx. 64</td><td>Igual</td></tr>
+<tr><td><code>address</code></td><td>string trim, min 3, max 64</td><td><b>Opaco; no es IPv4.</b> Permite <code>relay:XXXXXX</code>.</td></tr>
+<tr><td><code>port</code></td><td>entero 1–65535</td><td><b>No admite 0.</b> Unity envía 7777 como placeholder en Relay.</td></tr>
+</table>
+<p><code>room.service.ts</code> copia <code>input.address</code> → <code>hostAddress</code> e <code>input.port</code> → <code>hostPort</code>. <code>GET /rooms</code> <b>no interpreta</b> el prefijo <code>relay:</code>; es el cliente Unity quien lo detecta. Join / leave / heartbeat no cambian de schema.</p>
+<p>Si Zod forzara IPv4, Relay rompería. El join code cabe en 64 caracteres sin tocar Prisma.</p>
+
+<h3>8.3 Middleware: X-Session-Token</h3>
+<p>Archivo: <code>src/middleware/auth.middleware.ts</code></p>
+<p>Tras <code>SignInAnonymouslyAsync</code> (necesario para Relay), <code>POST /rooms</code> podía responder <b>401 UNAUTHORIZED</b> mientras <code>/me</code> y el WebSocket seguían válidos. Hipótesis: UGS puede sustituir el header <code>Authorization</code> de <code>UnityWebRequest</code> por un JWT propio.</p>
+<p>El cliente (<code>AccountApiClient.SendJson</code>) envía <b>los dos</b>:</p>
+<pre>
+Authorization: Bearer &lt;token CapsuleArena 64 hex&gt;
+X-Session-Token: &lt;mismo token 64 hex&gt;
+</pre>
+<p>El middleware resuelve así:</p>
+<ol>
+<li>Leer <code>X-Session-Token</code> y el Bearer de <code>Authorization</code>.</li>
+<li>Si <code>X-Session-Token</code> coincide con <code>^[a-f0-9]{64}$</code> → <b>usar ese</b> (sesión CapsuleArena).</li>
+<li>Si no, si el Bearer es 64 hex → usarlo (clientes antiguos / Postman).</li>
+<li>Si no, usar lo que haya (fallará <code>validateSessionToken</code> si es un JWT de Unity).</li>
+<li>El resto es idéntico a Fase 8: SHA-256, tabla <code>sessions</code>, <code>revokedAt</code> / <code>expiresAt</code>, <code>response.locals.auth</code>.</li>
+</ol>
+<p>Los JWT de UGS <b>no se validan</b> aquí; no son sesiones de CapsuleArena.</p>
+
+<h3>8.4 Docker / nginx (operación)</h3>
+<p>Unity en Beta usa <b><code>https://HOST:8443</code></b> (Fase 9). Node sigue en HTTP interno <code>:3000</code>.</p>
+<table>
+<tr><th>Comando</th><th>Efecto</th></tr>
+<tr><td><code>docker compose up -d</code></td><td>Arranca api, postgres, nginx. Correcto para jugar.</td></tr>
+<tr><td><code>docker compose up -d --build</code></td><td>Rebuild de <b>todos</b> los servicios, incluido nginx.</td></tr>
+<tr><td><code>docker compose up -d --build api</code></td><td>Rebuild <b>solo</b> API. Nginx puede quedar <code>Exited</code>. El cliente deja de hacer login aunque la API en 3000 esté viva.</td></tr>
+</table>
+<p>Tras copiar <code>auth.middleware.ts</code> a la VM: rebuild de <code>api</code> <b>y</b> comprobar <code>docker compose ps</code> → nginx <b>Up</b>.</p>
+
+<h3>8.5 NAT: qué hay que abrir</h3>
+<table>
+<tr><th>Tráfico</th><th>Puerto en el router</th><th>Destino</th></tr>
+<tr><td>API + WSS</td><td>TCP <b>8443</b> → VM</td><td>nginx → api</td></tr>
+<tr><td>Partida Netcode</td><td><b>Ninguno</b> (Relay)</td><td>Servidores de Unity, no la VM</td></tr>
+</table>
+<p>Si el ISP aplica CGNAT, el 8443 público no llega. Relay <b>no lo soluciona</b>.</p>
+
+<h2>9. Prueba por internet (checklist)</h2>
+<ol>
+<li>VM Linux encendida. Docker <b>completo</b>: API + Postgres + <b>nginx</b> en 8443.</li>
+<li>Router: TCP 8443 → IP LAN de la VM (p.ej. <code>192.168.1.73:8443</code>).</li>
+<li>Sin CGNAT: WAN del router = IP de <code>ifconfig.me</code>.</li>
+<li><code>Resources/BackendConfig.asset</code>: <code>host</code> = IP pública del día (o dominio). En casa, hairpin NAT puede fallar con la pública: los de LAN pueden seguir con <code>.73</code>.</li>
+<li><code>server.crt</code> instalado en el PC del tester (Trusted Root). Let’s Encrypt queda fuera de alcance.</li>
+<li>Mismo exe, internet, Relay activo. <b>No</b> hace falta abrir UDP de partida.</li>
+</ol>
+
+<h2>10. Latencia (experiencia, no bug)</h2>
+<p>El camino típico es <b>PC → región Relay de Unity → PC</b>, no LAN. Se nota más que el 1v1 local o el UDP en la misma Wi-Fi. <b>Unity Pro no aumenta el ancho de banda de Relay.</b> El plan gratuito cubre 2–4 jugadores de esta Beta. Cable y región importan más que un plan de pago.</p>
+
+<h2>11. Incidencias de integración</h2>
+<p>Hallazgos reales al implantar Relay. Quedan resueltos en código. Sirven para el capítulo de desarrollo de la memoria.</p>
+
+<h3>11.1 POST /rooms → VALIDATION_ERROR (port = 0)</h3>
+<p>Se intentó publicar <code>port: 0</code> porque Relay no usa UDP. Zod exige <code>port.min(1)</code>. La UI mapeaba todo <code>VALIDATION_ERROR</code> a un texto de <b>login</b>.</p>
+<p><b>Solución:</b> placeholder <code>port = 7777</code>; mensaje genérico (“revisa el formulario…”).</p>
+
+<h3>11.2 POST /rooms → HTTP 401 tras Allocate</h3>
+<p>Login, <code>/me</code> y WebSocket seguían OK. El sign-in anónimo de UGS puede interferir con <code>Authorization</code>.</p>
+<p><b>Solución cliente:</b> header <code>X-Session-Token</code> con el token 64 hex; releer <code>AuthSession.Token</code> después de Relay.</p>
+<p><b>Solución servidor:</b> el middleware prefiere un token 64 hex en <code>X-Session-Token</code> sobre un JWT en <code>Authorization</code>.</p>
+
+<h3>11.3 Login “no conecta” tras rebuild</h3>
+<p><code>docker compose up -d --build api</code> reconstruye la API y puede dejar nginx <code>Exited</code>. Unity usa 8443, no :3000.</p>
+<p><b>Solución operativa:</b> <code>docker compose up -d</code> (todo el stack) o rebuild sin limitar el servicio.</p>
+
+<h3>11.4 PanelPreMatch: panelRoot null</h3>
+<p>Al llenarse el lobby, Netcode dispara eventos de escena. <code>PanelTransitionController</code> vivía en <code>UIController</code> (GameObject <b>raíz</b>) y hacía <code>DontDestroyOnLoad</code> de <b>todo</b> ese objeto. <code>PanelPreMatch</code> se queda bajo el Canvas de MainMenu y la referencia se destruye.</p>
+<p><b>Solución:</b> solo es persistente un GameObject dedicado llamado <code>PanelTransitionController</code>. <code>Open()</code> vuelve a buscar <code>PanelPreMatch</code> si hace falta.</p>
+
+<h2>12. Criterio de cierre de la fase</h2>
+<ol>
+<li>En LAN, con Relay OK: la sala se publica como <code>relay:…</code> y el segundo PC entra a PreMatch y a <code>SceneOnlineMatch</code>.</li>
+<li>Si Relay está caído o Anonymous Auth está off: sigue el online LAN de Fase 11 (UDP 7777–7826).</li>
+<li>Desde fuera (API alcanzable en 8443): el invitado entra <b>sin</b> UDP reenviado al PC host.</li>
+<li>1v1/2v2, goles, timer, HUD y reporte <b>no se rompen</b> (mismo código de partida).</li>
+<li>Fallback y rollback de sala si <code>StartHost</code> o Join Relay fallan.</li>
+</ol>
+
+<h2>13. Cierre de producto: qué queda y qué no</h2>
+<p>La <b>profundidad del proyecto no avanza más</b> dentro del TFG. Fase 13 es el último sistema. El tribunal evalúa un vertical cerrado: cuentas, salas, PreMatch, partida 1v1/2v2 local y por internet, HUD, escenarios y hazards de Beta.</p>
+
+<h3>13.1 Lo que sí queda (pulido, no nuevas fases de sistemas)</h3>
+<ul>
+<li>Playtest de bugs, desconexiones, UI y ritmo de partido.</li>
+<li>Afinar gameplay (tiempos, velocidades, sensación) sobre lo ya implementado.</li>
+<li>Empaquetar una release Windows (exe + <code>server.crt</code> para testers).</li>
+</ul>
+
+<h3>13.2 Fuera de alcance del TFG (futuras mejoras)</h3>
+<table>
+<tr><th>#</th><th>Ítem</th><th>Notas</th></tr>
+<tr><td>1</td><td>I-frames de doble dash</td><td>Fase 12 aplazada</td></tr>
+<tr><td>2</td><td>Golpe a la cabeza / KO</td><td>Fase 12 aplazada</td></tr>
+<tr><td>3</td><td>Pickups / cajas por escenario</td><td>Fase 12 aplazada</td></tr>
+<tr><td>4</td><td>CatchBall dedicado y HUD de porte/CD</td><td>El hold del golpe se queda</td></tr>
+<tr><td>5</td><td>SMTP real y Let’s Encrypt / dominio fijo</td><td>Backend 9.4</td></tr>
+<tr><td>6</td><td>Dedicated server de simulación</td><td>El host sigue siendo un jugador</td></tr>
+<tr><td>7</td><td>Anti-cheat, Premium, más cápsulas</td><td>—</td></tr>
+<tr><td>8</td><td>DynDNS / IP pública automática</td><td><code>BackendConfig</code></td></tr>
+<tr><td>9</td><td><b>Cliente Android táctil</b></td><td>Ver 13.3. No es deuda de esta Beta.</td></tr>
+</table>
+
+<h3>13.3 Android / pantalla táctil (fase de mejoras, si hay tiempo)</h3>
+<p>No forma parte de Fase 13 ni de la entrega Windows del TFG. Si tras pulir la release queda margen, se abordaría como <b>fase posterior de mejoras</b>:</p>
+<ul>
+<li>Build Android (IL2CPP / ARM64) sobre el mismo proyecto Unity.</li>
+<li>Esquema de input táctil (joystick virtual, botones de golpe/dash/salto) encima del Input System actual (WASD + ratón).</li>
+<li>UI de menú y HUD reescalada a 16:9 / 20:9 móvil; no un segundo juego.</li>
+<li>La partida online seguiría siendo Relay + backend 8443; el cuello de botella sería UX y termales, no “otro Netcode”.</li>
+</ul>
+<div class="note">
+Hasta que esa fase exista, la plataforma de referencia del TFG es <b>PC Windows</b> (Editor y exe). Android no se promete al tribunal.
+</div>
+
+<h2>14. Lectura cruzada</h2>
+<table>
+<tr><th>Documento</th><th>Contenido</th></tr>
+<tr><td><code>TFG FASE 13_Relay_Internet.md</code></td><td>Misma fase, formato Markdown (cliente)</td></tr>
+<tr><td><code>DOCUMENTACION PARTE BACKEND/TFG FASE 13_Relay_Auth_Salas.md</code></td><td>Contrato de salas y <code>X-Session-Token</code></td></tr>
+<tr><td><code>TFG CIERRE_Y_FUTURAS_MEJORAS.md</code></td><td>Congelación de producto</td></tr>
+<tr><td><code>TFG FASE 10_Escenarios_PreMatch.md</code></td><td>PreMatch y theme swap</td></tr>
+<tr><td><code>TFG FASE 11_Gameplay_Beta</code> (HTML/Word)</td><td>Verdad de gameplay de la Beta</td></tr>
+<tr><td><code>TFG FASE 12_AdvancedGamePlay.md</code></td><td>Aplazada; no se reabre</td></tr>
+</table>
+
+<p class="muted" style="margin-top:28pt;">Fin del documento — CapsuleArena TFG Fase 13 · agosto 2026</p>
+</body>
+</html>

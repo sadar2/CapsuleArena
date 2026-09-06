@@ -736,6 +736,11 @@ namespace CapsuleArena.Core.Auth
                 req.downloadHandler = new DownloadHandlerBuffer();
                 req.timeout = _config.HttpTimeoutSeconds;
                 req.method = method;
+                if (_config.UseTls)
+                {
+                    req.certificateHandler = LanSelfSignedTls.CreateHandler();
+                    req.disposeCertificateHandlerOnDispose = true;
+                }
 
                 if (!string.IsNullOrEmpty(bearerToken))
                 {

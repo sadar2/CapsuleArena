@@ -48,6 +48,30 @@ namespace CapsuleArena.UI.Menus.Login
             BuildButton();
         }
 
+        private void OnEnable()
+        {
+            SceneManager.sceneLoaded += OnSceneLoaded;
+        }
+
+        private void OnDisable()
+        {
+            SceneManager.sceneLoaded -= OnSceneLoaded;
+        }
+
+        private void Start()
+        {
+            TryWireDisconnectButton();
+        }
+
+        private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            _wiredDisconnectButton = false;
+            SetMenuOpen(false);
+            TryWireDisconnectButton();
+        }
+
+        private bool _wiredDisconnectButton;
+
         private void Update()
         {
             bool inMainMenu = SceneManager.GetActiveScene().name == mainMenuSceneName;
@@ -55,6 +79,11 @@ namespace CapsuleArena.UI.Menus.Login
                 && inMainMenu
                 && AuthSession.Instance != null
                 && AuthSession.Instance.IsAuthenticated;
+
+            if (inMainMenu && !_wiredDisconnectButton)
+            {
+                TryWireDisconnectButton();
+            }
 
             if (!canToggle)
             {
@@ -64,7 +93,49 @@ namespace CapsuleArena.UI.Menus.Login
             }
 
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+                ToggleMenu();
+        }
+
+        public void ToggleMenu()
+        {
+            bool inMainMenu = SceneManager.GetActiveScene().name == mainMenuSceneName;
+            bool canToggle = !_busy
+                && inMainMenu
+                && AuthSession.Instance != null
+                && AuthSession.Instance.IsAuthenticated;
+
+            if (canToggle)
                 SetMenuOpen(!_menuOpen);
+        }
+
+        private void TryWireDisconnectButton()
+        {
+            if (SceneManager.GetActiveScene().name != mainMenuSceneName)
+                return;
+
+            GameObject go = GameObject.Find("DisconnectButton");
+            if (go == null)
+            {
+                var panel = GameObject.Find("PanelMainMenu");
+                if (panel != null)
+                {
+                    var child = panel.transform.Find("DisconnectButton");
+                    if (child != null)
+                        go = child.gameObject;
+                }
+            }
+
+            if (go == null)
+                return;
+
+            var btn = go.GetComponent<Button>();
+            if (btn == null)
+                btn = go.AddComponent<Button>();
+
+            btn.onClick.RemoveListener(ToggleMenu);
+            btn.onClick.AddListener(ToggleMenu);
+            _wiredDisconnectButton = true;
+            AuthTrace.Info("[AccountLogoutPresenter] DisconnectButton cableado exitosamente a ToggleMenu.");
         }
 
         private void SetMenuOpen(bool open)

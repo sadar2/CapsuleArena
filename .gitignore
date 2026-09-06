@@ -41,3 +41,7 @@ Assets/_Recovery/
 # Backend lives in separate repository
 CapsuleArena-Server/
 Server/
+
+# Android build cache & temporary SRP CommandBuffers
+.utmp/
+*CommandBuffer.cs

@@ -1,0 +1,184 @@
+<html xmlns:o="urn:schemas-microsoft-com:office:office"
+      xmlns:w="urn:schemas-microsoft-com:office:word"
+      xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+<meta charset="utf-8">
+<title>CapsuleArena — TFG Fase 13.3 Cliente Android, HUD Táctil y Estabilización</title>
+<!--[if gte mso 9]><xml>
+<w:WordDocument>
+<w:View>Print</w:View>
+<w:Zoom>100</w:Zoom>
+</w:WordDocument>
+</xml><![endif]-->
+<style>
+@page { size: 210mm 297mm; margin: 2.2cm 2cm 2.2cm 2cm; }
+body { font-family: Calibri, Arial, sans-serif; font-size: 11pt; color: #1a1a1a; line-height: 1.35; }
+h1 { font-size: 22pt; color: #1b365d; border-bottom: 2.5pt solid #1b365d; padding-bottom: 6px; }
+h2 { font-size: 16pt; color: #1b365d; margin-top: 22pt; border-bottom: 1pt solid #8faadc; }
+h3 { font-size: 13pt; color: #2e5a88; margin-top: 14pt; }
+h4 { font-size: 11.5pt; color: #3d4f66; margin-top: 10pt; }
+p { margin: 6pt 0; }
+ul, ol { margin: 6pt 0 8pt 22pt; }
+li { margin: 2pt 0; }
+table { border-collapse: collapse; width: 100%; margin: 8pt 0 12pt 0; font-size: 10pt; }
+th { background: #1b365d; color: #fff; text-align: left; padding: 5px 7px; font-weight: bold; }
+td { border: 0.75pt solid #8faadc; padding: 4px 7px; vertical-align: top; }
+tr:nth-child(even) td { background: #f3f6fb; }
+.cover { text-align: center; margin: 48pt 0 36pt 0; }
+.cover h1 { border: none; font-size: 28pt; }
+.muted { color: #555; }
+.note { background: #fff8e6; border-left: 4pt solid #c9a227; padding: 8px 12px; margin: 10pt 0; }
+.ok { background: #eef8ef; border-left: 4pt solid #2e7d32; padding: 8px 12px; margin: 10pt 0; }
+.warn { background: #fdeeee; border-left: 4pt solid #c0392b; padding: 8px 12px; margin: 10pt 0; }
+code, .path { font-family: Consolas, "Courier New", monospace; font-size: 9.5pt; color: #8e2800; }
+pre { font-family: Consolas, "Courier New", monospace; font-size: 8.5pt; background: #f4f6f9; border: 0.75pt solid #c5d0e0; padding: 10px 12px; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+
+<div class="cover">
+<p class="muted">Trabajo de Fin de Grado — Cliente Unity y Backend</p>
+<h1>CapsuleArena — Fase 13.3</h1>
+<p style="font-size:14pt; color:#2e5a88;"><b>Cliente Android: HUD Táctil Nativo, Estabilización de Gameplay y Resolución de Problemas de Ingeniería</b></p>
+<p class="muted">Documento canónico de especificación técnica y memoria de desarrollo · Septiembre 2026</p>
+<p><b>Rama Git:</b> <code>release/fase13.3</code> &nbsp;|&nbsp; <b>Tecnologías:</b> Unity 6 URP, C#, Netcode for GameObjects, Unity Relay</p>
+</div>
+
+<hr style="border: none; border-top: 1pt solid #8faadc; margin: 24pt 0;">
+
+<h2>1. Resumen Ejecutivo y Objetivos</h2>
+<p>La <b>Fase 13.3</b> consolida el soporte completo de cliente para dispositivos móviles <b>Android</b> en <i>CapsuleArena</i>. Su propósito central es permitir la ejecución fluida y competitiva del juego en teléfonos móviles y tablets sin fragmentar el motor de juego ni crear ramas bifurcadas de código de físicas.</p>
+
+<div class="ok">
+<b>Hitos Principales Alcanzados:</b>
+<ul>
+  <li><b>Arquitectura de Entrada Unificada:</b> El motor de físicas, combate y cámaras consume exactamente el mismo flujo de datos en PC y Android a través de <code>PlayerInputHandler.cs</code>.</li>
+  <li><b>HUD Táctil Completo (<code>MobileControlsHUD.prefab</code>):</b> Integración limpia del joystick izquierdo con aceleración/caminar/dash, botones de ataque (rápido y fuerte), salto, ciclo de cámara y menú de pausa.</li>
+  <li><b>Soporte Táctil de "Hold para Catch":</b> Traslado fiel de la mecánica de posesión de balón de Fase 11 al entorno táctil mediante pulsación prolongada.</li>
+  <li><b>Estabilidad ante Eventos y Escenarios:</b> Resolución de fallos de punteros atascados, supresión del HUD durante reportes finales y blindaje de colisiones ante terremotos.</li>
+</ul>
+</div>
+
+<h2>2. Arquitectura de Dos Canales en Android</h2>
+<p>La comunicación en dispositivos móviles preserva la estricta división en dos canales:</p>
+<ul>
+  <li><b>Canal 1 (Backend de Datos):</b> Node.js, Prisma y PostgreSQL alojados en contenedor Linux. Gestiona autenticación, perfiles y rankings regionales (Fase 13.1). En desarrollo local soporta certificados TLS autofirmados mediante <code>LanSelfSignedTls.cs</code>.</li>
+  <li><b>Canal 2 (Gameplay en Tiempo Real):</b> Netcode for GameObjects (NGO) con Unity Transport operando sobre <b>Unity Relay (DTLS)</b>. La partida es <i>Host-Authoritative</i>: el anfitrión calcula los rebotes del balón, goles y estados de daño; el cliente móvil transmite intenciones y recibe replicación de red sin sobrecarga de simulación pesada.</li>
+</ul>
+
+<h2>3. Flujo de Entrada Táctil (Input Stream Pipeline)</h2>
+<p>Para evitar romper la experiencia de PC ni corromper el mapeo de teclas existente, el asset <code>inputactions.inputactions</code> se mantiene intacto. El sistema táctil funciona por <b>inyección directa en memoria</b>.</p>
+
+<h3>Orden de Ejecución de Frames (DefaultExecutionOrder)</h3>
+<table>
+  <tr>
+    <th style="width: 18%;">Orden</th>
+    <th style="width: 27%;">Componente</th>
+    <th>Función y Responsabilidad</th>
+  </tr>
+  <tr>
+    <td><b>-100</b></td>
+    <td><code>PlayerInputHandler</code></td>
+    <td>Limpia el delta de rotación táctil del frame anterior para evitar giros continuos residuales. Evalúa lecturas base de teclado/mando.</td>
+  </tr>
+  <tr>
+    <td><b>-50</b></td>
+    <td><code>MobileTouchControls</code></td>
+    <td>Muestrea <code>Touchscreen.current</code>, evalúa colisiones geométricas con botones UI, gestiona estados mantenidos (hold) e inyecta directamente al handler.</td>
+  </tr>
+  <tr>
+    <td><b>0 (default)</b></td>
+    <td><code>PlayerMotor</code>, <code>CameraController</code>, <code>PlayerBallCarry</code></td>
+    <td>Consumen <code>Move</code>, <code>Look</code>, <code>HitLightHeld</code> y botones ya actualizados en ese mismo frame sin introducir un frame de retraso (input lag).</td>
+  </tr>
+</table>
+
+<h2>4. Mapeo y Comportamiento del HUD (MobileControlsHUD)</h2>
+<table>
+  <tr>
+    <th style="width: 25%;">Control</th>
+    <th style="width: 25%;">Identificador</th>
+    <th>Comportamiento en Gameplay</th>
+  </tr>
+  <tr>
+    <td><b>Joystick Izquierdo</b></td>
+    <td><code>LeftJoyStick</code></td>
+    <td>Movimiento analógico. Distancia menor a 0.65 = caminar; mayor o igual a 0.65 = correr (sprint). Doble tap lateral = Dash evasivo inmediato.</td>
+  </tr>
+  <tr>
+    <td><b>Golpe Rápido</b></td>
+    <td><code>QuickHitButton</code></td>
+    <td>Toque corto = ataque ligero. Mantener presionado = <b>Hold para Catch</b> (retiene la pelota si impacta en el hitbox). Al soltar = lanza la pelota.</td>
+  </tr>
+  <tr>
+    <td><b>Golpe Fuerte</b></td>
+    <td><code>StrongHitButton</code></td>
+    <td>Golpe de alta potencia con dispersión angular y mayor impulso cinético.</td>
+  </tr>
+  <tr>
+    <td><b>Salto</b></td>
+    <td><code>JumpButton</code></td>
+    <td>Impulso vertical de la cápsula.</td>
+  </tr>
+  <tr>
+    <td><b>Cambio de Cámara</b></td>
+    <td><code>CameraButton</code></td>
+    <td>Cicla instantáneamente entre Primera Persona, Hombro (Segunda Persona) y Tercera Persona.</td>
+  </tr>
+  <tr>
+    <td><b>Pausa / Salir</b></td>
+    <td><code>PauseButton</code></td>
+    <td>Despliega el menú de pausa y desconexión para abandonar la partida con confirmación.</td>
+  </tr>
+  <tr>
+    <td><b>Rotación de Cámara</b></td>
+    <td><i>Área derecha transparente</i></td>
+    <td>Arrastre continuo en la mitad derecha para orbitar la cámara mediante cálculo delta de pantalla.</td>
+  </tr>
+</table>
+
+<h2>5. Problemas de Ingeniería y Soluciones Adoptadas (Para Memoria TFG)</h2>
+
+<h3>5.1. Orfandad de Identificadores de Toque en Joystick</h3>
+<p><b>Problema:</b> Al interactuar simultáneamente con el joystick de movimiento y la zona de rotación de cámara, soltar los dedos provocaba que el joystick izquierdo quedara inoperativo durante el resto de la sesión.</p>
+<p><b>Diagnóstico:</b> El sistema almacenaba <code>_joystickFingerId</code> esperando exclusivamente la fase <code>TouchPhase.Ended</code>. En pruebas con Device Simulator y en ciertas pantallas multitáctiles, los toques que se liberan rápidamente pasan directamente a <code>TouchPhase.None</code> o son descartados por el gestor de eventos del SO. Al no registrarse <code>Ended</code>, el ID quedaba retenido, rechazando cualquier interacción posterior.</p>
+<p><b>Solución:</b> Se implementó una verificación activa de presencia (<i>liveness check</i>) que consulta frame a frame la colección de toques vivos del hardware. Si el dedo asignado ya no figura físicamente presionando la pantalla, <code>_joystickFingerId</code> se restablece a <code>-1</code> de inmediato. Además, cualquier toque inicial (<code>began</code>) en el área del joystick reclama la posesión del control de forma prioritaria.</p>
+
+<h3>5.2. Captura y Agarre de Balón ("Hold para Catch")</h3>
+<p><b>Problema:</b> La mecánica nuclear de posesión (Fase 11) no respondía en móvil: al aproximarse al balón manteniendo presionado el botón de golpe débil, el personaje no sujetaba la pelota.</p>
+<p><b>Diagnóstico:</b> <code>PlayerBallCarry.WantsGrab()</code> consultaba <code>HitLightHeld</code>, el cual dependía exclusivamente de <code>hitLightAction.IsPressed()</code> (dispositivo de teclado/mando en PC). El HUD táctil únicamente notificaba el flanco de subida (<code>began</code>), dejando el estado continuo en falso.</p>
+<p><b>Solución:</b> Se añadieron los métodos <code>SetTouchHitLightHeld(bool held)</code> y <code>SetTouchHitStrongHeld(bool held)</code> en <code>PlayerInputHandler.cs</code> con propagación instantánea en el mismo frame. En <code>MobileTouchControls.cs</code> se incorporó seguimiento persistente de los IDs de dedo (<code>_lightFingerId</code> / <code>_strongFingerId</code>) para mantener el estado <code>held = true</code> mientras el usuario sostenga la pulsación, disparando el lanzamiento automático del balón en cuanto se libera el botón.</p>
+
+<h3>5.3. Persistencia Indeseada del HUD en Pantalla de Fin de Juego</h3>
+<p><b>Problema:</b> Tras el pitido final o la conclusión por tiempo, aparecía la pantalla de estadísticas (<code>PanelReportEndGame</code>), pero los botones táctiles y el joystick seguían visibles en pantalla con prioridad de dibujado superior (Sorting Order 5600).</p>
+<p><b>Solución:</b> Se integró el método <code>IsEndGameReportVisible()</code> en <code>MobileTouchControls.cs</code>, el cual supervisa el overlay cinemático (<i>"GAME OVER!"</i>) y la instancia activa de <code>OnlineMatchReportEndPanelController</code>. Cuando se detecta el fin de partida, el Canvas del HUD se oculta inmediatamente y se limpian todos los vectores de movimiento y toques retenidos para impedir que la cápsula se desplace de fondo.</p>
+
+<h3>5.4. Bloqueo de Suspensión de Pantalla y Modos de Juego</h3>
+<p><b>Problema:</b> Durante pausas o partidas prolongadas, los teléfonos móviles apagaban la pantalla por inactividad. Además, la interfaz mostraba modos no viables para un dispositivo móvil (1vs1 local en un único terminal).</p>
+<p><b>Solución:</b> Se configuró <code>Screen.sleepTimeout = SleepTimeout.NeverSleep</code> en <code>MobilePlay.cs</code>. En el menú principal (<code>MatchCreationController.cs</code>), se deshabilitó y renderizó en escala de grises la opción <code>Image1vs1</code> en plataformas móviles, y temporalmente <code>Image1vsComputer</code> en todas las plataformas hasta su posterior implementación.</p>
+
+<h3>5.5. Físicas y Caídas en Eventos Sísmicos (Castle Chinese)</h3>
+<p><b>Problema:</b> En el escenario temático del castillo chino, los terremotos provocaban caídas continuas e incoherentes en jugadores que estaban saltando en el aire.</p>
+<p><b>Solución:</b> Se condicionó la física de caída: los jugadores en el aire son inmunes al terremoto. La probabilidad de caída (34%) solo se evalúa al tocar suelo o al iniciar el salto si el evento telúrico sigue activo. Mientras un personaje está derribado en el suelo, goza de inmunidad temporal contra nuevas caídas. Se añadió un efecto sutil de temblor en la cámara para reforzar la inmersión.</p>
+
+<h2>6. Configuración de Compilación para Android (APK)</h2>
+<ul>
+  <li><b>Package Name:</b> <code>com.sadar.CapsuleArena</code></li>
+  <li><b>Scripting Backend:</b> IL2CPP con arquitectura <b>ARM64</b> (<code>arm64-v8a</code>).</li>
+  <li><b>Nivel Mínimo de API:</b> Android 7.0 (API Level 24).</li>
+  <li><b>Nivel Objetivo de API:</b> Android 14 (API Level 34).</li>
+  <li><b>Librerías Nativas:</b> <code>Assets/Plugins/Android/CapsuleArenaNet.androidlib/</code> reservado exclusivamente para la gestión de sockets de red en dispositivos móviles.</li>
+</ul>
+
+<h2>7. Verificación Técnica</h2>
+<div class="ok">
+<b>Resultados de Verificación:</b>
+<ul>
+  <li><b>Compilación Roslyn:</b> Compilación completa de <code>Assembly-CSharp</code> ejecutada con éxito (<b>ExitCode 0</b>, 0 errores, 0 warnings).</li>
+  <li><b>Device Simulator:</b> Comportamiento validado en resoluciones móviles de alta densidad (Samsung Galaxy S20, Google Pixel 7), comprobando respuesta inmediata de joystick analógico, sprint graduado, dash lateral por doble tap y retención/lanzamiento de balón con <code>QuickHitButton</code>.</li>
+  <li><b>Compatibilidad de PC:</b> Verificado que el código base de PC no sufre alteraciones en bindings, sensibilidades ni flujos de control.</li>
+</ul>
+</div>
+
+</body>
+</html>

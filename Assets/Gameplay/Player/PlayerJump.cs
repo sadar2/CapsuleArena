@@ -101,10 +101,24 @@ public sealed class PlayerJump : MonoBehaviour
         if (jumpQueued && CanConsumeJump() && !GameStateManager.IsFrozenNow)
         {
             var rocks = GetComponent<ArenaHazardPlayerDriver>();
-            if (rocks != null && rocks.BlocksControl)
+            if (rocks != null)
             {
-                jumpQueued = false;
-                return;
+                if (rocks.BlocksControl)
+                {
+                    jumpQueued = false;
+                    return;
+                }
+
+                // Despegue desde el suelo durante terremoto: 34% de tropezar y cancelar el salto
+                if (IsGroundedStable || isGroundedRaw)
+                {
+                    if (rocks.TryTripOnJumpTakeoff())
+                    {
+                        jumpQueued = false;
+                        lastJumpPressedTime = -999f;
+                        return;
+                    }
+                }
             }
             DoJump();
         }
@@ -125,6 +139,10 @@ public sealed class PlayerJump : MonoBehaviour
         if (isGroundedRaw && !wasGroundedRaw)
         {
             jumpsRemaining = maxJumps;
+
+            var rocks = GetComponent<ArenaHazardPlayerDriver>();
+            if (rocks != null)
+                rocks.TryTripOnLanding();
 
             if (debugLogs)
                 Debug.Log($"[Jump] Landing -> reset jumps={jumpsRemaining} @ {Time.time:F3}");

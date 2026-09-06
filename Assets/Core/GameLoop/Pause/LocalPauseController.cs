@@ -72,8 +72,7 @@ namespace CapsuleArena.Core.GameLoop.Pause
                     AudioListener.pause = true;
             }
 
-            Cursor.lockState = CursorLockMode.None;
-            Cursor.visible = true;
+            CapsuleArena.Core.Platform.MobilePlay.ApplyCursorForMenus();
 
             Debug.Log(freeze
                 ? "[LocalPauseController] Pause LOCAL (mundo congelado)."
@@ -96,8 +95,7 @@ namespace CapsuleArena.Core.GameLoop.Pause
 
             IsWorldFrozen = false;
 
-            Cursor.lockState = CursorLockMode.Locked;
-            Cursor.visible = false;
+            CapsuleArena.Core.Platform.MobilePlay.ApplyCursorForGameplay();
 
             OnResumed?.Invoke();
         }

@@ -69,6 +69,7 @@ namespace CapsuleArena.UI.Networking
         private const string PanelObjectName = "PanelReportEndGame";
 
         public GameObject PanelRoot => panelRoot;
+        public bool IsOpen => _open && panelRoot != null && panelRoot.activeInHierarchy;
 
         public static OnlineMatchReportEndPanelController EnsureInstance()
         {

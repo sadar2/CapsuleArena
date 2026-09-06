@@ -54,6 +54,14 @@ public class PlayerMotor : MonoBehaviour
             gameObject.AddComponent<PlayerMoveAudio>();
         if (GetComponent<PlayerCrosshair>() == null)
             gameObject.AddComponent<PlayerCrosshair>();
+        if (cameraTransform == null)
+        {
+            var camCtrl = GetComponentInChildren<CameraController>(true);
+            if (camCtrl != null)
+                cameraTransform = camCtrl.transform;
+            else if (Camera.main != null)
+                cameraTransform = Camera.main.transform;
+        }
     }
 
     private void Update()
@@ -110,8 +118,19 @@ public class PlayerMotor : MonoBehaviour
 
         if (cameraTransform != null)
         {
-            camForward = cameraTransform.forward; camForward.y = 0f; camForward.Normalize();
-            camRight = cameraTransform.right; camRight.y = 0f; camRight.Normalize();
+            camForward = cameraTransform.forward;
+            camForward.y = 0f;
+            if (camForward.sqrMagnitude > 0.0001f)
+                camForward.Normalize();
+            else
+                camForward = transform.forward;
+
+            camRight = cameraTransform.right;
+            camRight.y = 0f;
+            if (camRight.sqrMagnitude > 0.0001f)
+                camRight.Normalize();
+            else
+                camRight = transform.right;
         }
 
         Vector3 moveDir = (camForward * m.y + camRight * m.x);

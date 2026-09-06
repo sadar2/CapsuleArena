@@ -158,6 +158,8 @@ namespace CapsuleArena.Core.Auth
         {
             _ws = new ClientWebSocket();
             _ws.Options.KeepAliveInterval = TimeSpan.FromSeconds(15);
+            if (_config != null && _config.UseTls)
+                _ws.Options.RemoteCertificateValidationCallback = LanSelfSignedTls.Accept;
 
             AuthTrace.Info("WS ConnectAsync " + url);
             await _ws.ConnectAsync(new Uri(url), ct);

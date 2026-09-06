@@ -45,7 +45,7 @@ Prioridad orientativa, no compromiso de implementación:
 8. **Dedicated server** de simulación (el host sigue siendo un jugador).
 9. Anti-cheat, Premium, más modelos de cápsula.
 10. IP pública dinámica automática (DynDNS) en `BackendConfig`.
-11. **Cliente Android / pantalla táctil** (joystick virtual, HUD móvil). Misma partida Relay + backend; no es un segundo Netcode. Solo si queda tiempo tras pulir la release PC.
+11. **Cliente Android / pantalla táctil** — **hecho** (septiembre 2026, mejoras post-cierre). Guía: `TFG ANDROID_Cliente_Tactil.md`.
 
 ---
 
@@ -83,4 +83,4 @@ Carpeta `DOCUMENTACION PARTE UNITY` + `DOCUMENTACION PARTE BACKEND`. Lectura sug
 
 ## Decisión de alcance
 
-Se cierra en **Fase 13**. No se reabre la 12 dentro del TFG. No se añade Android ni más sistemas. Cualquier ítem de la tabla de mejoras (incluido táctil) se documenta como trabajo futuro, no como deuda de esta entrega.
+Se cierra en **Fase 13**. No se reabre la 12 dentro del TFG. El cliente Android táctil se añadió después como mejora (mismo Netcode/backend); detalle en `TFG ANDROID_Cliente_Tactil.md`.
