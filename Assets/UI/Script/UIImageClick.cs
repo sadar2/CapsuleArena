@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
@@ -18,24 +18,26 @@ using UnityEngine.UI;
 public class UIImageClick : MonoBehaviour, IPointerClickHandler
 {
     private System.Action _onClick;
-    private Image _img;
+    private Graphic _graphic;
 
     /// <summary>
-    /// Asegura que el componente Image tenga habilitado raycastTarget para recibir clics.
+    /// Asegura que el componente Graphic (Image o RawImage) tenga habilitado raycastTarget para recibir clics.
     /// </summary>
     private void Awake()
     {
-        _img = GetComponent<Image>();
-        if (_img != null) _img.raycastTarget = true;
+        _graphic = GetComponent<Graphic>();
+        if (_graphic != null) _graphic.raycastTarget = true;
     }
 
     /// <summary>
-    /// Enlaza la acciÃ³n que se ejecutarÃ¡ al hacer clic sobre la imagen.
+    /// Enlaza la acción que se ejecutará al hacer clic sobre la imagen.
     /// </summary>
-    /// <param name="onClick">AcciÃ³n o callback delegado a ejecutar.</param>
+    /// <param name="onClick">Acción o callback delegado a ejecutar.</param>
     public void Bind(System.Action onClick)
     {
         _onClick = onClick;
+        if (_graphic == null) _graphic = GetComponent<Graphic>();
+        if (_graphic != null) _graphic.raycastTarget = true;
     }
 
     /// <summary>

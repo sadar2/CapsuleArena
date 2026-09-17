@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using CapsuleArena.UI;
 using CapsuleArena.UI.Menus.Rankings;
 using CapsuleArena.UI.Menus.Configuration;
@@ -229,9 +229,42 @@ public class MainMenuController : MonoBehaviour
         {
             matchCreationController?.ResetState();
             if (panelCreationPanel != null) panelCreationPanel.SetActive(false);
+
+            var rankings = GetComponent<RankingsPanelController>();
+            if (rankings == null)
+                rankings = FindFirstObjectByType<RankingsPanelController>(FindObjectsInactive.Include);
+            if (rankings != null && rankings.IsOpen)
+            {
+                rankings.Close();
+            }
+            else
+            {
+                var panelRankings = FindGOInChildrenSafe(uiRoot, "PanelRankings");
+                if (panelRankings != null) panelRankings.SetActive(false);
+            }
+
             if (panelMainMenu != null) panelMainMenu.SetActive(true);
             CloseConfirmExit();
+            CapsuleArena.Core.Audio.MusicService.EnsureInstance().PlayMenus();
         });
+    }
+
+    /// <summary>
+    /// Cierra el panel de clasificaciones (RankingsPanelController) y regresa al menú principal.
+    /// </summary>
+    public void CloseRankings()
+    {
+        var rankings = GetComponent<RankingsPanelController>();
+        if (rankings == null)
+            rankings = FindFirstObjectByType<RankingsPanelController>(FindObjectsInactive.Include);
+
+        if (rankings != null)
+        {
+            rankings.Close();
+            return;
+        }
+
+        ReturnToMainMenu();
     }
 
     /// <summary>

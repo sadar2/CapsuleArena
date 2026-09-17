@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Text;
 using CapsuleArena.Core.Auth;
 using CapsuleArena.UI;
@@ -120,6 +120,14 @@ namespace CapsuleArena.UI.Menus.Rankings
                 _regional = false;
                 panelRoot.SetActive(true);
                 panelRoot.transform.SetAsLastSibling();
+
+                if (closeImage != null)
+                {
+                    closeImage.transform.SetAsLastSibling();
+                    closeImage.raycastTarget = true;
+                    WireGraphicClick(closeImage, Close);
+                }
+
                 PaintTabEmphasis();
                 Refresh();
                 CapsuleArena.Core.Audio.MusicService.EnsureInstance().PlayRankings();
@@ -309,6 +317,24 @@ namespace CapsuleArena.UI.Menus.Rankings
 
             if (closeImage == null)
                 closeImage = FindGraphic(root, CloseButtonName);
+            if (closeImage == null)
+            {
+                var t = FindChildByName(root, CloseButtonName);
+                if (t != null)
+                    closeImage = t.GetComponent<Graphic>();
+            }
+            if (closeImage == null)
+            {
+                foreach (var g in root.GetComponentsInChildren<Graphic>(true))
+                {
+                    if (g != null && !(g is TMP_Text) && (g.name.Contains("Return") || g.name.Contains("Close")))
+                    {
+                        closeImage = g;
+                        break;
+                    }
+                }
+            }
+
             if (tabInternationalImage == null)
                 tabInternationalImage = FindGraphic(root, TabInternationalName);
             if (tabRegionalImage == null)
@@ -325,10 +351,12 @@ namespace CapsuleArena.UI.Menus.Rankings
 
         private void WireClicks()
         {
+            if (closeImage != null)
+                WireGraphicClick(closeImage, Close);
+
             if (_wired)
                 return;
 
-            WireGraphicClick(closeImage, Close);
             WireGraphicClick(tabInternationalImage, ShowInternational);
             WireGraphicClick(tabRegionalImage, ShowRegional);
             if (continentDropdown != null)
@@ -391,6 +419,24 @@ namespace CapsuleArena.UI.Menus.Rankings
 
             graphic.raycastTarget = true;
 
+            // 1. Añadir/configurar componente Button nativo de Unity UI
+            var button = graphic.GetComponent<Button>();
+            if (button == null)
+            {
+                button = graphic.gameObject.AddComponent<Button>();
+                button.transition = Selectable.Transition.None;
+                button.targetGraphic = graphic;
+            }
+            button.onClick.RemoveListener(onClick);
+            button.onClick.AddListener(onClick);
+
+            // 2. Añadir UIImageClick (implementa IPointerClickHandler directamente)
+            var click = graphic.GetComponent<UIImageClick>();
+            if (click == null)
+                click = graphic.gameObject.AddComponent<UIImageClick>();
+            click.Bind(() => onClick.Invoke());
+
+            // 3. Añadir EventTrigger como fallback adicional
             var trigger = graphic.GetComponent<EventTrigger>();
             if (trigger == null)
                 trigger = graphic.gameObject.AddComponent<EventTrigger>();
