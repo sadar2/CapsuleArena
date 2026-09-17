@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using TMPro;
@@ -114,10 +114,24 @@ namespace CapsuleArena.UI.Networking
             if (createButton) createButton.onClick.AddListener(OnCreateClicked);
             if (cancelCreateButton) cancelCreateButton.onClick.AddListener(OnCancelCreateClicked);
 
+            if (panelHostingCreation != null)
+            {
+                var innerCancel = panelHostingCreation.transform.Find("CancelCreateButton")?.GetComponent<Button>();
+                if (innerCancel != null && innerCancel != cancelCreateButton)
+                {
+                    innerCancel.onClick.RemoveAllListeners();
+                    innerCancel.onClick.AddListener(OnCancelCreateClicked);
+                }
+            }
+
             if (refreshButton) refreshButton.onClick.AddListener(OnRefreshClicked);
             if (joinButton) joinButton.onClick.AddListener(OnJoinClicked);
 
-            if (roomsDropdown) roomsDropdown.onValueChanged.AddListener(OnRoomSelected);
+            if (roomsDropdown) roomsDropdown.onValueChanged.AddListener(_ => RefreshJoinButtonVisibility());
+            if (joinPasswordInput) joinPasswordInput.onValueChanged.AddListener(_ => RefreshJoinButtonVisibility());
+
+            if (matchNameInput) matchNameInput.onValueChanged.AddListener(_ => RefreshCreateButtonVisibility());
+            if (matchPasswordInput) matchPasswordInput.onValueChanged.AddListener(_ => RefreshCreateButtonVisibility());
 
             if (cancelButton) cancelButton.onClick.AddListener(ClosePanel);
 
@@ -165,20 +179,31 @@ namespace CapsuleArena.UI.Networking
         }
 
         /// <summary>
-        /// Abre el panel en la modalidad especificada con transiciÃ³n de fundido.
+        /// Abre el panel en la modalidad especificada con transición de fundido.
         /// </summary>
         /// <param name="mode">Modalidad de cola online (1vs1 o 2vs2).</param>
         public void Open(OnlineQueueMode mode)
         {
-            Open(mode, useTransition: true);
+            Open(mode, useTransition: true, openJoin: false);
         }
 
         /// <summary>
-        /// Abre el panel permitiendo omitir o incluir la transiciÃ³n visual.
+        /// Abre el panel permitiendo omitir o incluir la transición visual.
         /// </summary>
         /// <param name="mode">Modalidad de juego online.</param>
         /// <param name="useTransition">True para ejecutar fade con PanelTransitionController.</param>
         public void Open(OnlineQueueMode mode, bool useTransition)
+        {
+            Open(mode, useTransition, openJoin: false);
+        }
+
+        /// <summary>
+        /// Abre el panel permitiendo especificar si debe abrir la pestaña Join directamente.
+        /// </summary>
+        /// <param name="mode">Modalidad de juego online.</param>
+        /// <param name="useTransition">True para ejecutar fade con PanelTransitionController.</param>
+        /// <param name="openJoin">Si es true, abre automáticamente la pestaña Join.</param>
+        public void Open(OnlineQueueMode mode, bool useTransition, bool openJoin)
         {
             void Apply()
             {
@@ -195,10 +220,12 @@ namespace CapsuleArena.UI.Networking
                 hasRefreshedOnce = false;
                 ClearDropdownUI();
 
-                if (autoOpenJoin)
+                // Por defecto, tanto PanelHostingCreation como PanelJoiningMatch permanecen desactivados
+                panelHostingCreation?.SetActive(false);
+                panelJoiningMatch?.SetActive(false);
+
+                if (openJoin || autoOpenJoin)
                     OpenJoinTab();
-                else
-                    OpenHostTab();
             }
 
             if (!useTransition)
@@ -214,7 +241,7 @@ namespace CapsuleArena.UI.Networking
         }
 
         /// <summary>
-        /// Abre la pestaÃ±a de creaciÃ³n y alojamiento de salas (Host).
+        /// Abre la pestaña de creación y alojamiento de salas (Host).
         /// </summary>
         private void OpenHostTab()
         {
@@ -226,10 +253,11 @@ namespace CapsuleArena.UI.Networking
 
             SetError("");
             SetStatus("Host: configure match and create room.");
+            RefreshCreateButtonVisibility();
         }
 
         /// <summary>
-        /// Abre la pestaÃ±a de bÃºsqueda y uniÃ³n a salas existentes (Join).
+        /// Abre la pestaña de búsqueda y unión a salas existentes (Join) y refresca automáticamente las salas.
         /// </summary>
         private void OpenJoinTab()
         {
@@ -246,8 +274,11 @@ namespace CapsuleArena.UI.Networking
             }
             else
             {
-                SetStatus(hasRefreshedOnce ? "No rooms available." : "Join: press Refresh to load rooms.");
+                SetStatus(hasRefreshedOnce ? "No rooms available." : "Join: loading rooms...");
             }
+
+            // Refresco automático de las salas existentes al abrir la pestaña Join
+            OnRefreshClicked();
         }
 
         /// <summary>
@@ -280,14 +311,15 @@ namespace CapsuleArena.UI.Networking
         }
 
         /// <summary>
-        /// Limpia los campos de texto de creaciÃ³n.
+        /// Limpia los campos de texto de creación y oculta el subpanel de creación de sala.
         /// </summary>
         private void OnCancelCreateClicked()
         {
             if (matchNameInput) matchNameInput.text = "";
             if (matchPasswordInput) matchPasswordInput.text = "";
+            panelHostingCreation?.SetActive(false);
             SetError("");
-            SetStatus("Host: configure match and create room.");
+            SetStatus("");
         }
 
         /// <summary>
@@ -310,23 +342,26 @@ namespace CapsuleArena.UI.Networking
 
         /// <summary>
         /// Callback al seleccionar una sala en el desplegable.
-        /// Activa el campo de contraseÃ±a si la sala lo requiere.
+        /// Activa el campo de contraseña si la sala lo requiere y reevalúa la visibilidad del botón Join.
         /// </summary>
-        /// <param name="index">Ãndice en el desplegable.</param>
+        /// <param name="index">Índice en el desplegable.</param>
         private void OnRoomSelected(int index)
         {
             bool valid = index >= 0 && index < cachedRooms.Count;
-            if (joinButton) joinButton.interactable = valid;
 
             if (!valid || joinPasswordInput == null)
+            {
+                RefreshJoinButtonVisibility();
                 return;
+            }
 
             var room = cachedRooms[index];
-
             joinPasswordInput.gameObject.SetActive(room.requiresPassword);
 
             if (!room.requiresPassword)
                 joinPasswordInput.text = "";
+
+            RefreshJoinButtonVisibility();
         }
 
         /// <summary>
@@ -436,7 +471,7 @@ namespace CapsuleArena.UI.Networking
         }
 
         /// <summary>
-        /// Vuelca la lista en cachÃ© al control TMP_Dropdown.
+        /// Vuelca la lista en caché al control TMP_Dropdown.
         /// </summary>
         private void PaintDropdownFromCache()
         {
@@ -453,19 +488,18 @@ namespace CapsuleArena.UI.Networking
             roomsDropdown.value = 0;
             roomsDropdown.RefreshShownValue();
 
-            if (joinButton) joinButton.interactable = cachedRooms.Count > 0;
+            RefreshJoinButtonVisibility();
         }
 
         /// <summary>
-        /// Limpia las opciones visibles en el desplegable y desactiva el botÃ³n de unirse.
+        /// Limpia las opciones visibles en el desplegable y oculta el botón de unirse.
         /// </summary>
         private void ClearDropdownUI()
         {
             if (roomsDropdown != null)
                 roomsDropdown.ClearOptions();
 
-            if (joinButton != null)
-                joinButton.interactable = false;
+            RefreshJoinButtonVisibility();
         }
 
         /// <summary>
@@ -482,6 +516,36 @@ namespace CapsuleArena.UI.Networking
         private void SetError(string msg)
         {
             if (errorText) errorText.text = msg ?? "";
+        }
+
+        /// <summary>
+        /// Reevalúa si el botón JoinButton debe mostrarse u ocultarse.
+        /// Condición: el dropdown tiene al menos una sala Y el campo de contraseña tiene 1 o más caracteres.
+        /// </summary>
+        private void RefreshJoinButtonVisibility()
+        {
+            if (joinButton == null) return;
+
+            bool hasRooms = roomsDropdown != null && roomsDropdown.options.Count > 0;
+            bool hasPassword = joinPasswordInput != null && joinPasswordInput.text.Length >= 1;
+            bool show = hasRooms && hasPassword;
+
+            joinButton.gameObject.SetActive(show);
+        }
+
+        /// <summary>
+        /// Reevalúa si el botón CreateButton debe mostrarse u ocultarse.
+        /// Condición: MatchNameInput y MatchPasswordInput tienen cada uno 4 o más caracteres.
+        /// </summary>
+        private void RefreshCreateButtonVisibility()
+        {
+            if (createButton == null) return;
+
+            bool nameOk = matchNameInput != null && matchNameInput.text.Length >= 4;
+            bool passOk = matchPasswordInput != null && matchPasswordInput.text.Length >= 4;
+            bool show = nameOk && passOk;
+
+            createButton.gameObject.SetActive(show);
         }
 
         /// <summary>

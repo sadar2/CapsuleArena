@@ -19,11 +19,24 @@ namespace CapsuleArena.Core.Platform
     public static class MobilePlay
     {
         /// <summary>
-        /// Determina si la ejecuciÃ³n se encuentra en un entorno tÃ¡ctil mÃ³vil (dispositivo real o simulador de Unity).
+        /// Determina si la ejecuciÃ³n se encuentra en un entorno tÃ¡ctil mÃ³vil (dispositivo real Android/iOS o Device Simulator en Unity Editor).
+        /// En plataformas de escritorio (Windows, Mac, Linux), SIEMPRE es false.
         /// </summary>
-        public static bool IsTouchPlay =>
-            Application.isMobilePlatform
-            || UnityEngine.Device.Application.isMobilePlatform;
+        public static bool IsTouchPlay
+        {
+            get
+            {
+#if UNITY_STANDALONE || UNITY_STANDALONE_WIN || UNITY_STANDALONE_OSX || UNITY_STANDALONE_LINUX
+                return false;
+#elif UNITY_ANDROID || UNITY_IOS
+                return true;
+#elif UNITY_EDITOR
+                return UnityEngine.Device.SystemInfo.deviceType != DeviceType.Desktop;
+#else
+                return Application.isMobilePlatform;
+#endif
+            }
+        }
 
         /// <summary>
         /// InicializaciÃ³n automÃ¡tica previa a la carga de escenas: desactiva el timeout de apagado de pantalla.
@@ -36,9 +49,13 @@ namespace CapsuleArena.Core.Platform
 
         /// <summary>
         /// Fuerza la orientaciÃ³n apaisada horizontal e impide la rotaciÃ³n a vertical.
+        /// Se aplica exclusivamente en entornos tÃ¡ctiles mÃ³viles.
         /// </summary>
         public static void ApplyLandscapeLock()
         {
+            if (!IsTouchPlay)
+                return;
+
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
             Screen.autorotateToPortrait = false;
             Screen.autorotateToPortraitUpsideDown = false;

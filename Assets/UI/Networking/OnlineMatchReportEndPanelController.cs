@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using System.Text;
 using CapsuleArena.Core.Networking.Runtime;
@@ -9,6 +9,7 @@ using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
 
 namespace CapsuleArena.UI.Networking
@@ -335,7 +336,7 @@ namespace CapsuleArena.UI.Networking
         }
 
         /// <summary>
-        /// Permite cerrar el panel y regresar al menÃº pulsando Espacio, Enter o clic fuera de controles interactivos.
+        /// Permite cerrar el panel y regresar al menú pulsando Espacio, Enter, toque en pantalla o clic fuera de controles interactivos.
         /// </summary>
         private void Update()
         {
@@ -363,26 +364,44 @@ namespace CapsuleArena.UI.Networking
                     keyboard.numpadEnterKey.wasPressedThisFrame;
             }
 
-            bool click = false;
-            var mouse = Mouse.current;
-            if (mouse != null)
+            bool touchTap = false;
+            Vector2 pointerPos = Vector2.zero;
+            var ts = Touchscreen.current;
+            if (ts != null)
             {
-                click =
-                    mouse.leftButton.wasPressedThisFrame ||
-                    mouse.rightButton.wasPressedThisFrame;
+                var primary = ts.primaryTouch;
+                if (primary.press.wasPressedThisFrame)
+                {
+                    touchTap = true;
+                    pointerPos = primary.position.ReadValue();
+                }
             }
 
-            if (!key && !click)
-                return;
+            bool click = false;
+            var mouse = Mouse.current;
+            if (mouse != null && (mouse.leftButton.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame))
+            {
+                click = true;
+                pointerPos = mouse.position.ReadValue();
+            }
 
-            if (click && IsPointerOverInteractiveControls())
+            if (key)
+            {
+                CloseAndReturnToMenu();
                 return;
+            }
 
-            CloseAndReturnToMenu();
+            if (click || touchTap)
+            {
+                if (IsPointerOverChatControls(pointerPos))
+                    return;
+
+                CloseAndReturnToMenu();
+            }
         }
 
         /// <summary>
-        /// Inicia la secuencia de finalizaciÃ³n: cinemÃ¡tica de Game Over seguida del panel de resultados.
+        /// Inicia la secuencia de finalización: cinemática de Game Over seguida del panel de resultados.
         /// </summary>
         public void Show(int teamAScore, int teamBScore, int durationMinutes)
         {
@@ -392,12 +411,12 @@ namespace CapsuleArena.UI.Networking
         }
 
         /// <summary>
-        /// Corrutina que muestra la cinemÃ¡tica de Game Over y reproduce la fanfarria de fin de juego.
+        /// Corrutina que muestra la cinemática de Game Over y reproduce la fanfarria de fin de juego.
         /// </summary>
         private IEnumerator ShowAfterGameOver(int teamAScore, int teamBScore, int durationMinutes)
         {
             Gameplay.Match.MatchCinematicOverlay.ShowGameOver();
-            CapsuleArena.Core.Audio.MusicService.EnsureInstance().PausePlayback();
+            CapsuleArena.Core.Audio.MusicService.EnsureInstance().StopPlayback();
             CapsuleArena.Core.Audio.SfxService.EnsureInstance().PlayEndGame();
             yield return new WaitForSecondsRealtime(GameOverStingSeconds);
             Gameplay.Match.MatchCinematicOverlay.Hide();
@@ -410,6 +429,7 @@ namespace CapsuleArena.UI.Networking
         /// </summary>
         private void ShowReportPanel(int teamAScore, int teamBScore, int durationMinutes)
         {
+            EnsureEventSystem();
             MatchHudController.Hide();
             EnsurePanelBound();
 
@@ -807,16 +827,14 @@ namespace CapsuleArena.UI.Networking
                 $"A0G={teamAPlayer0GoalsText != null} B0G={teamBPlayer0GoalsText != null}");
         }
 
-        private bool IsPointerOverInteractiveControls()
+        private bool IsPointerOverChatControls(Vector2 pointerPos)
         {
             if (EventSystem.current == null)
                 return false;
 
             var ped = new PointerEventData(EventSystem.current)
             {
-                position = Mouse.current != null
-                    ? Mouse.current.position.ReadValue()
-                    : Vector2.zero
+                position = pointerPos
             };
 
             var results = new List<RaycastResult>();
@@ -830,11 +848,21 @@ namespace CapsuleArena.UI.Networking
                     return true;
                 if (sendChatImage != null && (go == sendChatImage.gameObject || go.transform.IsChildOf(sendChatImage.transform)))
                     return true;
-                if (returnButton != null && (go == returnButton.gameObject || go.transform.IsChildOf(returnButton.transform)))
-                    return true;
             }
 
             return false;
+        }
+
+        private static void EnsureEventSystem()
+        {
+            if (EventSystem.current != null || Object.FindFirstObjectByType<EventSystem>() != null)
+                return;
+
+            var esGo = new GameObject("EventSystem");
+            esGo.AddComponent<EventSystem>();
+            var uiModule = esGo.AddComponent<InputSystemUIInputModule>();
+            uiModule.AssignDefaultActions();
+            Debug.Log("[OnlineMatchReportEndPanel] EventSystem creado para reporte final.");
         }
 
         private static Graphic FindGraphic(Transform root, params string[] exactNames)
@@ -873,6 +901,15 @@ namespace CapsuleArena.UI.Networking
         {
             if (graphic == null || onClick == null)
                 return;
+
+            graphic.raycastTarget = true;
+
+            var btn = graphic.GetComponent<Button>();
+            if (btn != null)
+            {
+                btn.onClick.RemoveAllListeners();
+                btn.onClick.AddListener(onClick);
+            }
 
             var trigger = graphic.GetComponent<EventTrigger>();
             if (trigger == null)

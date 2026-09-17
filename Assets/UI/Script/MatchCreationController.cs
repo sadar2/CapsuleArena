@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+using System.Collections.Generic;
+using UnityEngine;
 using UnityEngine.UI;
 using CapsuleArena.Core.Networking.Models;
 using CapsuleArena.UI;
@@ -49,9 +50,11 @@ public class MatchCreationController : MonoBehaviour
     [SerializeField] private string panelInputSelectionName = "PanelInputSelection";
 
     [Header("Buttons (names)")]
-    [Tooltip("Nombre del botÃ³n para confirmar y avanzar con la creaciÃ³n.")]
+    [Tooltip("Nombre del botón para confirmar y avanzar con la creación.")]
     [SerializeField] private string creationButtonName = "CreationButton";
-    [Tooltip("Nombre del botÃ³n para retroceder desde la selecciÃ³n de inputs.")]
+    [Tooltip("Nombre del botón Join en PanelCreationContent para unirse a partidas.")]
+    [SerializeField] private string joinButtonName = "JoinButton";
+    [Tooltip("Nombre del botón para retroceder desde la selección de inputs.")]
     [SerializeField] private string returnInputButtonName = "ReturnPanelInputButton";
 
     [Header("Mode panels (names)")]
@@ -89,11 +92,12 @@ public class MatchCreationController : MonoBehaviour
     private GameObject panelLocal;
     private GameObject panelOnline;
 
-    // BotÃ³n de creaciÃ³n
+    // Botón de creación
     private Button creationButton;
     private Image creationButtonImage;
     private Color creationNativeColor;
 
+    private Button joinContentButton;
     private Button returnInputButton;
 
     // Opciones clickeables de modo
@@ -133,17 +137,12 @@ public class MatchCreationController : MonoBehaviour
                 onlineRoomPanelController = panelOnlineRoomGO.GetComponent<OnlineRoomPanelController>();
         }
 
-        // BotÃ³n de creaciÃ³n principal
-        var creationGO = FindGO(creationButtonName, errorIfMissing: true);
+        // Botón de creación principal (opcional, oculto ya que los paneles se muestran directamente)
+        var creationGO = FindGO(creationButtonName, errorIfMissing: false);
         if (creationGO != null)
         {
             creationButton = creationGO.GetComponent<Button>();
             creationButtonImage = creationGO.GetComponent<Image>();
-
-            if (creationButton == null)
-                Debug.LogError($"[MatchCreationController] '{creationButtonName}' NO tiene Button. AÃ±Ã¡delo en el Inspector.");
-            if (creationButtonImage == null)
-                Debug.LogError($"[MatchCreationController] '{creationButtonName}' no tiene Image.");
 
             if (creationButtonImage != null)
                 creationNativeColor = creationButtonImage.color;
@@ -153,31 +152,26 @@ public class MatchCreationController : MonoBehaviour
                 creationButton.onClick.RemoveAllListeners();
                 creationButton.onClick.AddListener(OnCreationPressed);
             }
+
+            creationGO.SetActive(false);
         }
 
-        // BotÃ³n de retorno desde selecciÃ³n de perifÃ©ricos (usa UIImageClick)
-        var returnGO = FindGO(returnInputButtonName, errorIfMissing: false);
-        if (returnGO != null)
+        // Botón Join en PanelCreationContent (opcional, oculto)
+        var joinGO = FindGO(joinButtonName, errorIfMissing: false);
+        if (joinGO != null)
         {
-            var img = returnGO.GetComponent<UnityEngine.UI.Image>();
-            if (img == null)
+            joinContentButton = joinGO.GetComponent<Button>();
+            if (joinContentButton != null)
             {
-                Debug.LogError($"[MatchCreationController] '{returnInputButtonName}' no tiene Image.");
+                joinContentButton.onClick.RemoveAllListeners();
+                joinContentButton.onClick.AddListener(OnJoinContentPressed);
             }
-            else
-            {
-                img.raycastTarget = true;
 
-                var click = returnGO.GetComponent<UIImageClick>();
-                if (click == null) click = returnGO.AddComponent<UIImageClick>();
+            joinGO.SetActive(false);
+        }
 
-                click.Bind(CloseInputSelectionPanel);
-            }
-        }
-        else
-        {
-            Debug.LogWarning($"[MatchCreationController] No se encontrÃ³ '{returnInputButtonName}'.");
-        }
+        // Botón de retorno desde selección de periféricos (soporta 'ReturnButton' y 'ReturnPanelInputButton')
+        WireInputSelectionReturnButton();
 
         // Opciones de modo:
         // 1vsComputer: Desactivado y en gris para todos (Windows y Android) hasta despuÃ©s del TFG
@@ -221,14 +215,13 @@ public class MatchCreationController : MonoBehaviour
 
         // Asegurar que las opciones deshabilitadas conserven su aspecto gris
         ApplyDisabledVisual(img1vComputerName);
-        if (MobilePlay.IsTouchPlay)
-            ApplyDisabledVisual(imgLocal1v1Name);
+        ApplyLocalPanelPlatformPolicy();
 
         // Asegurar OnlineRoom cerrado al resetear
         if (onlineRoomPanelController != null && onlineRoomPanelController.gameObject.activeSelf)
             onlineRoomPanelController.gameObject.SetActive(false);
 
-        SetCreationEnabled(false);
+        SetCreationEnabled(true);
     }
 
     /// <summary>
@@ -289,7 +282,7 @@ public class MatchCreationController : MonoBehaviour
     }
 
     /// <summary>
-    /// Muestra el contenido de selecciÃ³n de partidas.
+    /// Muestra el contenido de selección de partidas restaurando la vista inicial limpia.
     /// </summary>
     public void ShowCreationContent()
     {
@@ -297,10 +290,16 @@ public class MatchCreationController : MonoBehaviour
             creationContent.SetActive(true);
         if (panelOnline != null)
             panelOnline.SetActive(true);
+        if (panelLocal != null)
+            panelLocal.SetActive(true);
+
+        ApplyDisabledVisual(img1vComputerName);
+        ApplyLocalPanelPlatformPolicy();
+        SetCreationEnabled(true);
     }
 
     /// <summary>
-    /// Oculta el contenedor de selecciÃ³n de partidas al abrir un subpanel como salas online.
+    /// Oculta el contenedor de selección de partidas al abrir un subpanel como salas online.
     /// </summary>
     public void HideCreationContent()
     {
@@ -309,36 +308,51 @@ public class MatchCreationController : MonoBehaviour
     }
 
     /// <summary>
-    /// Callback del botÃ³n principal de creaciÃ³n cuando se pulsa.
+    /// Callback del botón principal de creación (Create Match).
+    /// Muestra PanelCreationOnline y PanelCreationLocal aplicando las políticas de plataforma.
     /// </summary>
     private void OnCreationPressed()
     {
-        if (selectedMode == MatchMode.None) return;
+        if (panelOnline != null) panelOnline.SetActive(true);
+        if (panelLocal != null) panelLocal.SetActive(true);
 
-        switch (selectedMode)
+        ApplyLocalPanelPlatformPolicy();
+
+        if (selectedMode != MatchMode.None)
         {
-            case MatchMode.Local_1v1:
-                OpenInputSelectionPanel();
-                break;
+            switch (selectedMode)
+            {
+                case MatchMode.Local_1v1:
+                    OpenInputSelectionPanel();
+                    break;
 
-            case MatchMode.Local_1vComputer:
-                Debug.LogWarning("[MatchCreationController] 1vsComputer aÃºn no implementado.");
-                break;
+                case MatchMode.Local_1vComputer:
+                    Debug.LogWarning("[MatchCreationController] 1vsComputer aún no implementado.");
+                    break;
 
-            case MatchMode.Online_1v1:
-                OpenOnlineRoom(OnlineQueueMode.OneVsOne);
-                break;
+                case MatchMode.Online_1v1:
+                    OpenOnlineRoom(OnlineQueueMode.OneVsOne, openJoinTab: false);
+                    break;
 
-            case MatchMode.Online_2v2:
-                OpenOnlineRoom(OnlineQueueMode.TwoVsTwo);
-                break;
+                case MatchMode.Online_2v2:
+                    OpenOnlineRoom(OnlineQueueMode.TwoVsTwo, openJoinTab: false);
+                    break;
+            }
         }
+    }
+
+    /// <summary>
+    /// Invocado al pulsar JoinButton en PanelCreationContent. Abre directamente PanelOnlineRoom en modo Join.
+    /// </summary>
+    public void OnJoinContentPressed()
+    {
+        OpenOnlineRoom(OnlineQueueMode.OneVsOne, openJoinTab: true);
     }
 
     /// <summary>
     /// Abre la sala online configurada con la modalidad seleccionada utilizando transiciones suaves.
     /// </summary>
-    private void OpenOnlineRoom(OnlineQueueMode mode)
+    private void OpenOnlineRoom(OnlineQueueMode mode, bool openJoinTab = false)
     {
         if (onlineRoomPanelController == null)
         {
@@ -354,12 +368,12 @@ public class MatchCreationController : MonoBehaviour
             if (creationContent != null) creationContent.SetActive(false);
             if (blocker != null) blocker.SetActive(false);
             if (panelInputSelection != null) panelInputSelection.SetActive(false);
-            onlineRoomPanelController.Open(mode, useTransition: false);
+            onlineRoomPanelController.Open(mode, useTransition: false, openJoin: openJoinTab);
         });
     }
 
     /// <summary>
-    /// Abre el panel de selecciÃ³n de perifÃ©ricos para partido local 1vs1.
+    /// Abre el panel de selección de periféricos para partido local 1vs1.
     /// </summary>
     private void OpenInputSelectionPanel()
     {
@@ -376,7 +390,7 @@ public class MatchCreationController : MonoBehaviour
     }
 
     /// <summary>
-    /// Cierra el panel de selecciÃ³n de inputs y regresa a la vista de selecciÃ³n de modo de juego.
+    /// Cierra el panel de selección de inputs y regresa a la vista de selección de modo de juego.
     /// </summary>
     public void CloseInputSelectionPanel()
     {
@@ -389,11 +403,109 @@ public class MatchCreationController : MonoBehaviour
             if (blocker != null) blocker.SetActive(false);
             if (creationContent != null) creationContent.SetActive(true);
             if (panelOnline != null) panelOnline.SetActive(true);
+            if (panelLocal != null) panelLocal.SetActive(true);
+            ApplyLocalPanelPlatformPolicy();
         });
     }
 
     /// <summary>
-    /// Habilita o deshabilita el botÃ³n de confirmaciÃ³n de creaciÃ³n y actualiza su color.
+    /// Localiza y enlaza todos los botones de retorno asociados a PanelInputSelection
+    /// (soporta tanto 'ReturnButton' como el nombre configurado 'returnInputButtonName').
+    /// </summary>
+    private void WireInputSelectionReturnButton()
+    {
+        var candidates = new List<GameObject>();
+
+        if (panelInputSelection != null)
+        {
+            var t1 = FindTransformDeep(panelInputSelection.transform, "ReturnButton");
+            if (t1 != null && !candidates.Contains(t1.gameObject)) candidates.Add(t1.gameObject);
+
+            var t2 = FindTransformDeep(panelInputSelection.transform, returnInputButtonName);
+            if (t2 != null && !candidates.Contains(t2.gameObject)) candidates.Add(t2.gameObject);
+        }
+
+        var fallback1 = FindGO("ReturnButton", errorIfMissing: false);
+        if (fallback1 != null && !candidates.Contains(fallback1)) candidates.Add(fallback1);
+
+        var fallback2 = FindGO(returnInputButtonName, errorIfMissing: false);
+        if (fallback2 != null && !candidates.Contains(fallback2)) candidates.Add(fallback2);
+
+        foreach (var go in candidates)
+        {
+            if (go == null) continue;
+
+            var btn = go.GetComponent<Button>();
+            if (btn != null)
+            {
+                btn.onClick.RemoveListener(CloseInputSelectionPanel);
+                btn.onClick.AddListener(CloseInputSelectionPanel);
+            }
+
+            var graphic = go.GetComponent<Graphic>();
+            if (graphic != null)
+            {
+                graphic.raycastTarget = true;
+                var click = go.GetComponent<UIImageClick>();
+                if (click == null) click = go.AddComponent<UIImageClick>();
+                click.Bind(CloseInputSelectionPanel);
+            }
+
+            var trigger = go.GetComponent<UnityEngine.EventSystems.EventTrigger>();
+            if (trigger != null)
+            {
+                trigger.triggers.RemoveAll(e => e.eventID == UnityEngine.EventSystems.EventTriggerType.PointerClick);
+                var entry = new UnityEngine.EventSystems.EventTrigger.Entry
+                {
+                    eventID = UnityEngine.EventSystems.EventTriggerType.PointerClick
+                };
+                entry.callback.AddListener((_) => CloseInputSelectionPanel());
+                trigger.triggers.Add(entry);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Aplica la política de plataforma para PanelCreationLocal: deshabilitado y tintado gris en móvil/táctil,
+    /// completamente interactivo en PC/Windows.
+    /// </summary>
+    private void ApplyLocalPanelPlatformPolicy()
+    {
+        if (panelLocal == null) return;
+
+        var cg = panelLocal.GetComponent<CanvasGroup>();
+        if (MobilePlay.IsTouchPlay)
+        {
+            if (cg == null) cg = panelLocal.AddComponent<CanvasGroup>();
+            cg.interactable = false;
+            cg.blocksRaycasts = false;
+            cg.alpha = 1.0f;
+            ApplyDisabledVisual(imgLocal1v1Name);
+        }
+        else
+        {
+            if (cg != null)
+            {
+                cg.interactable = true;
+                cg.blocksRaycasts = true;
+                cg.alpha = 1.0f;
+            }
+
+            var go = FindGO(imgLocal1v1Name, errorIfMissing: false);
+            if (go != null)
+            {
+                var img = go.GetComponent<Image>();
+                if (img != null)
+                {
+                    img.raycastTarget = true;
+                    img.color = Color.white;
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Habilita o deshabilita el botón de confirmación de creación y actualiza su color.
     /// </summary>
     private void SetCreationEnabled(bool enabled)
     {
@@ -402,7 +514,7 @@ public class MatchCreationController : MonoBehaviour
     }
 
     /// <summary>
-    /// Desactiva todos los componentes interactivos de una opciÃ³n de modo (ModeOptionClick, EventTrigger, FX).
+    /// Desactiva todos los componentes interactivos de una opción de modo (ModeOptionClick, EventTrigger, FX).
     /// </summary>
     private void DisableOptionElement(string goName)
     {
@@ -425,7 +537,8 @@ public class MatchCreationController : MonoBehaviour
     }
 
     /// <summary>
-    /// Aplica el tinte grisÃ¡ceo y desactiva el raycastTarget para una opciÃ³n inhabilitada.
+    /// Aplica el tinte grisáceo y desactiva el raycastTarget para una opción inhabilitada.
+    /// Mantiene opacidad visible (85%) para evitar exceso de transparencia en Android.
     /// </summary>
     private void ApplyDisabledVisual(string goName)
     {
@@ -436,7 +549,7 @@ public class MatchCreationController : MonoBehaviour
         if (img != null)
         {
             img.raycastTarget = false;
-            img.color = new Color(0.35f, 0.35f, 0.35f, 0.55f);
+            img.color = new Color(0.55f, 0.55f, 0.55f, 0.85f);
         }
     }
 

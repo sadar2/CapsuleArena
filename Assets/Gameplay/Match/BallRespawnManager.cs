@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using Unity.Netcode;
 
 namespace Gameplay.Match
@@ -24,6 +24,8 @@ namespace Gameplay.Match
     /// </summary>
     public class BallRespawnManager : MonoBehaviour
     {
+        public static BallRespawnManager Instance { get; private set; }
+
         [Header("References")]
         [Tooltip("Rigidbody de la pelota a controlar y reposicionar.")]
         [SerializeField] private Rigidbody ballRb;
@@ -49,6 +51,37 @@ namespace Gameplay.Match
         private float _nextBoundsCheck;
 
         private bool _initialSpawnDone;
+
+        private void Awake()
+        {
+            Instance = this;
+        }
+
+        private void OnDestroy()
+        {
+            if (Instance == this)
+                Instance = null;
+        }
+
+        /// <summary>
+        /// Obtiene la posición objetivo central de respawn/kickoff para efectos y partículas.
+        /// </summary>
+        public Vector3 GetKickoffPosition()
+        {
+            if (spawns != null && spawns.Length > 0 && spawns[0] != null)
+                return spawns[0].position;
+
+            if (spawns1v1Root != null && spawns1v1Root.childCount > 0)
+                return spawns1v1Root.GetChild(0).position;
+
+            if (spawns1v1Root != null)
+                return spawns1v1Root.position;
+
+            if (spawns2v2Root != null)
+                return spawns2v2Root.position;
+
+            return transform.position;
+        }
 
         /// <summary>
         /// Inicializa los puntos de apariciÃ³n segÃºn el modo de partido activo en <see cref="MatchRuntime.Mode"/>
@@ -193,6 +226,11 @@ namespace Gameplay.Match
 
             ballRb.position = spawns[index].position;
             ballRb.rotation = spawns[index].rotation;
+
+            if (_initialSpawnDone)
+            {
+                CapsuleArena.Core.Audio.SfxService.EnsureInstance()?.PlayMorphing();
+            }
 
             if (CapsuleArena.Core.Networking.Runtime.NetworkMatchBootstrapOnline.Instance != null)
                 CapsuleArena.Core.Networking.Runtime.NetworkMatchBootstrapOnline.Instance.ForcePublishBallState();

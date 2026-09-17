@@ -1,4 +1,4 @@
-﻿using Gameplay.Match;
+using Gameplay.Match;
 using Gameplay.Match.Arenas;
 using UnityEngine;
 
@@ -98,7 +98,8 @@ public sealed class PlayerPlayAreaBounds : MonoBehaviour
             return;
 
         Vector3 p = transform.position;
-        bool outXz = p.x < minX || p.x > maxX || p.z < minZ || p.z > maxZ;
+        const float boundaryMargin = 3.5f;
+        bool outXz = p.x < (minX - boundaryMargin) || p.x > (maxX + boundaryMargin) || p.z < (minZ - boundaryMargin) || p.z > (maxZ + boundaryMargin);
         bool fell = p.y < fallY;
         if (!outXz && !fell)
             return;

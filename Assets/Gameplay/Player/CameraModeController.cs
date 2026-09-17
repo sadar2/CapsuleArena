@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 
 /// <summary>
 /// PROPÃ“SITO:
@@ -52,18 +52,58 @@ public class CameraModeController : MonoBehaviour
     [SerializeField] private Transform thirdTarget;
 
     [Header("Smoothing")]
-    [Tooltip("Velocidad de suavizado de traslaciÃ³n hacia el transform objetivo.")]
+#pragma warning disable CS0414
+    [Tooltip("Velocidad de suavizado de traslación hacia el transform objetivo.")]
     [SerializeField] private float positionSmooth = 12f;
+#pragma warning restore CS0414
+
+    [Header("Obstacle Collision")]
+    [Tooltip("Capas consideradas obstáculos para la cámara (muros, porterías, escenario).")]
+    [SerializeField] private LayerMask obstacleMask = (1 << 0) | (1 << 3);
+
+    [Tooltip("Radio de la esfera proyectada para detectar obstáculos y evitar que la cámara atraviese paredes.")]
+    [SerializeField] private float collisionRadius = 0.22f;
+
+    [Tooltip("Margen de seguridad respecto a la superficie de contacto para evitar clipping.")]
+    [SerializeField] private float collisionOffset = 0.12f;
 
     [Header("Mode")]
     [Tooltip("Modo de cÃ¡mara actualmente seleccionado.")]
     [SerializeField] private CamMode currentMode = CamMode.Third;
+
+    private float _currentDistance = -1f;
+    private float _distVelocity;
+    private CameraController _camController;
+
+    private CameraController CamController
+    {
+        get
+        {
+            if (_camController == null)
+                _camController = GetComponent<CameraController>() ?? GetComponentInParent<CameraController>();
+            return _camController;
+        }
+    }
 
     /// <summary>Obtiene el Transform destino correspondiente al modo actual.</summary>
     private Transform CurrentTarget =>
         currentMode == CamMode.First ? firstTarget :
         currentMode == CamMode.Shoulder ? shoulderTarget :
         thirdTarget;
+
+    private Vector3 GetTargetLocalOffset()
+    {
+        switch (currentMode)
+        {
+            case CamMode.First:
+                return firstTarget != null ? firstTarget.localPosition : new Vector3(0f, 0.43f, 0.58f);
+            case CamMode.Shoulder:
+                return shoulderTarget != null ? shoulderTarget.localPosition : new Vector3(0.59f, 0.51f, -1.51f);
+            case CamMode.Third:
+            default:
+                return thirdTarget != null ? thirdTarget.localPosition : new Vector3(0f, 0.99f, -3.6f);
+        }
+    }
 
     private void Reset()
     {
@@ -103,9 +143,10 @@ public class CameraModeController : MonoBehaviour
     /// </summary>
     public void SnapToCurrentTarget()
     {
-        var target = CurrentTarget;
-        if (target == null || rig == null) return;
-        rig.position = target.position;
+        _currentDistance = -1f;
+        _distVelocity = 0f;
+        if (rig == null) return;
+        rig.position = EvaluateTargetPosition();
     }
 
     /// <summary>Modo de cÃ¡mara activo en este momento.</summary>
@@ -117,125 +158,95 @@ public class CameraModeController : MonoBehaviour
     public void CycleMode()
     {
         currentMode = (CamMode)(((int)currentMode + 1) % 3);
+        SnapToCurrentTarget();
     }
 
     /// <summary>
-    /// EvalÃºa la entrada de selecciÃ³n directa, ciclo por botÃ³n y toques tÃ¡ctiles/clics sobre el cuerpo del jugador.
+    /// EvalÃºa la entrada de selecciÃ³n directa y ciclo por botÃ³n de mando o HUD táctil.
     /// </summary>
     private void Update()
     {
         if (input == null) return;
 
         // SelecciÃ³n directa por atajos de teclado (1, 2, 3)
-        if (input.CamFirstPressed) currentMode = CamMode.First;
-        if (input.CamShoulderPressed) currentMode = CamMode.Shoulder;
-        if (input.CamThirdPressed) currentMode = CamMode.Third;
+        if (input.CamFirstPressed) { currentMode = CamMode.First; SnapToCurrentTarget(); }
+        if (input.CamShoulderPressed) { currentMode = CamMode.Shoulder; SnapToCurrentTarget(); }
+        if (input.CamThirdPressed) { currentMode = CamMode.Third; SnapToCurrentTarget(); }
 
-        // Ciclo secuencial por botÃ³n de mando o HUD tÃ¡ctil (CameraButton)
+        // Ciclo secuencial por botón de mando o HUD táctil (CameraButton)
         if (input.CamCyclePressed)
         {
             CycleMode();
         }
+    }
 
-        DetectCapsuleClick();
+    private Vector3 GetPivotPoint()
+    {
+        Transform body = (rig != null && rig.parent != null) ? rig.parent : transform;
+        return body.position + Vector3.up * 1.5f;
     }
 
     /// <summary>
-    /// Detecta clics de ratÃ³n o toques en pantalla tÃ¡ctil sobre la cÃ¡psula fÃ­sica del jugador
-    /// para permitir alternar la cÃ¡mara de forma intuitiva e inmersiva.
-    /// 
-    /// FLUJO Y POR QUÃ‰:
-    /// 1. Solo opera cuando el cursor estÃ¡ desbloqueado (mÃ³vil, simulador o pruebas en editor).
-    /// 2. Filtra propiedad en red: solo el jugador local puede cambiar su propia perspectiva.
-    /// 3. Ignora toques que caigan sobre elementos interactivos de la interfaz grÃ¡fica de usuario.
-    /// 4. Lanza un Raycast desde la cÃ¡mara activa hacia los colliders de la cÃ¡psula. Si impacta,
-    ///    invoca <see cref="CycleMode"/>.
-    /// 5. Si ya estÃ¡ en primera persona y los colliders quedan por detrÃ¡s de la cÃ¡mara, detecta toques
-    ///    en la regiÃ³n inferior-central de la pantalla simulando tocar el torso propio.
+    /// Calcula la posición deseada de la cámara resolviendo colisiones con geometría mediante SphereCast.
+    /// Proyecta el trazado iniciando a 0.55m del pivote para evitar auto-colisión con la cápsula del jugador.
     /// </summary>
-    private void DetectCapsuleClick()
+    public Vector3 EvaluateTargetPosition()
     {
-        if (Cursor.lockState == CursorLockMode.Locked)
-            return;
+        Vector3 pivot = GetPivotPoint();
+        Quaternion yawRot = CamController != null ? CamController.YawRotation : Quaternion.Euler(0f, transform.eulerAngles.y, 0f);
 
-        var net = GetComponentInParent<Unity.Netcode.NetworkObject>();
-        if (net != null && net.IsSpawned && !net.IsOwner)
-            return;
-
-        bool clickBegan = false;
-        Vector2 screenPos = Vector2.zero;
-
-        // 1. Toque en pantalla tÃ¡ctil mÃ³vil (Android / Device Simulator)
-        var ts = UnityEngine.InputSystem.Touchscreen.current;
-        if (ts != null)
+        if (currentMode == CamMode.First)
         {
-            foreach (var touch in ts.touches)
+            _currentDistance = 0f;
+            Vector3 eyeOffset = yawRot * new Vector3(0f, 0f, 0.25f) + Vector3.up * 0.1f;
+            return pivot + eyeOffset;
+        }
+
+        Vector3 localOffset = GetTargetLocalOffset();
+        Vector3 horizontalOffset = yawRot * new Vector3(localOffset.x, 0f, localOffset.z);
+        Vector3 desiredPos = pivot + horizontalOffset + Vector3.up * localOffset.y;
+
+        Vector3 toTarget = desiredPos - pivot;
+        float maxDist = toTarget.magnitude;
+        if (maxDist < 0.1f)
+            return desiredPos;
+
+        Vector3 dir = toTarget / maxDist;
+        float targetDist = maxDist;
+
+        // Lanzar el SphereCast empezando a 0.55m de distancia para salir del radio de 0.5m de la cápsula del jugador
+        float startOffset = 0.55f;
+        if (maxDist > startOffset)
+        {
+            Vector3 rayStart = pivot + dir * startOffset;
+            float rayDist = maxDist - startOffset;
+
+            if (Physics.SphereCast(rayStart, collisionRadius, dir, out RaycastHit hit, rayDist, obstacleMask, QueryTriggerInteraction.Ignore))
             {
-                if (touch == null) continue;
-                var phase = touch.phase.ReadValue();
-                if (phase == UnityEngine.InputSystem.TouchPhase.Began || touch.press.wasPressedThisFrame)
+                if (hit.collider != null && !hit.collider.isTrigger && !hit.collider.transform.IsChildOf(transform.root))
                 {
-                    clickBegan = true;
-                    screenPos = touch.position.ReadValue();
-                    break;
+                    targetDist = startOffset + hit.distance - collisionOffset;
+                    targetDist = Mathf.Clamp(targetDist, 0.35f, maxDist);
                 }
             }
         }
 
-        // 2. Clic con el botÃ³n izquierdo del ratÃ³n en PC / Editor
-        if (!clickBegan && UnityEngine.InputSystem.Mouse.current != null && UnityEngine.InputSystem.Mouse.current.leftButton.wasPressedThisFrame)
-        {
-            clickBegan = true;
-            screenPos = UnityEngine.InputSystem.Mouse.current.position.ReadValue();
-        }
+        if (_currentDistance < 0f)
+            _currentDistance = targetDist;
 
-        if (!clickBegan)
-            return;
+        // Amortiguación asimétrica: rápida para acercarse (evitar muros), suave para alejarse
+        float smoothTime = (targetDist < _currentDistance) ? 0.04f : 0.22f;
+        _currentDistance = Mathf.SmoothDamp(_currentDistance, targetDist, ref _distVelocity, smoothTime);
 
-        // Si el toque/clic cayÃ³ sobre UI interactiva de Unity EventSystem, descartar
-        if (UnityEngine.EventSystems.EventSystem.current != null && UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject())
-            return;
-
-        Camera cam = GetComponentInChildren<Camera>();
-        if (cam == null)
-            cam = Camera.main;
-        if (cam == null)
-            return;
-
-        Ray ray = cam.ScreenPointToRay(screenPos);
-        var rootTransform = transform.root;
-        var colliders = rootTransform.GetComponentsInChildren<Collider>();
-
-        for (int i = 0; i < colliders.Length; i++)
-        {
-            var col = colliders[i];
-            if (col != null && !col.isTrigger && col.Raycast(ray, out _, 50f))
-            {
-                CycleMode();
-                return;
-            }
-        }
-
-        // En primera persona, la cÃ¡mara estÃ¡ en el interior de la cÃ¡psula; tocar el tercio inferior-central cicla
-        if (currentMode == CamMode.First && colliders.Length > 0 && colliders[0] != null)
-        {
-            if (screenPos.y < Screen.height * 0.45f && Mathf.Abs(screenPos.x - Screen.width * 0.5f) < Screen.width * 0.35f)
-            {
-                CycleMode();
-            }
-        }
+        return pivot + dir * _currentDistance;
     }
 
     /// <summary>
-    /// Interpola la posiciÃ³n del rig hacia la del objetivo seleccionado mediante suavizado exponencial.
-    /// Ejecuta en LateUpdate para garantizar que el movimiento del jugador en FixedUpdate/Update ya concluyÃ³.
+    /// Actualiza la posición del rig de cámara en LateUpdate resolviendo colisiones.
     /// </summary>
     private void LateUpdate()
     {
-        var target = CurrentTarget;
-        if (target == null || rig == null) return;
-
-        float posT = 1f - Mathf.Exp(-positionSmooth * Time.deltaTime);
-        rig.position = Vector3.Lerp(rig.position, target.position, posT);
+        if (rig == null) return;
+        rig.position = EvaluateTargetPosition();
     }
 }

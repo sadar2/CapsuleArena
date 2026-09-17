@@ -16,6 +16,8 @@ MonoBehaviour:
   strongHit: {fileID: 8300000, guid: 9fbc548bf3782454fa7fa80f1af6f7c5, type: 3}
   snap: {fileID: 8300000, guid: 822de066a86dc0d44b5632362c97086a, type: 3}
   endGame: {fileID: 8300000, guid: 00ceaeb5632b7da47a54b0605edab11c, type: 3}
+  goal: {fileID: 8300000, guid: 5c4bfd3b71fa2f040a445f6277b2af65, type: 3}
+  morphing: {fileID: 8300000, guid: e5fc7bcabf2448e4e895392ca10ce7f3, type: 3}
   fall: {fileID: 8300000, guid: 66701473d2361274ca57a6f0e0cd3085, type: 3}
   dash: {fileID: 8300000, guid: 02cbda3603fcd2a468051bebc79924a4, type: 3}
   jump: {fileID: 8300000, guid: 7bf2faf68b17bae4994d3d6deb8248ef, type: 3}

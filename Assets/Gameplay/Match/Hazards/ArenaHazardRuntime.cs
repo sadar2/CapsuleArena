@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using UnityEngine;
 
 namespace Gameplay.Match.Hazards
@@ -38,6 +38,9 @@ namespace Gameplay.Match.Hazards
         /// <summary>Signo de direcciÃ³n del viento (+1 o -1 a lo largo del eje lateral del estadio).</summary>
         public static float WindSign { get; private set; } = 1f;
 
+        /// <summary>Indica si actualmente la ráfaga/oleada de viento está activa o en pausa de calma.</summary>
+        public static bool IsWindGustActive { get; private set; } = true;
+
         /// <summary>Evento disparado siempre que cualquier estado o aviso de peligro sufre una alteraciÃ³n.</summary>
         public static event Action OnChanged;
 
@@ -57,6 +60,7 @@ namespace Gameplay.Match.Hazards
         /// <param name="ball">Modificador de pelota a mostrar.</param>
         /// <param name="ballWarning">True si el modificador de pelota estÃ¡ en advertencia.</param>
         /// <param name="windSign">DirecciÃ³n del viento.</param>
+        /// <param name="isWindGustActive">True si la oleada de viento sopla activamente; False si está en pausa.</param>
         /// <returns>True si hubo algÃºn cambio de estado respecto a la instantÃ¡nea anterior; False si eran idÃ©nticos.</returns>
         public static bool ApplySnapshot(
             UniqueScenarioHazard unique,
@@ -65,7 +69,8 @@ namespace Gameplay.Match.Hazards
             ActivatableHazard activatableWarning,
             BallHazard ball,
             bool ballWarning,
-            float windSign)
+            float windSign,
+            bool isWindGustActive = true)
         {
             bool changed =
                 Unique != unique ||
@@ -74,7 +79,8 @@ namespace Gameplay.Match.Hazards
                 ActivatableWarning != activatableWarning ||
                 Ball != ball ||
                 BallWarning != ballWarning ||
-                !Mathf.Approximately(WindSign, windSign);
+                !Mathf.Approximately(WindSign, windSign) ||
+                IsWindGustActive != isWindGustActive;
 
             Unique = unique;
             UniqueWarning = uniqueWarning;
@@ -83,6 +89,7 @@ namespace Gameplay.Match.Hazards
             Ball = ball;
             BallWarning = ballWarning;
             WindSign = windSign == 0f ? 1f : Mathf.Sign(windSign);
+            IsWindGustActive = isWindGustActive;
 
             if (changed)
                 OnChanged?.Invoke();
@@ -99,7 +106,8 @@ namespace Gameplay.Match.Hazards
             ApplySnapshot(
                 UniqueScenarioHazard.None, false,
                 ActivatableHazard.None, ActivatableHazard.None,
-                BallHazard.None, false, 1f);
+                BallHazard.None, false,
+                1f, false);
         }
     }
 }

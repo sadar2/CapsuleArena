@@ -1,4 +1,4 @@
-﻿/*
+/*
 ====================================================================================================
 NOTA HISTÃ“RICA / ARQUITECTURA PREVIA:
 El bloque comentado inferior contiene la primera iteraciÃ³n del controlador de entrada antes de la
@@ -692,6 +692,7 @@ public class PlayerInputHandler : MonoBehaviour
 
         HitLightHeld = _touchHitLightHeld || (hitLightAction != null && hitLightAction.IsPressed());
         HitStrongHeld = _touchHitStrongHeld || (hitStrongAction != null && hitStrongAction.IsPressed());
+        SprintHeld = (sprintAction != null && sprintAction.IsPressed());
     }
 
     private void OnSprintPerformed(InputAction.CallbackContext ctx) => SprintHeld = ctx.ReadValueAsButton();

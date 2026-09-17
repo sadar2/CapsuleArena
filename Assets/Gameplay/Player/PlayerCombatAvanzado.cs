@@ -129,6 +129,20 @@ public sealed class PlayerCombatAvanzado : MonoBehaviour
             }
             else if (debugLogs) Debug.LogWarning("[CombatAdv] hitboxStrong NULL");
         }
+
+        // Mantener postura receptiva de agarre (Hold para Catch) mientras el botón continúe presionado
+        var carry = GetComponent<PlayerBallCarry>();
+        if (carry != null && carry.CanGrab && !carry.IsHolding)
+        {
+            if (input.HitLightHeld && hitboxLight != null && !hitboxLight.IsActive)
+            {
+                hitboxLight.OpenWindow(GetAimDirection(), HitType.Light, lightWindow);
+            }
+            else if (input.HitStrongHeld && hitboxStrong != null && !hitboxStrong.IsActive)
+            {
+                hitboxStrong.OpenWindow(GetAimDirection(), HitType.Strong, strongWindow);
+            }
+        }
     }
 
     /// <summary>

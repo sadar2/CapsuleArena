@@ -1,4 +1,4 @@
-﻿using Unity.Netcode;
+using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -50,18 +50,44 @@ public sealed class NetworkPlayerInputGate : NetworkBehaviour
     private float _sendTimer;
     private bool _hasNetworkPose;
 
+    private void Awake()
+    {
+        ResolveSyncTarget();
+        NeutralizeRootRigidbody();
+    }
+
     /// <summary>
-    /// ConfiguraciÃ³n en el spawn de red.
+    /// Inhabilita la física y gravedad de cualquier Rigidbody secundario en la raíz
+    /// para evitar que caiga al vacío independientemente del cuerpo físico (PlayerBody).
+    /// </summary>
+    private void NeutralizeRootRigidbody()
+    {
+        var rootRb = GetComponent<Rigidbody>();
+        if (rootRb != null && (_syncBody == null || rootRb != _syncBody))
+        {
+            rootRb.linearVelocity = Vector3.zero;
+            rootRb.angularVelocity = Vector3.zero;
+            rootRb.isKinematic = true;
+            rootRb.useGravity = false;
+            rootRb.detectCollisions = false;
+        }
+    }
+
+    /// <summary>
+    /// Configuración en el spawn de red.
     /// 
-    /// FLUJO Y POR QUÃ‰:
-    /// - EvalÃºa <see cref="NetworkBehaviour.IsOwner"/>. Si no es propietario, desactiva componentes
-    ///   en <see cref="disableIfNotOwner"/> y marca el Rigidbody como cinemÃ¡tico con interpolaciÃ³n.
-    /// - Apaga cÃ¡maras e listeners ajenos para que Ãºnicamente la cÃ¡mara del jugador local actÃºe como MainCamera.
-    /// - Si es dueÃ±o, publica de inmediato la pose de inicio y alinea la cÃ¡mara local con la orientaciÃ³n del cuerpo.
+    /// FLUJO Y POR QUÉ:
+    /// - Evalúa <see cref="NetworkBehaviour.IsOwner"/>. Si no es propietario, desactiva componentes
+    ///   en <see cref="disableIfNotOwner"/> y marca el Rigidbody como cinemático con interpolación.
+    /// - Apaga cámaras e listeners ajenos para que únicamente la cámara del jugador local actúe como MainCamera.
+    /// - Si es dueño, publica de inmediato la pose de inicio y alinea la cámara local con la orientación del cuerpo.
     /// </summary>
     public override void OnNetworkSpawn()
     {
         bool isMine = IsOwner;
+
+        ResolveSyncTarget();
+        NeutralizeRootRigidbody();
 
         _netPos.OnValueChanged += OnNetPosChanged;
         _netRot.OnValueChanged += OnNetRotChanged;
@@ -191,6 +217,81 @@ public sealed class NetworkPlayerInputGate : NetworkBehaviour
         PublishPose();
         ResetLocalCameraToBody();
         StartCoroutine(ResetLocalCameraDeferred());
+    }
+
+    /// <summary>
+    /// RPC emitido desde el servidor hacia el cliente propietario para forzar un teletransporte autoritativo.
+    /// Garantiza que el cliente reubique su Rigidbody, anule inercias residuales, despierte físicas y reoriente la cámara.
+    /// </summary>
+    [ClientRpc]
+    public void TeleportOwnerClientRpc(Vector3 pos, Quaternion rot)
+    {
+        if (!IsOwner) return;
+
+        ExecuteLocalTeleport(pos, rot);
+    }
+
+    /// <summary>
+    /// Ejecuta el teletransporte local inmediato sincronizando Rigidbody, Transforms, cámara y acumuladores de entrada.
+    /// </summary>
+    public void ExecuteLocalTeleport(Vector3 pos, Quaternion rot)
+    {
+        ResolveSyncTarget();
+
+        if (_syncBody != null)
+        {
+            if (!_syncBody.isKinematic)
+            {
+                _syncBody.linearVelocity = Vector3.zero;
+                _syncBody.angularVelocity = Vector3.zero;
+            }
+            _syncBody.position = pos;
+            _syncBody.rotation = rot;
+        }
+
+        if (_syncTransform != null)
+            _syncTransform.SetPositionAndRotation(pos, rot);
+
+        transform.SetPositionAndRotation(pos, rot);
+
+        if (_syncTransform != null && _syncTransform != transform)
+        {
+            _syncTransform.localPosition = Vector3.zero;
+            _syncTransform.localRotation = Quaternion.identity;
+        }
+
+        if (_syncBody != null)
+        {
+            _syncBody.position = pos;
+            _syncBody.rotation = rot;
+        }
+
+        Physics.SyncTransforms();
+
+        if (IsOwner)
+        {
+            ResetLocalCameraToBody();
+            StartCoroutine(ResetLocalCameraDeferred());
+
+            var handler = GetComponentInChildren<PlayerInputHandler>();
+            if (handler != null)
+            {
+                handler.ClearLook();
+                handler.ClearTouchMove();
+            }
+
+            CapsuleArena.UI.Mobile.MobileTouchControls.ResetTouchTracking();
+
+            if (_syncBody != null && !_syncBody.isKinematic)
+                _syncBody.WakeUp();
+
+            PublishPose();
+        }
+        else
+        {
+            _hasNetworkPose = true;
+            ApplyPose(pos, rot, instant: true);
+        }
     }
 
     /// <summary>

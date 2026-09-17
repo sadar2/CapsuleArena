@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using Unity.Netcode;
 using CapsuleArena.Core.Networking.Runtime;
 
@@ -97,6 +97,9 @@ namespace Gameplay.Match
 
             if (!detector.TryRegisterGoal(goalForTeam, ballRb))
                 return;
+
+            Vector3 scorePos = ballRb != null ? ballRb.position : transform.position;
+            GoalLightningEffect.Trigger(scorePos);
 
             if (online && NetworkMatchBootstrapOnline.Instance != null)
                 NetworkMatchBootstrapOnline.Instance.BroadcastGoal(goalForTeam);

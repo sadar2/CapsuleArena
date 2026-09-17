@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using UnityEngine.InputSystem;
 using Unity.Netcode;
 using CapsuleArena.Core.Networking.Runtime;
@@ -60,6 +60,13 @@ public sealed class BallController : MonoBehaviour
     private bool _groundDecay;
     private PlayerBallCarry _carrier;
     private bool _carried;
+    private Vector3 _preCollisionVelocity;
+
+    [Header("Player Impact Knockback")]
+    [Tooltip("Velocidad de referencia por defecto tras QuickHit (12 m/s).")]
+    [SerializeField] private float baseQuickHitSpeed = 12f;
+    [Tooltip("Distancia base de empuje en metros tras QuickHit (0.2 m).")]
+    [SerializeField] private float baseKnockbackMeters = 0.2f;
 
     /// <summary>Magnitud de daÃ±o/impacto actual registrada en el balÃ³n.</summary>
     public float CurrentDamage => currentDamage;
@@ -134,6 +141,7 @@ public sealed class BallController : MonoBehaviour
         ApplyGroundRallyDecay(Time.fixedDeltaTime);
         SyncSpinToSpeed();
         UpdateRestState(Time.fixedDeltaTime);
+        _preCollisionVelocity = rb.linearVelocity;
     }
 
     /// <summary>
@@ -550,5 +558,109 @@ public sealed class BallController : MonoBehaviour
     public bool IsResting()
     {
         return timeBelowStopThreshold >= stopTimeToConsiderResting;
+    }
+
+    /// <summary>
+    /// Gestiona la colisión física contra jugadores cuando estos no devuelven la pelota antes del impacto.
+    /// Según la velocidad del balón (QuickHit base vs Strong / rally acumulado), empuja al jugador en la dirección
+    /// que llevaba la pelota:
+    /// - Con velocidad base QuickHit (~12 m/s): impulso de 0.2m.
+    /// - Con velocidad extra: 0.2m * (porcentaje extra de velocidad / 2).
+    ///   Ej: +20% extra -> 0.2 * (20 / 2) = 2.0m.
+    ///   Ej: +40% extra -> 0.2 * (40 / 2) = 4.0m.
+    /// </summary>
+    private void OnCollisionEnter(Collision collision)
+    {
+        if (!_simulatePhysics || _carried)
+            return;
+
+        var motor = collision.collider.GetComponentInParent<PlayerMotor>();
+        if (motor == null)
+            return;
+
+        // Si el jugador está transportando la pelota, ignorar impacto
+        if (_carrier != null && _carrier.GetComponent<PlayerMotor>() == motor)
+            return;
+
+        // Si el jugador está esquivando activamente con Dash, no sufre el empuje
+        if (motor.IsDodging)
+            return;
+
+        // Si el jugador está en postura de agarre (Hold para Catch), capturar el balón en lugar de colisionar físicamente
+        var carry = motor.GetComponent<PlayerBallCarry>();
+        if (carry != null && carry.CanGrab && !carry.IsHolding)
+        {
+            var input = motor.GetComponent<PlayerInputHandler>();
+            if (input != null && (input.HitLightHeld || input.HitStrongHeld))
+            {
+                HitType ht = input.HitStrongHeld ? HitType.Strong : HitType.Light;
+                if (carry.WantsGrab(ht))
+                {
+                    carry.NotifyGrabIntent(ht);
+                    float spd = (ht == HitType.Strong) ? 18f : 12f;
+                    Vector3 throwDir = motor.transform.forward;
+                    var combat = motor.GetComponent<PlayerCombatAvanzado>();
+                    if (combat != null)
+                    {
+                        Vector3 aim = combat.GetAimDirection();
+                        if (aim.sqrMagnitude > 0.0001f) throwDir = aim;
+                    }
+                    ApplyPlayerHit(throwDir, spd, 10f, ht, motor, true);
+                    return;
+                }
+            }
+        }
+
+        var playerRb = motor.GetComponent<Rigidbody>();
+        if (playerRb == null || playerRb.isKinematic)
+            return;
+
+        // Determinar vector de dirección y velocidad efectiva antes de la resolución del choque
+        Vector3 incomingVel = _preCollisionVelocity;
+        if (incomingVel.sqrMagnitude < 0.25f && rb != null)
+            incomingVel = rb.linearVelocity;
+
+        Vector3 pushDir = incomingVel;
+        pushDir.y = 0f;
+        if (pushDir.sqrMagnitude < 0.001f)
+        {
+            pushDir = motor.transform.position - transform.position;
+            pushDir.y = 0f;
+        }
+
+        if (pushDir.sqrMagnitude < 0.0001f)
+            pushDir = transform.forward;
+
+        pushDir.Normalize();
+
+        float effectiveSpeed = incomingVel.magnitude;
+        float refSpeed = baseQuickHitSpeed > 0.1f ? baseQuickHitSpeed : 12f;
+
+        // Si la pelota lleva velocidad despreciable (ej. en reposo o rodando muy lento), no desplazar
+        if (effectiveSpeed < 1.0f)
+            return;
+
+        float knockbackDist;
+        if (effectiveSpeed <= refSpeed + 0.1f)
+        {
+            // Velocidad base QuickHit o inferior
+            knockbackDist = baseKnockbackMeters; // 0.2m
+        }
+        else
+        {
+            // Velocidad extra acumulada (StrongHit o Rally)
+            float extraPercent = ((effectiveSpeed - refSpeed) / refSpeed) * 100f;
+            knockbackDist = baseKnockbackMeters * (extraPercent / 2f);
+            if (knockbackDist < baseKnockbackMeters)
+                knockbackDist = baseKnockbackMeters;
+        }
+
+        // Convertir la distancia de desplazamiento objetivo a impulso de velocidad instantáneo
+        // En Unity con ForceMode.VelocityChange: dv = distancia / dt_efectivo (o impulso equivalente)
+        float impulse = knockbackDist / Time.fixedDeltaTime;
+        // Limitamos impulso por seguridad para no desbordar física si rally es extremo
+        impulse = Mathf.Min(impulse, 80f);
+
+        playerRb.AddForce(pushDir * impulse, ForceMode.VelocityChange);
     }
 }

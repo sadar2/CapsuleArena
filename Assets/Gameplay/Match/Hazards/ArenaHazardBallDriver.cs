@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -60,6 +60,8 @@ namespace Gameplay.Match.Hazards
         private readonly HashSet<int> _armIgnoreColliderIds = new HashSet<int>();
         private readonly Collider[] _armOverlap = new Collider[32];
         private static Material _fireSmokeMat;
+        private BallHazard _lastEffectiveBallHazard = BallHazard.None;
+        private bool _hasInitializedHazardState;
 
         /// <summary>
         /// Inicializa referencias fÃ­sicas, carga materiales del catÃ¡logo, prepara emisores de partÃ­culas y audio,
@@ -76,6 +78,8 @@ namespace Gameplay.Match.Hazards
             EnsureSmoke();
             EnsureImpactDust();
             ArenaHazardRuntime.OnChanged += OnHazardChanged;
+            _lastEffectiveBallHazard = !ArenaHazardRuntime.BallWarning ? ArenaHazardRuntime.Ball : BallHazard.None;
+            _hasInitializedHazardState = true;
             ApplyBallMaterial();
         }
 
@@ -142,6 +146,18 @@ namespace Gameplay.Match.Hazards
         /// </summary>
         private void OnHazardChanged()
         {
+            BallHazard currentEffectiveBall = !ArenaHazardRuntime.BallWarning
+                ? ArenaHazardRuntime.Ball
+                : BallHazard.None;
+
+            if (_hasInitializedHazardState && currentEffectiveBall != _lastEffectiveBallHazard)
+            {
+                CapsuleArena.Core.Audio.SfxService.EnsureInstance()?.PlayMorphing();
+            }
+
+            _lastEffectiveBallHazard = currentEffectiveBall;
+            _hasInitializedHazardState = true;
+
             ApplyBallMaterial();
 
             bool fireOn = ArenaHazardRuntime.Ball == BallHazard.Fire && !ArenaHazardRuntime.BallWarning;
@@ -465,6 +481,19 @@ namespace Gameplay.Match.Hazards
                 return;
 
             bool active = !ArenaHazardRuntime.BallWarning;
+            bool isFire = active && ArenaHazardRuntime.Ball == BallHazard.Fire;
+
+            // En pelota de fuego, ocultamos la malla sólida para que la pelota sea invisible dentro del humo
+            if (isFire)
+            {
+                ballRenderer.enabled = false;
+                SetFireOverlayVisible(false);
+                return;
+            }
+
+            // Para los demás peligros o modo normal, restauramos la visibilidad de la malla
+            ballRenderer.enabled = true;
+
             Material baseMat = _standardMat;
             if (active && ArenaHazardRuntime.Ball == BallHazard.Iron && _metallicMat != null)
                 baseMat = _metallicMat;
@@ -477,14 +506,17 @@ namespace Gameplay.Match.Hazards
             if (baseMat != null)
                 ballRenderer.sharedMaterial = baseMat;
 
-            bool fireOverlay = active && ArenaHazardRuntime.Ball == BallHazard.Fire;
-            SetFireOverlayVisible(fireOverlay);
+            SetFireOverlayVisible(false);
         }
 
         private void ApplyStandardBallMaterial()
         {
-            if (ballRenderer != null && _standardMat != null)
-                ballRenderer.sharedMaterial = _standardMat;
+            if (ballRenderer != null)
+            {
+                ballRenderer.enabled = true;
+                if (_standardMat != null)
+                    ballRenderer.sharedMaterial = _standardMat;
+            }
             SetFireOverlayVisible(false);
         }
 
@@ -590,14 +622,17 @@ namespace Gameplay.Match.Hazards
 
             var catalog = HazardVfxCatalog.Load();
             GameObject prefab = catalog != null ? catalog.fireSmokePrefab : null;
+            float baseScale = fireSmokeScale > 0.01f ? fireSmokeScale : 1.35f;
+            // 50% más ancho en X/Z (1.5x) y 20% más alto en Y (1.2x) para ocultar y dificultar atinar al balón
+            Vector3 smokeScale = new Vector3(baseScale * 1.5f, baseScale * 1.2f, baseScale * 1.5f);
+
             if (prefab != null)
             {
                 var instance = Instantiate(prefab, transform);
                 instance.name = "HazardFireSmoke";
                 instance.transform.localPosition = Vector3.zero;
                 instance.transform.localRotation = Quaternion.identity;
-                float scale = fireSmokeScale > 0.01f ? fireSmokeScale : 1.35f;
-                instance.transform.localScale = Vector3.one * scale;
+                instance.transform.localScale = smokeScale;
                 smokeParticles = instance.GetComponent<ParticleSystem>()
                     ?? instance.GetComponentInChildren<ParticleSystem>(true);
                 StyleFireSmokeCloud(instance);
@@ -607,6 +642,7 @@ namespace Gameplay.Match.Hazards
 
             var go = new GameObject("HazardFireSmoke");
             go.transform.SetParent(transform, false);
+            go.transform.localScale = smokeScale;
             smokeParticles = go.AddComponent<ParticleSystem>();
             StyleFireSmokeCloud(go);
             smokeParticles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
@@ -633,20 +669,21 @@ namespace Gameplay.Match.Hazards
                 main.scalingMode = ParticleSystemScalingMode.Hierarchy;
                 main.startLifetime = 1.15f;
                 main.startSpeed = 0.08f;
-                main.startSize = 1.35f;
+                main.startSize = 1.65f;
                 main.startColor = new Color(0.02f, 0.02f, 0.02f, 0.9f);
-                main.maxParticles = 280;
+                main.maxParticles = 380;
                 main.gravityModifier = 0f;
 
                 var emission = ps.emission;
                 emission.enabled = true;
-                emission.rateOverTime = 110f;
+                emission.rateOverTime = 135f;
 
                 var shape = ps.shape;
                 shape.enabled = true;
                 shape.shapeType = ParticleSystemShapeType.Sphere;
-                shape.radius = 0.2f;
+                shape.radius = 0.28f;
                 shape.radiusThickness = 1f;
+                shape.scale = new Vector3(1.5f, 1.2f, 1.5f);
 
                 var vel = ps.velocityOverLifetime;
                 vel.enabled = false;
@@ -678,7 +715,7 @@ namespace Gameplay.Match.Hazards
                 var renderer = ps.GetComponent<ParticleSystemRenderer>();
                 if (renderer != null)
                 {
-                    renderer.maxParticleSize = 2.2f;
+                    renderer.maxParticleSize = 3.5f;
                     renderer.shadowCastingMode = ShadowCastingMode.Off;
                     renderer.receiveShadows = false;
                     if (smokeMat != null)

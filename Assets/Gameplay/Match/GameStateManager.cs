@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using UnityEngine;
 using System;
 
@@ -191,6 +191,7 @@ namespace Gameplay.Match
                 return;
             }
 
+            GoalLightningEffect.TriggerForTeam(scoringTeam);
             flowRoutine = StartCoroutine(GoalFlow(scoringTeam));
         }
 

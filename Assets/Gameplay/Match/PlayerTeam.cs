@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 
 namespace Gameplay.Match
 {
@@ -29,11 +29,27 @@ namespace Gameplay.Match
         /// Inicializa el equipo y slot del jugador desde los bootstraps de partida manteniendo la encapsulaciÃ³n.
         /// </summary>
         /// <param name="newTeam">Bando asignado.</param>
-        /// <param name="newSlotIndex">Ãndice de slot competitivo.</param>
+        /// <param name="newSlotIndex">Ã ndice de slot competitivo.</param>
+        /// 
+        [SerializeField] private SpriteRenderer teamIndicator;
+
+         void Start()
+        {
+            SetTeam(team);
+        }
+
         public void Initialize(Team newTeam, int newSlotIndex)
         {
             team = newTeam;
             slotIndex = newSlotIndex;
+            SetTeam(newTeam);
+        }
+        public void SetTeam(Team team)
+        {
+            if (teamIndicator != null)
+            {
+            teamIndicator.color = (team == Team.TeamA) ? Color.green : Color.red;
+            }
         }
     }
 }

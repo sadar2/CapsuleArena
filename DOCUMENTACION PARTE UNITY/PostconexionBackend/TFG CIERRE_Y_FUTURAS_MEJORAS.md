@@ -72,6 +72,7 @@ Carpeta `DOCUMENTACION PARTE UNITY` + `DOCUMENTACION PARTE BACKEND`. Lectura sug
 4. Fase 12 (aplazada; HUD no vive ahí)
 5. Fase 13: Word `TFG FASE 13_Relay_Internet.docx` (memoria) + `.md` Unity/backend
 6. Este cierre
+7. Fase 14: Memoria técnica `TFG FASE 14_ImprovingGamePlay.md` (refinamiento audiovisual, VFX de gol, hazards, SFX morphing, knockback y físicas).
 
 ### Demo recomendada
 
@@ -83,4 +84,4 @@ Carpeta `DOCUMENTACION PARTE UNITY` + `DOCUMENTACION PARTE BACKEND`. Lectura sug
 
 ## Decisión de alcance
 
-Se cierra en **Fase 13**. No se reabre la 12 dentro del TFG. El cliente Android táctil se añadió después como mejora (mismo Netcode/backend); detalle en `TFG ANDROID_Cliente_Tactil.md`.
+Se consolida la base en **Fase 13** (Relay / Internet y cliente Android táctil en 13.3) y se corona con la **Fase 14 (ImprovingGamePlay)** dedicada al pulido competitivo, feedback sensorial y estabilidad de físicas. Detalle completo en `TFG FASE 14_ImprovingGamePlay.md`.

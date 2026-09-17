@@ -48,6 +48,8 @@ public sealed class PlayerHitboxAvanzado : MonoBehaviour
     private bool active;
     private float endTime;
 
+    public bool IsActive => active;
+
     private Vector3 aimDir;
     private HitType hitType;
 
@@ -94,7 +96,7 @@ public sealed class PlayerHitboxAvanzado : MonoBehaviour
 
     /// <summary>
     /// Bucle físico para evaluar solapamientos con el balón durante cada tick de FixedUpdate
-    /// mientras la ventana permanezca activa. Se desactiva al expirar endTime.
+    /// mientras la ventana permanezca activa. Se desactiva al expirar endTime o al cesar el hold.
     /// </summary>
     private void FixedUpdate()
     {
@@ -102,7 +104,23 @@ public sealed class PlayerHitboxAvanzado : MonoBehaviour
 
         TryHitOverlappingBalls();
 
-        if (Time.time >= endTime)
+        // Si el jugador sigue sosteniendo el botón para atrapar (Hold para Catch) y puede capturar,
+        // mantenemos la ventana receptiva mientras continúe sosteniendo el botón
+        bool keepOpenForHold = false;
+        var motor = GetComponentInParent<PlayerMotor>();
+        if (motor != null)
+        {
+            var carry = motor.GetComponent<PlayerBallCarry>();
+            var input = motor.GetComponent<PlayerInputHandler>();
+            if (carry != null && input != null && carry.CanGrab && !carry.IsHolding)
+            {
+                bool isHeld = (hitType == HitType.Strong) ? input.HitStrongHeld : input.HitLightHeld;
+                if (isHeld)
+                    keepOpenForHold = true;
+            }
+        }
+
+        if (!keepOpenForHold && Time.time >= endTime)
         {
             active = false;
             col.enabled = false;
@@ -196,7 +214,18 @@ public sealed class PlayerHitboxAvanzado : MonoBehaviour
         var carry = motor != null ? motor.GetComponent<PlayerBallCarry>() : null;
         bool grab = carry != null && carry.WantsGrab(hitType) && carry.CanGrab;
         if (grab)
+        {
             carry.NotifyGrabIntent(hitType);
+        }
+        else
+        {
+            // Golpe normal: ignorar colisión física brevemente para permitir que el balón salga despedido sin empujar la cápsula
+            var playerCol = motor != null ? motor.GetComponentInChildren<Collider>() : null;
+            if (playerCol != null && other != null && !playerCol.isTrigger && !other.isTrigger)
+            {
+                StartCoroutine(TemporarilyIgnoreCollision(playerCol, other, 0.25f));
+            }
+        }
 
         // Aplicación del impacto físico o captura en el balón
         ball.ApplyPlayerHit(dir, speed, dmg, hitType, motor, grab);
@@ -206,6 +235,15 @@ public sealed class PlayerHitboxAvanzado : MonoBehaviour
         col.enabled = false;
 
         if (debugLogs) Debug.Log($"[HitboxAdv] HIT {hitType} -> {ball.name}");
+    }
+
+    private System.Collections.IEnumerator TemporarilyIgnoreCollision(Collider c1, Collider c2, float duration)
+    {
+        if (c1 == null || c2 == null) yield break;
+        Physics.IgnoreCollision(c1, c2, true);
+        yield return new WaitForSeconds(duration);
+        if (c1 != null && c2 != null)
+            Physics.IgnoreCollision(c1, c2, false);
     }
 
     /// <summary>

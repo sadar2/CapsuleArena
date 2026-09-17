@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -226,6 +226,22 @@ namespace CapsuleArena.Core.Audio
         {
             if (musicSource != null && musicSource.isPlaying)
                 musicSource.Pause();
+        }
+
+        /// <summary>
+        /// Detiene por completo la reproducción de la canción activa (no pausa, para definitivamente).
+        /// Llamar a PlayTheme posterior reanuda desde el principio.
+        /// Pensado para el momento del Game Over, donde la canción de partida debe cesar de inmediato
+        /// antes de que el SfxService reproduzca el jingle de fin de partida.
+        /// </summary>
+        public void StopPlayback()
+        {
+            if (musicSource != null)
+            {
+                musicSource.Stop();
+                musicSource.clip = null;
+            }
+            StopMatchClockTracking();
         }
 
         /// <summary>

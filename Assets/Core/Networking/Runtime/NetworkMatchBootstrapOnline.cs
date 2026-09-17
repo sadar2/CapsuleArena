@@ -1,4 +1,4 @@
-﻿using CapsuleArena.Core.Audio;
+using CapsuleArena.Core.Audio;
 using CapsuleArena.Core.Auth;
 using CapsuleArena.Core.Match.Timing;
 using CapsuleArena.Core.Networking.Models;
@@ -370,10 +370,31 @@ namespace CapsuleArena.Core.Networking.Runtime
                 if (splits[i] != null)
                     splits[i].enabled = false;
             }
+
+            var pauses = root.GetComponentsInChildren<LocalPauseController>(true);
+            for (int i = 0; i < pauses.Length; i++)
+            {
+                if (pauses[i] != null)
+                    UnityEngine.Object.Destroy(pauses[i]);
+            }
+
+            var pauseInputs = root.GetComponentsInChildren<CapsuleArena.Core.Input.Session.SessionPauseInputHandler>(true);
+            for (int i = 0; i < pauseInputs.Length; i++)
+            {
+                if (pauseInputs[i] != null)
+                    UnityEngine.Object.Destroy(pauseInputs[i]);
+            }
+
+            var exits = root.GetComponentsInChildren<global::ExitToMenuHandler>(true);
+            for (int i = 0; i < exits.Length; i++)
+            {
+                if (exits[i] != null)
+                    UnityEngine.Object.Destroy(exits[i]);
+            }
         }
 
         /// <summary>
-        /// Elimina cÃ¡psulas de jugadores offline huÃ©rfanas creadas por prefabs de arena locales.
+        /// Elimina cápsulas de jugadores offline huérfanas creadas por prefabs de arena locales.
         /// </summary>
         private static void DestroyOrphanOfflinePlayers()
         {
@@ -418,7 +439,7 @@ namespace CapsuleArena.Core.Networking.Runtime
 
         private static void EnsureOnlinePauseMenu()
         {
-            if (UnityEngine.Object.FindFirstObjectByType<LocalPauseController>() != null)
+            if (UnityEngine.Object.FindFirstObjectByType<CapsuleArena.UI.Menus.Pause.PauseMenuPresenter>() != null)
                 return;
             if (UnityEngine.Object.FindFirstObjectByType<OnlineMatchPauseBootstrap>() != null)
                 return;

@@ -56,6 +56,24 @@ public class PlayerMotor : MonoBehaviour
     [Tooltip("Si es verdadero, activa el estado IsDodging durante el Dash para evitar colisiones dañinas.")]
     [SerializeField] private bool dashGivesDodgeWindow = true;
 
+    [Header("Procedural Visual Animation")]
+    [Tooltip("Transform del modelo visual de la cápsula. Si no se asigna, se autoconfigura automáticamente.")]
+    [SerializeField] private Transform visualTransform;
+
+    [Tooltip("Ángulo de inclinación al caminar en grados.")]
+    [SerializeField] private float walkTiltAngle = 12f;
+
+    [Tooltip("Ángulo de inclinación al correr (sprint) en grados.")]
+    [SerializeField] private float sprintTiltAngle = 24f;
+
+    [Tooltip("Velocidad de suavizado para entrar/salir de la inclinación y volver a vertical.")]
+    [SerializeField] private float tiltSmoothSpeed = 14f;
+
+    private float currentPitch = 0f;
+    private float currentRoll = 0f;
+    private int currentDashSide = 0;
+    private float dashAnimTime = 999f;
+
     /// <summary>
     /// Indica si el jugador se encuentra actualmente en una ventana de esquiva activa (invulnerabilidad temporal).
     /// Consultado por PlayerHitboxAvanzado y sistemas de daño para verificar si el impacto debe ser mitigado.
@@ -87,6 +105,11 @@ public class PlayerMotor : MonoBehaviour
     private void Awake()
     {
         rb = GetComponent<Rigidbody>();
+        if (rb != null)
+        {
+            rb.freezeRotation = true;
+            rb.constraints = RigidbodyConstraints.FreezeRotation;
+        }
         input = GetComponent<PlayerInputHandler>();
         playerJump = GetComponent<PlayerJump>();
 
@@ -116,6 +139,8 @@ public class PlayerMotor : MonoBehaviour
             else if (Camera.main != null)
                 cameraTransform = Camera.main.transform;
         }
+
+        SetupVisualTransform();
     }
 
     /// <summary>
@@ -129,6 +154,8 @@ public class PlayerMotor : MonoBehaviour
 
         if (input.DashLeftPressed) dashRequestedSide = -1;
         if (input.DashRightPressed) dashRequestedSide = +1;
+
+        UpdateVisualAnimation();
     }
 
     /// <summary>
@@ -146,6 +173,9 @@ public class PlayerMotor : MonoBehaviour
     private void FixedUpdate()
     {
         if (rb == null || input == null) return;
+
+        // Anular cualquier rotación angular residual de PhysX (evita que el personaje gire sin fin como peonza)
+        rb.angularVelocity = Vector3.zero;
 
         // Comprobación de congelación por estado de partida
         if (GameStateManager.IsFrozenNow)
@@ -271,9 +301,94 @@ public class PlayerMotor : MonoBehaviour
 
         dashDir = right * side;
         dashTimer = dashDuration;
+        dashAnimTime = 0f;
+        currentDashSide = side;
         isDashing = true;
         IsDodging = dashGivesDodgeWindow;
         dashCooldownTimer = dashCooldown;
         CapsuleArena.Core.Audio.SfxService.EnsureInstance().PlayDash();
     }
+
+    /// <summary>
+    /// Configura el transform visual desacoplándolo de las físicas si es necesario.
+    /// </summary>
+    private void SetupVisualTransform()
+    {
+        if (visualTransform != null) return;
+
+        Transform found = transform.Find("CapsuleVisual");
+        if (found == null) found = transform.Find("Visual");
+        if (found != null)
+        {
+            visualTransform = found;
+            return;
+        }
+
+        // Si este GameObject tiene su propio MeshFilter y MeshRenderer,
+        // desacoplamos el renderizado a un objeto hijo para que las inclinaciones y giros
+        // no alteren la cámara ni las físicas del Rigidbody/Collider:
+        var mf = GetComponent<MeshFilter>();
+        var mr = GetComponent<MeshRenderer>();
+        if (mf != null && mr != null)
+        {
+            GameObject visualGo = new GameObject("CapsuleVisual");
+            visualGo.transform.SetParent(transform, false);
+            visualGo.transform.localPosition = Vector3.zero;
+            visualGo.transform.localRotation = Quaternion.identity;
+            visualGo.transform.localScale = Vector3.one;
+
+            var newMf = visualGo.AddComponent<MeshFilter>();
+            newMf.sharedMesh = mf.sharedMesh;
+
+            var newMr = visualGo.AddComponent<MeshRenderer>();
+            newMr.sharedMaterials = mr.sharedMaterials;
+
+            mr.enabled = false;
+            visualTransform = visualGo.transform;
+
+            Transform indicator = transform.Find("TeamIdentificator");
+            if (indicator != null)
+            {
+                indicator.SetParent(visualTransform, true);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Gestiona la animación procedural de inclinación (adelante/atrás/strafe) y giro lateral de 360 en Dash.
+    /// </summary>
+    private void UpdateVisualAnimation()
+    {
+        if (visualTransform == null) return;
+
+        // Si está ejecutando el Dash, animamos el giro de 360 lateral
+        if (dashAnimTime < dashDuration && dashDuration > 0f)
+        {
+            dashAnimTime += Time.deltaTime;
+            float progress = Mathf.Clamp01(dashAnimTime / dashDuration);
+            float spinProgress = Mathf.SmoothStep(0f, 1f, progress);
+            float rollAngle = -currentDashSide * 360f * spinProgress;
+
+            visualTransform.localRotation = Quaternion.Euler(currentPitch, 0f, rollAngle);
+            return;
+        }
+
+        // Movimiento regular e inclinación según input
+        Vector2 m = input != null ? input.Move : Vector2.zero;
+        bool isSprinting = input != null && input.SprintHeld;
+        float maxAngle = isSprinting ? sprintTiltAngle : walkTiltAngle;
+
+        // Adelante/Atrás (rotación en X): adelante = inclinar hacia +Z (rotación positiva en X en Unity)
+        float targetPitch = m.y * maxAngle;
+
+        // Lateral/Strafe (rotación en Z): derecha = inclinar hacia +X (rotación negativa en Z)
+        float targetRoll = -m.x * maxAngle;
+
+        // Standby (sin input): targetPitch y targetRoll son 0f, volviendo suavemente a la vertical
+        currentPitch = Mathf.Lerp(currentPitch, targetPitch, tiltSmoothSpeed * Time.deltaTime);
+        currentRoll = Mathf.Lerp(currentRoll, targetRoll, tiltSmoothSpeed * Time.deltaTime);
+
+        visualTransform.localRotation = Quaternion.Euler(currentPitch, 0f, currentRoll);
+    }
 }
+

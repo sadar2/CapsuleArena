@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using UnityEngine;
 using Unity.Netcode;
 using CapsuleArena.Core.Networking.Runtime;
@@ -23,6 +23,8 @@ namespace Gameplay.Match
         [Header("Settings")]
         [Tooltip("Si es verdadero, anula velocidades residuales en el Rigidbody al teletransportar.")]
         [SerializeField] private bool resetRigidbodyVelocities = true;
+        [Tooltip("Intervalo de comprobación periódica de seguridad (watchdog) para verificar que ningún jugador esté fuera de límites.")]
+        [SerializeField] private float boundsCheckInterval = 3.0f;
         [SerializeField] private bool debugLogs = false;
 
         private readonly List<PlayerTeam> teamAPlayers = new();
@@ -30,10 +32,75 @@ namespace Gameplay.Match
 
         private Transform _localSpawnTeamA;
         private Transform _localSpawnTeamB;
+        private float _nextPeriodicBoundsCheck;
 
         private void Awake()
         {
+            _nextPeriodicBoundsCheck = Time.time + boundsCheckInterval;
             RefreshPlayers();
+        }
+
+        private void Update()
+        {
+            if (Time.time < _nextPeriodicBoundsCheck)
+                return;
+
+            _nextPeriodicBoundsCheck = Time.time + boundsCheckInterval;
+            RunPeriodicBoundsCheck();
+        }
+
+        /// <summary>
+        /// Comprobación periódica de seguridad (watchdog) cada 3-5 segundos para 1vs1 y 2vs2.
+        /// Verifica que los jugadores de cada equipo estén en el espacio de juego asignado y no fuera de la arena.
+        /// Si alguno está fuera de límites o cayendo al vacío, ejecuta un respawn instantáneo.
+        /// </summary>
+        private void RunPeriodicBoundsCheck()
+        {
+            if (GameStateManager.Instance != null && GameStateManager.Instance.IsGameplayFrozen)
+                return;
+
+            if (IsOnlineSession())
+            {
+                var nm = NetworkManager.Singleton;
+                if (nm != null && nm.IsListening && !nm.IsServer)
+                    return; // En online, el Host ejecuta la verificación autoritativa
+            }
+
+            var arena = FindFirstObjectByType<ArenaConfigurator>();
+            if (arena == null || !arena.TryGetPlayRect(out float minX, out float maxX, out float minZ, out float maxZ))
+                return;
+
+            RefreshPlayers();
+
+            CheckTeamBounds(teamAPlayers, minX, maxX, minZ, maxZ);
+            CheckTeamBounds(teamBPlayers, minX, maxX, minZ, maxZ);
+        }
+
+        private void CheckTeamBounds(List<PlayerTeam> teamList, float minX, float maxX, float minZ, float maxZ)
+        {
+            const float fallThresholdY = -4.0f;
+            const float tolerance = 3.5f;
+            for (int i = 0; i < teamList.Count; i++)
+            {
+                var pt = teamList[i];
+                if (pt == null || !pt.gameObject.activeInHierarchy)
+                    continue;
+
+                Transform evalTransform = pt.GetComponentInChildren<PlayerMotor>(true)?.transform
+                    ?? pt.transform.Find("PlayerBody")
+                    ?? pt.transform;
+
+                Vector3 p = evalTransform.position;
+                bool outXz = p.x < (minX - tolerance) || p.x > (maxX + tolerance) || p.z < (minZ - tolerance) || p.z > (maxZ + tolerance);
+                bool fell = p.y < fallThresholdY;
+
+                if (outXz || fell)
+                {
+                    Debug.LogWarning(
+                        $"[PlayerRespawnManager] Watchdog detectó jugador fuera de límites -> {pt.name} pos={p} rect=({minX:F1}..{maxX:F1}, {minZ:F1}..{maxZ:F1}) tol={tolerance}. Respawn instantáneo.");
+                    RespawnPlayer(pt);
+                }
+            }
         }
 
         /// <summary>
@@ -162,8 +229,10 @@ namespace Gameplay.Match
 
                 if (IsOnlineSession())
                 {
+                    var nm = NetworkManager.Singleton;
+                    bool isServer = nm != null && nm.IsServer;
                     var no = pt.GetComponentInParent<NetworkObject>();
-                    if (no != null && !no.IsOwner)
+                    if (!isServer && no != null && !no.IsOwner)
                         continue;
                 }
 
@@ -240,6 +309,48 @@ namespace Gameplay.Match
             Quaternion rot = ResolveSpawnFacing(spawn, team, MatchRuntime.Mode);
             Vector3 pos = spawn.position;
 
+            var gate = playerTeam.GetComponentInParent<NetworkPlayerInputGate>();
+            var no = playerTeam.GetComponentInParent<NetworkObject>();
+            var nm = NetworkManager.Singleton;
+            bool isServer = nm != null && nm.IsServer;
+
+            if (isServer && gate != null && no != null)
+            {
+                gate.TeleportOwnerClientRpc(pos, rot);
+                gate.ExecuteLocalTeleport(pos, rot);
+            }
+            else if (gate != null)
+            {
+                gate.ExecuteLocalTeleport(pos, rot);
+            }
+            else
+            {
+                ExecuteLocalTeleportFallback(playerTeam, pos, rot);
+            }
+
+            if (no == null || no.IsOwner)
+            {
+                CapsuleArena.UI.Mobile.MobileTouchControls.ResetTouchTracking();
+            }
+
+            PlayPlayerRespawnSfx();
+
+            Debug.Log(
+                $"[PlayerRespawnManager] Teleport -> {playerTeam.name} team={team} spawn={spawn.name} clampedPos={pos}",
+                playerTeam);
+        }
+
+        private static float _lastPlayerRespawnSfxTime;
+        private static void PlayPlayerRespawnSfx()
+        {
+            if (Time.time - _lastPlayerRespawnSfxTime < 0.25f)
+                return;
+            _lastPlayerRespawnSfxTime = Time.time;
+            CapsuleArena.Core.Audio.SfxService.EnsureInstance()?.PlayMorphing();
+        }
+
+        private void ExecuteLocalTeleportFallback(PlayerTeam playerTeam, Vector3 pos, Quaternion rot)
+        {
             Transform root = playerTeam.transform;
             Transform body = root.Find("PlayerBody");
             Rigidbody rootRb = root.GetComponent<Rigidbody>();
@@ -277,14 +388,6 @@ namespace Gameplay.Match
 
             if (physicsRb != null && !physicsRb.isKinematic)
                 physicsRb.WakeUp();
-
-            var gate = playerTeam.GetComponentInParent<NetworkPlayerInputGate>();
-            if (gate != null)
-                gate.ForcePublishPose();
-
-            Debug.Log(
-                $"[PlayerRespawnManager] Teleport -> {playerTeam.name} team={team} spawn={spawn.name} worldPos={pos} physicsRoot={(body != null ? body.name : root.name)}",
-                playerTeam);
         }
 
         private static void NotifyLocalCameraReset(PlayerTeam playerTeam, Quaternion facing)

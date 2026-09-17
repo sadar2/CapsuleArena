@@ -44,7 +44,14 @@ public sealed class PlayerBallCarry : MonoBehaviour
 
     [Header("Overhold Penalty")]
     [Tooltip("Magnitud del impulso físico aplicado al jugador hacia arriba cuando el balón explota por sobrecarga.")]
-    [SerializeField] private float overholdLaunch = 16f;
+    [SerializeField] private float overholdLaunch = 4f;
+
+    [Header("Hold Tuning")]
+    [Tooltip("Tiempo mínimo en segundos sosteniendo el botón para considerar intención de agarre (Hold para Catch).")]
+    [SerializeField] private float minHoldSecondsToCatch = 0.08f;
+
+    private float _lightPressStartTime = -1f;
+    private float _strongPressStartTime = -1f;
 
     private PlayerInputHandler _input;
     private PlayerMotor _motor;
@@ -107,8 +114,15 @@ public sealed class PlayerBallCarry : MonoBehaviour
         if (_input == null)
             return false;
         if (type == HitType.Strong)
-            return _input.HitStrongHeld;
-        return _input.HitLightHeld;
+        {
+            if (!_input.HitStrongHeld) return false;
+            if (_strongPressStartTime < 0f) _strongPressStartTime = Time.time;
+            return (Time.time - _strongPressStartTime) >= minHoldSecondsToCatch;
+        }
+
+        if (!_input.HitLightHeld) return false;
+        if (_lightPressStartTime < 0f) _lightPressStartTime = Time.time;
+        return (Time.time - _lightPressStartTime) >= minHoldSecondsToCatch;
     }
 
     /// <summary>
@@ -164,13 +178,35 @@ public sealed class PlayerBallCarry : MonoBehaviour
     }
 
     /// <summary>
+    /// Calcula la dirección vectorial horizontal actual hacia la que apunta el jugador al lanzar el balón.
+    /// </summary>
+    private Vector3 GetCurrentThrowDirection()
+    {
+        var combat = GetComponent<PlayerCombatAvanzado>();
+        if (combat != null)
+        {
+            Vector3 aim = combat.GetAimDirection();
+            if (aim.sqrMagnitude > 0.0001f)
+                return aim.normalized;
+        }
+
+        Vector3 fwd = transform.forward;
+        fwd.y = 0f;
+        if (fwd.sqrMagnitude > 0.0001f)
+            return fwd.normalized;
+
+        return _throwDir.sqrMagnitude > 0.0001f ? _throwDir : Vector3.forward;
+    }
+
+    /// <summary>
     /// Ejecuta el lanzamiento de la pelota ordenado a través de RPC de red en clientes sincronizados.
     /// </summary>
     public void NetworkReleaseThrow()
     {
         if (_held == null)
             return;
-        EndCarry(true, _throwDir, _throwSpeed);
+        Vector3 throwDir = GetCurrentThrowDirection();
+        EndCarry(true, throwDir, _throwSpeed);
     }
 
     /// <summary>
@@ -195,10 +231,32 @@ public sealed class PlayerBallCarry : MonoBehaviour
             return;
         }
 
+        bool lightHeld = _input != null && _input.HitLightHeld;
+        if (lightHeld)
+        {
+            if (_lightPressStartTime < 0f) _lightPressStartTime = Time.time;
+        }
+        else
+        {
+            _lightPressStartTime = -1f;
+        }
+
+        bool strongHeld = _input != null && _input.HitStrongHeld;
+        if (strongHeld)
+        {
+            if (_strongPressStartTime < 0f) _strongPressStartTime = Time.time;
+        }
+        else
+        {
+            _strongPressStartTime = -1f;
+        }
+
+        bool stillHolding = (_heldWith == HitType.Strong) ? strongHeld : lightHeld;
+
         // Supervisión en clientes remotos
         if (_watchRemoteRelease && _held == null)
         {
-            if (!WantsGrab(_heldWith))
+            if (!stillHolding)
             {
                 _watchRemoteRelease = false;
                 if (NetworkMatchBootstrapOnline.Instance != null)
@@ -218,9 +276,12 @@ public sealed class PlayerBallCarry : MonoBehaviour
             return;
         }
 
-        // Lanzamiento al soltar el botón retenido
-        if (HasLocalHoldInput() && !WantsGrab(_heldWith))
-            EndCarry(true, _throwDir, _throwSpeed);
+        // Lanzamiento al soltar el botón retenido en la dirección actual de apuntado
+        if (HasLocalHoldInput() && !stillHolding)
+        {
+            Vector3 throwDir = GetCurrentThrowDirection();
+            EndCarry(true, throwDir, _throwSpeed);
+        }
     }
 
     /// <summary>
@@ -284,7 +345,7 @@ public sealed class PlayerBallCarry : MonoBehaviour
         if (_rb != null && !_rb.isKinematic)
         {
             Vector3 dir = Random.onUnitSphere;
-            dir.y = Mathf.Abs(dir.y) + 0.35f;
+            dir.y = Mathf.Abs(dir.y) * 0.4f + 0.2f;
             if (dir.sqrMagnitude < 0.0001f)
                 dir = Vector3.up;
             dir.Normalize();
@@ -296,7 +357,7 @@ public sealed class PlayerBallCarry : MonoBehaviour
     /// Finaliza el estado de posesión del balón.
     /// FLUJO Y POR QUÉ LLAMA A OTROS:
     /// 1. Asigna el tiempo de recarga _readyAt = Time.time + CooldownSeconds para impedir posesiones infinitas.
-    /// 2. Restablece colisiones físicas normales con Physics.IgnoreCollision(_playerCol, _ballCol, false).
+    /// 2. Restablece colisiones físicas normales con Physics.IgnoreCollision de forma diferida tras lanzamiento.
     /// 3. Invoca ball.EndCarry(throwBall, dir, speed, _heldWith, _motor) para que el balón retome su simulación
     ///    física con la inercia calculada.
     /// </summary>
@@ -313,11 +374,28 @@ public sealed class PlayerBallCarry : MonoBehaviour
             _readyAt = Time.time + CooldownSeconds;
 
         if (_playerCol != null && _ballCol != null)
-            Physics.IgnoreCollision(_playerCol, _ballCol, false);
+        {
+            if (throwBall)
+                StartCoroutine(RestoreCollisionDeferred(_playerCol, _ballCol, 0.35f));
+            else
+                Physics.IgnoreCollision(_playerCol, _ballCol, false);
+        }
         _ballCol = null;
 
         if (ball != null)
+        {
+            if (throwBall)
+                CapsuleArena.Core.Audio.SfxService.EnsureInstance()?.PlayQuickHit();
             ball.EndCarry(throwBall, dir, speed, _heldWith, _motor);
+        }
+    }
+
+    private System.Collections.IEnumerator RestoreCollisionDeferred(Collider c1, Collider c2, float delay)
+    {
+        if (c1 == null || c2 == null) yield break;
+        yield return new WaitForSeconds(delay);
+        if (c1 != null && c2 != null)
+            Physics.IgnoreCollision(c1, c2, false);
     }
 
     /// <summary>

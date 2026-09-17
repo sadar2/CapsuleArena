@@ -1,4 +1,5 @@
-﻿using CapsuleArena.Core.GameLoop.Pause;
+using System.Collections.Generic;
+using CapsuleArena.Core.GameLoop.Pause;
 using CapsuleArena.Core.Platform;
 using Unity.Netcode;
 using UnityEngine;
@@ -11,31 +12,31 @@ using CapsuleArena.UI.Networking;
 namespace CapsuleArena.UI.Mobile
 {
     /// <summary>
-    /// PROPÃ“SITO:
-    /// ImplementaciÃ³n canÃ³nica del sistema de controles tÃ¡ctiles para Android (Fase 13.2 y 13.3).
+    /// PROPÓSITO:
+    /// Implementación canónica del sistema de controles táctiles para Android (Fase 13.2 y 13.3).
     /// Instancia y cablea en runtime el prefab MobileControlsHUD.prefab:
-    /// - LeftJoyStick: Movimiento analÃ³gico (caminar si magnitud &lt; 0.65, correr si &gt;= 0.65)
+    /// - LeftJoyStick: Movimiento analógico (caminar si magnitud &lt; 0.65, correr si &gt;= 0.65)
     ///   y doble toque en extremos para Dash izquierdo o derecho.
-    /// - QuickHitButton: Golpe dÃ©bil y soporte de "Hold para catch" (retenciÃ³n para atrapar/lanzar el balÃ³n).
+    /// - QuickHitButton: Golpe débil y soporte de "Hold para catch" (retención para atrapar/lanzar el balón).
     /// - StrongHitButton: Golpe fuerte y carga de golpe.
     /// - JumpButton: Salto del jugador.
-    /// - PauseButton: MenÃº de pausa y desconexiÃ³n para salir de la partida.
-    /// - CameraButton: Ciclo entre modos de cÃ¡mara (1Âª persona -> 2Âª persona -> 3Âª persona).
-    /// - Mitad derecha de la pantalla: Giro tÃ¡ctil libre de la cÃ¡mara (delta touch).
-    /// - Liveness check continuo: Evita orfandad del joystick al rotar cÃ¡mara tÃ¡ctil simultÃ¡neamente.
-    /// - OcultaciÃ³n automÃ¡tica durante la cinemÃ¡tica de Game Over y el panel PanelReportEndGame.
+    /// - PauseButton: Menú de pausa y desconexión para salir de la partida.
+    /// - CameraButton: Ciclo entre modos de cámara (1ª persona -> 2ª persona -> 3ª persona).
+    /// - Pantalla completa excepto botones y joystick: Giro táctil libre de la cámara (delta touch).
+    /// - Liveness check continuo: Evita orfandad del joystick al rotar cámara táctil simultáneamente.
+    /// - Ocultación automática durante la cinemática de Game Over y el panel PanelReportEndGame.
     /// 
-    /// DÃ“NDE SE COLOCA (UNITY):
-    /// Se inicializa automÃ¡ticamente en runtime mediante [RuntimeInitializeOnLoadMethod(AfterSceneLoad)]
+    /// DÓNDE SE COLOCA (UNITY):
+    /// Se inicializa automáticamente en runtime mediante [RuntimeInitializeOnLoadMethod(AfterSceneLoad)]
     /// sobre un GameObject persistente DontDestroyOnLoad("MobileTouchControls").
-    /// Tiene [DefaultExecutionOrder(-50)] para alimentarse antes del motor y la cÃ¡mara.
+    /// Tiene [DefaultExecutionOrder(-50)] para alimentarse antes del motor y la cámara.
     /// 
     /// DEPENDENCIAS E INSPECTOR:
     /// - PlayerInputHandler: Recibe las inyecciones de movimiento, miradas y botones.
-    /// - MobilePlay: Determina si la sesiÃ³n actual es en dispositivo tÃ¡ctil (IsTouchPlay).
-    /// - CameraModeController: Ejecuta el ciclo de perspectiva de cÃ¡mara.
-    /// - LocalPauseController: Alterna el menÃº de pausa de la sesiÃ³n.
-    /// - OnlineMatchReportEndPanelController / MatchCinematicOverlay: Consultados para ocultaciÃ³n.
+    /// - MobilePlay: Determina si la sesión actual es en dispositivo táctil (IsTouchPlay).
+    /// - CameraModeController: Ejecuta el ciclo de perspectiva de cámara.
+    /// - LocalPauseController: Alterna el menú de pausa de la sesión.
+    /// - OnlineMatchReportEndPanelController / MatchCinematicOverlay: Consultados para ocultación.
     /// </summary>
     [DefaultExecutionOrder(-50)]
     public sealed class MobileTouchControls : MonoBehaviour
@@ -54,6 +55,8 @@ namespace CapsuleArena.UI.Mobile
         private int _joystickFingerId = -1;
         private int _lightFingerId = -1;
         private int _strongFingerId = -1;
+        private readonly HashSet<int> _cameraFingers = new HashSet<int>();
+        private readonly HashSet<int> _activeTouchIds = new HashSet<int>();
         private float _lastLeftTapTime = -999f;
         private float _lastRightTapTime = -999f;
 
@@ -135,6 +138,7 @@ namespace CapsuleArena.UI.Mobile
                 _joystickFingerId = -1;
                 _lightFingerId = -1;
                 _strongFingerId = -1;
+                _cameraFingers.Clear();
                 return;
             }
 
@@ -239,11 +243,12 @@ namespace CapsuleArena.UI.Mobile
             bool lightHeld = false;
             bool strongHeld = false;
 
-            // 0. ComprobaciÃ³n de liveness de fingers retenidos:
-            // Si el dedo asignado ya no estÃ¡ pulsando activamente la pantalla, liberarlo de inmediato
+            // 0. Comprobación de liveness de fingers retenidos:
+            // Si el dedo asignado ya no está pulsando activamente la pantalla, liberarlo de inmediato
             bool joyStillHeld = false;
             bool lightStillHeld = false;
             bool strongStillHeld = false;
+            _activeTouchIds.Clear();
             var ts = Touchscreen.current;
             if (ts != null)
             {
@@ -257,6 +262,7 @@ namespace CapsuleArena.UI.Mobile
                         continue;
 
                     int id = touch.touchId.ReadValue();
+                    _activeTouchIds.Add(id);
                     if (_joystickFingerId >= 0 && id == _joystickFingerId) joyStillHeld = true;
                     if (_lightFingerId >= 0 && id == _lightFingerId) lightStillHeld = true;
                     if (_strongFingerId >= 0 && id == _strongFingerId) strongStillHeld = true;
@@ -265,6 +271,7 @@ namespace CapsuleArena.UI.Mobile
 
             if (Application.isEditor && Mouse.current != null && Mouse.current.leftButton.isPressed)
             {
+                _activeTouchIds.Add(999);
                 if (_joystickFingerId == 999) joyStillHeld = true;
                 if (_lightFingerId == 999) lightStillHeld = true;
                 if (_strongFingerId == 999) strongStillHeld = true;
@@ -273,6 +280,7 @@ namespace CapsuleArena.UI.Mobile
             if (!joyStillHeld) _joystickFingerId = -1;
             if (!lightStillHeld) _lightFingerId = -1;
             if (!strongStillHeld) _strongFingerId = -1;
+            _cameraFingers.RemoveWhere(id => !_activeTouchIds.Contains(id));
 
             bool hadTouch = false;
             if (ts != null)
@@ -293,6 +301,7 @@ namespace CapsuleArena.UI.Mobile
                         if (_joystickFingerId == fingerId) _joystickFingerId = -1;
                         if (_lightFingerId == fingerId) _lightFingerId = -1;
                         if (_strongFingerId == fingerId) _strongFingerId = -1;
+                        _cameraFingers.Remove(fingerId);
                         continue;
                     }
 
@@ -329,6 +338,7 @@ namespace CapsuleArena.UI.Mobile
                     _joystickFingerId = -1;
                     _lightFingerId = -1;
                     _strongFingerId = -1;
+                    _cameraFingers.Clear();
                 }
             }
 
@@ -378,7 +388,34 @@ namespace CapsuleArena.UI.Mobile
         }
 
         /// <summary>
-        /// EvalÃºa la posiciÃ³n y el delta de un puntero especÃ­fico frente a los botones, el joystick y la zona de cÃ¡mara.
+        /// Reinicia de inmediato el estado de toques táctiles e inyecciones de movimiento/botones.
+        /// Se invoca tras teletransportes o respawns para evitar que dedos o acciones queden congelados.
+        /// </summary>
+        public static void ResetTouchTracking()
+        {
+            var instance = FindFirstObjectByType<MobileTouchControls>(FindObjectsInactive.Include);
+            if (instance != null)
+            {
+                instance._joystickFingerId = -1;
+                instance._lightFingerId = -1;
+                instance._strongFingerId = -1;
+                instance._cameraFingers.Clear();
+                instance._activeTouchIds.Clear();
+            }
+
+            var handler = FindLocalHandler();
+            if (handler != null)
+            {
+                handler.ClearLook();
+                handler.ClearTouchMove();
+                handler.SetTouchSprint(false);
+                handler.SetTouchHitLightHeld(false);
+                handler.SetTouchHitStrongHeld(false);
+            }
+        }
+
+        /// <summary>
+        /// Evalúa la posición y el delta de un puntero específico frente a los botones, el joystick y la zona de cámara.
         /// </summary>
         private void ProcessPointer(
             int fingerId,
@@ -411,127 +448,158 @@ namespace CapsuleArena.UI.Mobile
                 return;
             }
 
-            if (IsInsideCircleOrRect(_btnPause, screenPos))
+            if (_joystickFingerId == fingerId && _joyStick != null)
             {
-                if (began) pause = true;
+                ProcessJoystickMove(screenPos, began, ref haveMove, ref move, ref sprint, ref dashLeft, ref dashRight);
                 return;
             }
 
-            if (IsInsideCircleOrRect(_btnCamera, screenPos))
+            if (_cameraFingers.Contains(fingerId))
             {
-                if (began) cameraCycle = true;
+                look += delta;
                 return;
             }
 
-            if (IsInsideCircleOrRect(_btnJump, screenPos))
+            if (began)
             {
-                if (began) jump = true;
-                return;
-            }
-
-            if (IsInsideCircleOrRect(_btnStrong, screenPos))
-            {
-                _strongFingerId = fingerId;
-                strongHeld = true;
-                if (began) strong = true;
-                return;
-            }
-
-            if (IsInsideCircleOrRect(_btnLight, screenPos))
-            {
-                _lightFingerId = fingerId;
-                lightHeld = true;
-                if (began) light = true;
-                return;
-            }
-
-            if (_joyStick != null)
-            {
-                bool isThisJoy = (_joystickFingerId == fingerId);
-
-                if (!isThisJoy)
+                if (IsInsideCircleOrRect(_btnPause, screenPos))
                 {
-                    if (RectTransformUtility.ScreenPointToLocalPointInRectangle(_joyStick, screenPos, null, out Vector2 startLocal))
-                    {
-                        float joyRad = _joyStick.rect.width * 0.5f;
-                        if (startLocal.magnitude <= joyRad * 1.35f)
-                        {
-                            if (began || _joystickFingerId == -1)
-                            {
-                                _joystickFingerId = fingerId;
-                                isThisJoy = true;
-                            }
-                        }
-                    }
+                    pause = true;
+                    return;
                 }
 
-                if (isThisJoy)
+                if (IsInsideCircleOrRect(_btnCamera, screenPos))
                 {
-                    if (RectTransformUtility.ScreenPointToLocalPointInRectangle(_joyStick, screenPos, null, out Vector2 joyLocal))
+                    cameraCycle = true;
+                    return;
+                }
+
+                if (IsInsideCircleOrRect(_btnJump, screenPos))
+                {
+                    jump = true;
+                    return;
+                }
+
+                if (IsInsideCircleOrRect(_btnStrong, screenPos))
+                {
+                    _strongFingerId = fingerId;
+                    strongHeld = true;
+                    strong = true;
+                    return;
+                }
+
+                if (IsInsideCircleOrRect(_btnLight, screenPos))
+                {
+                    _lightFingerId = fingerId;
+                    lightHeld = true;
+                    light = true;
+                    return;
+                }
+
+                if (_joyStick != null && IsInsideJoystickArea(_joyStick, screenPos))
+                {
+                    _joystickFingerId = fingerId;
+                    ProcessJoystickMove(screenPos, began, ref haveMove, ref move, ref sprint, ref dashLeft, ref dashRight);
+                    return;
+                }
+
+                // Toque iniciado en espacio libre: se asigna a rotación de cámara
+                _cameraFingers.Add(fingerId);
+                look += delta;
+                return;
+            }
+
+            // Si began == false y no estaba asignado a ningún control:
+            if (IsInsideCircleOrRect(_btnPause, screenPos) ||
+                IsInsideCircleOrRect(_btnCamera, screenPos) ||
+                IsInsideCircleOrRect(_btnJump, screenPos) ||
+                IsInsideCircleOrRect(_btnStrong, screenPos) ||
+                IsInsideCircleOrRect(_btnLight, screenPos) ||
+                (_joyStick != null && IsInsideJoystickArea(_joyStick, screenPos)))
+            {
+                return;
+            }
+
+            _cameraFingers.Add(fingerId);
+            look += delta;
+        }
+
+        private static bool IsInsideJoystickArea(RectTransform joyStick, Vector2 screenPos)
+        {
+            if (joyStick == null) return false;
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(joyStick, screenPos, null, out Vector2 local))
+                return false;
+            float joyRad = joyStick.rect.width * 0.5f;
+            return local.sqrMagnitude <= (joyRad * 1.35f) * (joyRad * 1.35f);
+        }
+
+        private void ProcessJoystickMove(
+            Vector2 screenPos,
+            bool began,
+            ref bool haveMove,
+            ref Vector2 move,
+            ref bool sprint,
+            ref bool dashLeft,
+            ref bool dashRight)
+        {
+            if (_joyStick == null) return;
+
+            if (RectTransformUtility.ScreenPointToLocalPointInRectangle(_joyStick, screenPos, null, out Vector2 joyLocal))
+            {
+                float joyRad = _joyStick.rect.width * 0.5f;
+
+                if (began)
+                {
+                    float now = Time.time;
+                    if (joyLocal.x < -35f)
                     {
-                        float joyRad = _joyStick.rect.width * 0.5f;
-
-                        if (began)
+                        if (now - _lastLeftTapTime <= 0.35f)
                         {
-                            float now = Time.time;
-                            if (joyLocal.x < -35f)
-                            {
-                                if (now - _lastLeftTapTime <= 0.35f)
-                                {
-                                    dashLeft = true;
-                                    _lastLeftTapTime = -999f;
-                                }
-                                else
-                                {
-                                    _lastLeftTapTime = now;
-                                }
-                            }
-                            else if (joyLocal.x > 35f)
-                            {
-                                if (now - _lastRightTapTime <= 0.35f)
-                                {
-                                    dashRight = true;
-                                    _lastRightTapTime = -999f;
-                                }
-                                else
-                                {
-                                    _lastRightTapTime = now;
-                                }
-                            }
-                        }
-
-                        float dist = joyLocal.magnitude;
-                        float norm = Mathf.Clamp01(dist / joyRad);
-                        if (norm >= 0.12f)
-                        {
-                            haveMove = true;
-                            Vector2 dir = joyLocal.normalized;
-                            if (norm >= 0.65f)
-                            {
-                                move = dir;
-                                sprint = true;
-                            }
-                            else
-                            {
-                                move = dir * (norm / 0.65f);
-                                sprint = false;
-                            }
+                            dashLeft = true;
+                            _lastLeftTapTime = -999f;
                         }
                         else
                         {
-                            haveMove = true;
-                            move = Vector2.zero;
-                            sprint = false;
+                            _lastLeftTapTime = now;
                         }
                     }
-                    return;
+                    else if (joyLocal.x > 35f)
+                    {
+                        if (now - _lastRightTapTime <= 0.35f)
+                        {
+                            dashRight = true;
+                            _lastRightTapTime = -999f;
+                        }
+                        else
+                        {
+                            _lastRightTapTime = now;
+                        }
+                    }
                 }
-            }
 
-            // Mitad derecha de pantalla reservada para giro de cÃ¡mara libre
-            if (screenPos.x > Screen.width * 0.35f)
-            {
-                look += delta;
+                float dist = joyLocal.magnitude;
+                float norm = Mathf.Clamp01(dist / joyRad);
+                if (norm >= 0.12f)
+                {
+                    haveMove = true;
+                    Vector2 dir = joyLocal.normalized;
+                    if (norm >= 0.65f)
+                    {
+                        move = dir;
+                        sprint = true;
+                    }
+                    else
+                    {
+                        move = dir * (norm / 0.65f);
+                        sprint = false;
+                    }
+                }
+                else
+                {
+                    haveMove = true;
+                    move = Vector2.zero;
+                    sprint = false;
+                }
             }
         }
 

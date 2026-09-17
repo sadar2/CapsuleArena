@@ -1,4 +1,4 @@
-﻿using Gameplay.Match.Hazards;
+using Gameplay.Match.Hazards;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -57,6 +57,15 @@ public class CameraController : MonoBehaviour
 
     private float yaw;
     private float pitch;
+
+    /// <summary>Rotación horizontal (Yaw) de la cámara en el mundo.</summary>
+    public Quaternion YawRotation => Quaternion.Euler(0f, yaw, 0f);
+
+    /// <summary>Ángulo horizontal Yaw actual en grados.</summary>
+    public float CurrentYaw => yaw;
+
+    /// <summary>Ángulo vertical Pitch actual en grados.</summary>
+    public float CurrentPitch => pitch;
 
     // Buffer de entrada suavizada mediante amortiguaciÃ³n exponencial
     private Vector2 smoothDelta = Vector2.zero;
@@ -169,7 +178,8 @@ public class CameraController : MonoBehaviour
         float deltaScale = isMouseDelta ? 0.02f : 1f;
 
         float my = invertY ? raw.y : raw.y;
-        Vector2 targetDelta = new Vector2(raw.x, my) * mouseSensitivity * deltaScale;
+        float speedMultiplier = CapsuleArena.Core.Settings.CameraSettingsStore.SensitivityMultiplier;
+        Vector2 targetDelta = new Vector2(raw.x, my) * (mouseSensitivity * speedMultiplier) * deltaScale;
 
         if (targetDelta.sqrMagnitude < 1e-8f)
         {
@@ -210,6 +220,9 @@ public class CameraController : MonoBehaviour
     /// </summary>
     private void LateUpdate()
     {
+        transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+        if (cameraTransform != null)
+            cameraTransform.localRotation = Quaternion.Euler(pitch, 0f, 0f);
         ApplyEarthquakeShake();
     }
 

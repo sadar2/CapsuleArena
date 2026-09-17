@@ -1,4 +1,4 @@
-﻿using Gameplay.Match;
+using Gameplay.Match;
 using Gameplay.Match.Hazards;
 using Unity.Netcode;
 using UnityEngine;
@@ -31,7 +31,8 @@ namespace CapsuleArena.Core.Networking.Runtime
             int activatableWarning,
             byte ball,
             bool ballWarning,
-            float windSign)
+            float windSign,
+            bool windGust = true)
         {
             if (!IsServer)
                 return;
@@ -40,7 +41,8 @@ namespace CapsuleArena.Core.Networking.Runtime
                 unique, uniqueWarning,
                 activatable, activatableWarning,
                 ball, ballWarning,
-                windSign);
+                windSign,
+                windGust);
         }
 
         /// <summary>
@@ -89,7 +91,8 @@ namespace CapsuleArena.Core.Networking.Runtime
                 (int)ArenaHazardRuntime.ActivatableWarning,
                 (byte)ArenaHazardRuntime.Ball,
                 ArenaHazardRuntime.BallWarning,
-                ArenaHazardRuntime.WindSign);
+                ArenaHazardRuntime.WindSign,
+                ArenaHazardRuntime.IsWindGustActive);
 
             int musicIndex = CapsuleArena.Core.Audio.MusicService.EnsureInstance().MatchClipIndex;
             if (musicIndex < 0)
@@ -111,7 +114,8 @@ namespace CapsuleArena.Core.Networking.Runtime
             int activatableWarning,
             byte ball,
             bool ballWarning,
-            float windSign)
+            float windSign,
+            bool windGust)
         {
             if (IsServer)
                 return;
@@ -123,7 +127,8 @@ namespace CapsuleArena.Core.Networking.Runtime
                 (ActivatableHazard)activatableWarning,
                 (BallHazard)ball,
                 ballWarning,
-                windSign);
+                windSign,
+                windGust);
         }
     }
 }

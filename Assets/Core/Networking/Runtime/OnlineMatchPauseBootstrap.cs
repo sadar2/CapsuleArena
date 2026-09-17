@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
@@ -23,21 +23,20 @@ namespace CapsuleArena.Core.Networking.Runtime
     public sealed class OnlineMatchPauseBootstrap : MonoBehaviour
     {
         /// <summary>
-        /// Comprueba si ya existe un controlador de pausa en la escena; si no, construye la UI en runtime.
+        /// Comprueba si ya existe un presentador de pausa con UI en la escena; si no, construye la UI en runtime.
         /// </summary>
         private void Awake()
         {
-            if (FindFirstObjectByType<LocalPauseController>() != null)
-            {
-                EnsureEventSystem();
+            EnsureEventSystem();
+
+            if (FindFirstObjectByType<PauseMenuPresenter>() != null)
                 return;
-            }
 
             BuildRuntimePauseUi();
         }
 
         /// <summary>
-        /// Ensambla programÃ¡ticamente la jerarquÃ­a completa del Canvas de pausa online y sus botones.
+        /// Ensambla programáticamente la jerarquía completa del Canvas de pausa online y sus botones.
         /// </summary>
         private static void BuildRuntimePauseUi()
         {
@@ -45,9 +44,17 @@ namespace CapsuleArena.Core.Networking.Runtime
 
             var root = new GameObject("OnlinePauseSystem");
 
-            var pause = root.AddComponent<LocalPauseController>();
-            root.AddComponent<SessionPauseInputHandler>();
-            var exit = root.AddComponent<ExitToMenuHandler>();
+            var pause = FindFirstObjectByType<LocalPauseController>();
+            if (pause == null)
+                pause = root.AddComponent<LocalPauseController>();
+
+            var pauseInput = FindFirstObjectByType<SessionPauseInputHandler>();
+            if (pauseInput == null)
+                root.AddComponent<SessionPauseInputHandler>();
+
+            var exit = FindFirstObjectByType<ExitToMenuHandler>();
+            if (exit == null)
+                exit = root.AddComponent<ExitToMenuHandler>();
 
             var canvasGo = new GameObject("PauseCanvas");
             canvasGo.transform.SetParent(root.transform, false);

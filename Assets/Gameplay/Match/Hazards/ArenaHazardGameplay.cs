@@ -1,4 +1,4 @@
-﻿using Gameplay.Match.Arenas;
+using Gameplay.Match.Arenas;
 using UnityEngine;
 
 namespace Gameplay.Match.Hazards
@@ -137,7 +137,7 @@ namespace Gameplay.Match.Hazards
         /// <returns>Vector de fuerza en el espacio mundial.</returns>
         public static Vector3 WindAcceleration(ArenaHazardDirector.Tuning t, bool forBall = false)
         {
-            if (t == null || !ArenaHazardRuntime.Has(ActivatableHazard.Wind))
+            if (t == null || !ArenaHazardRuntime.Has(ActivatableHazard.Wind) || !ArenaHazardRuntime.IsWindGustActive)
                 return Vector3.zero;
 
             Transform root = ArenaThemeRuntime.ActiveThemeRoot != null
@@ -159,7 +159,7 @@ namespace Gameplay.Match.Hazards
         /// </summary>
         public static Vector3 WindDriftVelocity(ArenaHazardDirector.Tuning t)
         {
-            if (t == null || !ArenaHazardRuntime.Has(ActivatableHazard.Wind))
+            if (t == null || !ArenaHazardRuntime.Has(ActivatableHazard.Wind) || !ArenaHazardRuntime.IsWindGustActive)
                 return Vector3.zero;
             Vector3 dir = WindDirection();
             if (dir.sqrMagnitude < 0.0001f)

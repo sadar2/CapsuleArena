@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 
 namespace CapsuleArena.Core.Audio
 {
@@ -36,8 +36,14 @@ namespace CapsuleArena.Core.Audio
         [Tooltip("Audio/SFX/Snap â€” clic de botÃ³n de UI.")]
         public AudioClip snap;
 
-        [Tooltip("Audio/SFX/EndGame â€” sting de GAME OVER (5s) antes del reporte.")]
+        [Tooltip("Audio/SFX/EndGame — sting de GAME OVER (5s) antes del reporte.")]
         public AudioClip endGame;
+
+        [Tooltip("Audio/SFX/Goal — celebración de gol.")]
+        public AudioClip goal;
+
+        [Tooltip("Audio/SFX/Morphing — cambio de estado de pelota y respawn.")]
+        public AudioClip morphing;
 
         [Tooltip("Audio/SFX/fall â€” cae al suelo (grietas del castillo).")]
         public AudioClip fall;

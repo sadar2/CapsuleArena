@@ -1,4 +1,5 @@
-﻿using CapsuleArena.Core.Audio;
+using CapsuleArena.Core.Audio;
+using CapsuleArena.Core.Settings;
 using CapsuleArena.UI;
 using TMPro;
 using UnityEngine;
@@ -39,21 +40,26 @@ namespace CapsuleArena.UI.Menus.Configuration
         private const string MusicValueLabelName = "MusicVolumeValueLabel";
         private const string SfxValueLabelName = "FxVolumeValueLabel";
         private const string SfxValueLabelAltName = "FXVolumeValueLabel";
+        private const string CameraSpeedSliderName = "CameraSpeedSlider";
+        private const string CameraSpeedValueLabelName = "CameraSpeedValueLabel";
 
         [SerializeField] private GameObject panelRoot;
         [SerializeField] private Graphic openImage;
         [SerializeField] private Graphic closeImage;
         [SerializeField] private Slider musicSlider;
         [SerializeField] private Slider sfxSlider;
+        [SerializeField] private Slider cameraSpeedSlider;
         [SerializeField] private TMP_Text musicValueLabel;
         [SerializeField] private TMP_Text sfxValueLabel;
+        [SerializeField] private TMP_Text cameraSpeedValueLabel;
 
         private bool _wired;
 
-        /// <summary>Carga la configuraciÃ³n almacenada y resuelve referencias iniciales.</summary>
+        /// <summary>Carga la configuración almacenada y resuelve referencias iniciales.</summary>
         private void Awake()
         {
             AudioSettingsStore.EnsureLoaded();
+            CameraSettingsStore.EnsureLoaded();
             ResolveBindings();
             WireUi();
 
@@ -127,6 +133,8 @@ namespace CapsuleArena.UI.Menus.Configuration
                 musicSlider = FindSlider(root, MusicSliderName);
             if (sfxSlider == null)
                 sfxSlider = FindSlider(root, SfxSliderName);
+            if (cameraSpeedSlider == null)
+                cameraSpeedSlider = FindSlider(root, CameraSpeedSliderName);
             if (musicValueLabel == null)
                 musicValueLabel = FindTmp(root, MusicValueLabelName);
             if (sfxValueLabel == null)
@@ -135,6 +143,8 @@ namespace CapsuleArena.UI.Menus.Configuration
                 if (sfxValueLabel == null)
                     sfxValueLabel = FindTmp(root, SfxValueLabelAltName);
             }
+            if (cameraSpeedValueLabel == null)
+                cameraSpeedValueLabel = FindTmp(root, CameraSpeedValueLabelName);
         }
 
         private void WireUi()
@@ -147,15 +157,20 @@ namespace CapsuleArena.UI.Menus.Configuration
             WireGraphicClick(closeImage, Close);
             EnsureButtonFx(closeImage);
 
-            WireSlider(musicSlider, musicValueLabel, (n, persist) =>
+            WireSlider(musicSlider, musicValueLabel, AudioSettingsStore.MinPercent, AudioSettingsStore.MaxPercent, (n, persist) =>
             {
                 AudioSettingsStore.SetMusicPercent(n, persist);
                 MusicService.EnsureInstance().ApplyOutputVolume();
             });
 
-            WireSlider(sfxSlider, sfxValueLabel, (n, persist) =>
+            WireSlider(sfxSlider, sfxValueLabel, AudioSettingsStore.MinPercent, AudioSettingsStore.MaxPercent, (n, persist) =>
             {
                 AudioSettingsStore.SetSfxPercent(n, persist);
+            });
+
+            WireSlider(cameraSpeedSlider, cameraSpeedValueLabel, CameraSettingsStore.MinPercent, CameraSettingsStore.MaxPercent, (n, persist) =>
+            {
+                CameraSettingsStore.SetCameraSpeedPercent(n, persist);
             });
 
             _wired = true;
@@ -165,8 +180,10 @@ namespace CapsuleArena.UI.Menus.Configuration
         {
             int music = AudioSettingsStore.MusicPercent;
             int sfx = AudioSettingsStore.SfxPercent;
+            int camSpeed = CameraSettingsStore.CameraSpeedPercent;
             SetSlider(musicSlider, music, musicValueLabel);
             SetSlider(sfxSlider, sfx, sfxValueLabel);
+            SetSlider(cameraSpeedSlider, camSpeed, cameraSpeedValueLabel);
         }
 
         private void PersistCurrent()
@@ -175,6 +192,8 @@ namespace CapsuleArena.UI.Menus.Configuration
                 AudioSettingsStore.SetMusicPercent(Mathf.RoundToInt(musicSlider.value), true);
             if (sfxSlider != null)
                 AudioSettingsStore.SetSfxPercent(Mathf.RoundToInt(sfxSlider.value), true);
+            if (cameraSpeedSlider != null)
+                CameraSettingsStore.SetCameraSpeedPercent(Mathf.RoundToInt(cameraSpeedSlider.value), true);
             MusicService.EnsureInstance().ApplyOutputVolume();
         }
 
@@ -187,13 +206,13 @@ namespace CapsuleArena.UI.Menus.Configuration
                 label.text = value.ToString();
         }
 
-        private static void WireSlider(Slider slider, TMP_Text label, System.Action<int, bool> apply)
+        private static void WireSlider(Slider slider, TMP_Text label, int min, int max, System.Action<int, bool> apply)
         {
             if (slider == null || apply == null)
                 return;
 
-            slider.minValue = AudioSettingsStore.MinPercent;
-            slider.maxValue = AudioSettingsStore.MaxPercent;
+            slider.minValue = min;
+            slider.maxValue = max;
             slider.wholeNumbers = true;
 
             slider.onValueChanged.RemoveAllListeners();

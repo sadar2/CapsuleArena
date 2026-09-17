@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using CapsuleArena.Core.Networking.Runtime;
 using Gameplay.Match.Arenas;
 using Unity.Netcode;
@@ -36,24 +36,34 @@ namespace Gameplay.Match.Hazards
             [Header("Tiempos comunes")]
             [Tooltip("Segundos que dura el aviso previo antes de activar plenamente un peligro.")]
             public float warningSeconds = 3f;
-            [Tooltip("DuraciÃ³n en segundos del peligro Ãºnico de escenario.")]
-            public float uniqueDuration = 25f;
-            [Tooltip("Tiempo mÃ­nimo de espera entre peligros Ãºnicos.")]
-            public float uniqueCooldownMin = 28f;
-            [Tooltip("Tiempo mÃ¡ximo de espera entre peligros Ãºnicos.")]
-            public float uniqueCooldownMax = 42f;
-            [Tooltip("DuraciÃ³n en segundos de los peligros activables.")]
-            public float activatableDuration = 18f;
-            [Tooltip("Tiempo mÃ­nimo de espera entre activables.")]
-            public float activatableCooldownMin = 22f;
-            [Tooltip("Tiempo mÃ¡ximo de espera entre activables.")]
-            public float activatableCooldownMax = 38f;
-            [Tooltip("DuraciÃ³n en segundos del modificador de pelota.")]
-            public float ballDuration = 20f;
-            [Tooltip("Tiempo mÃ­nimo de espera entre bufos de pelota.")]
-            public float ballCooldownMin = 30f;
-            [Tooltip("Tiempo mÃ¡ximo de espera entre bufos de pelota.")]
-            public float ballCooldownMax = 50f;
+            [Tooltip("Duración en segundos del peligro único de escenario (acortado para mayor dinamismo).")]
+            public float uniqueDuration = 15f;
+            [Tooltip("Tiempo mínimo de espera entre peligros únicos.")]
+            public float uniqueCooldownMin = 20f;
+            [Tooltip("Tiempo máximo de espera entre peligros únicos.")]
+            public float uniqueCooldownMax = 32f;
+            [Tooltip("Duración en segundos de los peligros activables (viento, baja gravedad, etc.).")]
+            public float activatableDuration = 20f;
+            [Tooltip("Tiempo mínimo de espera entre activables.")]
+            public float activatableCooldownMin = 18f;
+            [Tooltip("Tiempo máximo de espera entre activables.")]
+            public float activatableCooldownMax = 28f;
+            [Tooltip("Duración en segundos del modificador de pelota (fuego, hierro, explosiva).")]
+            public float ballDuration = 14f;
+            [Tooltip("Tiempo mínimo de espera entre bufos de pelota.")]
+            public float ballCooldownMin = 20f;
+            [Tooltip("Tiempo máximo de espera entre bufos de pelota.")]
+            public float ballCooldownMax = 32f;
+
+            [Header("Viento — oleadas y pausas")]
+            [Tooltip("Duración mínima en segundos de una oleada de viento (ráfaga activa).")]
+            public float windGustDurationMin = 4.5f;
+            [Tooltip("Duración máxima en segundos de una oleada de viento (ráfaga activa).")]
+            public float windGustDurationMax = 5.5f;
+            [Tooltip("Duración mínima en segundos de una pausa entre oleadas (calma).")]
+            public float windPauseDurationMin = 4.5f;
+            [Tooltip("Duración máxima en segundos de una pausa entre oleadas (calma).")]
+            public float windPauseDurationMax = 5.5f;
 
             [Header("Escenario â€” piedras")]
             [Tooltip("Probabilidad de caer el primer segundo. Sube cada segundo sin caer.")]
@@ -163,6 +173,8 @@ namespace Gameplay.Match.Hazards
         private BallHazard _pendingBall;
         private BallHazard _activeBall;
         private float _windSign = 1f;
+        private bool _isWindGustActive;
+        private float _windGustTimer;
         private GameStateManager _gameState;
 
         /// <summary>
@@ -275,7 +287,12 @@ namespace Gameplay.Match.Hazards
                 if (_actActive <= 0f)
                 {
                     _activeAct = ActivatableHazard.None;
+                    _isWindGustActive = false;
                     _actCd = Rand(tuning.activatableCooldownMin, tuning.activatableCooldownMax);
+                }
+                else if (_activeAct == ActivatableHazard.Wind)
+                {
+                    TickWindGusts(dt);
                 }
                 return;
             }
@@ -288,6 +305,15 @@ namespace Gameplay.Match.Hazards
                     _activeAct = _pendingAct;
                     _pendingAct = ActivatableHazard.None;
                     _actActive = tuning.activatableDuration;
+                    if (_activeAct == ActivatableHazard.Wind)
+                    {
+                        _isWindGustActive = true;
+                        _windGustTimer = Rand(tuning.windGustDurationMin, tuning.windGustDurationMax);
+                    }
+                    else
+                    {
+                        _isWindGustActive = false;
+                    }
                 }
                 return;
             }
@@ -300,6 +326,30 @@ namespace Gameplay.Match.Hazards
             if (_pendingAct == ActivatableHazard.Wind)
                 _windSign = UnityEngine.Random.value < 0.5f ? -1f : 1f;
             _actWarn = tuning.warningSeconds;
+        }
+
+        /// <summary>
+        /// Alterna el viento en oleadas de ráfagas activas y pausas de calma (~5s cada una).
+        /// </summary>
+        private void TickWindGusts(float dt)
+        {
+            _windGustTimer -= dt;
+            if (_windGustTimer > 0f)
+                return;
+
+            _isWindGustActive = !_isWindGustActive;
+            if (_isWindGustActive)
+            {
+                // Inicia nueva oleada: el viento vuelve a soplar
+                _windGustTimer = Rand(tuning.windGustDurationMin, tuning.windGustDurationMax);
+                if (UnityEngine.Random.value < 0.35f)
+                    _windSign = -_windSign;
+            }
+            else
+            {
+                // Inicia pausa de calma: el viento descansa
+                _windGustTimer = Rand(tuning.windPauseDurationMin, tuning.windPauseDurationMax);
+            }
         }
 
         /// <summary>
@@ -382,7 +432,8 @@ namespace Gameplay.Match.Hazards
                 uniqueShow, uniqueWarn,
                 _activeAct, actWarn,
                 ballShow, ballWarn,
-                _windSign);
+                _windSign,
+                _isWindGustActive);
 
             if (changed)
             {
@@ -390,7 +441,8 @@ namespace Gameplay.Match.Hazards
                     (byte)uniqueShow, uniqueWarn,
                     (int)_activeAct, (int)actWarn,
                     (byte)ballShow, ballWarn,
-                    _windSign);
+                    _windSign,
+                    _isWindGustActive);
             }
         }
 

@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using Gameplay.Match.Arenas;
 using TMPro;
 using UnityEngine;
@@ -74,7 +74,11 @@ namespace Gameplay.Match.Hazards
                 CreateCameraSnow();
 
             if (ArenaHazardRuntime.Has(ActivatableHazard.Wind) && _windRoot != null)
+            {
                 OrientWindFx();
+                bool gustActive = ArenaHazardRuntime.IsWindGustActive;
+                SetParticlePlaying(_windRoot, gustActive);
+            }
 
             UpdateWindAudioPause();
         }
@@ -389,14 +393,21 @@ namespace Gameplay.Match.Hazards
             if (_windRoot == null)
                 return;
 
+            bool gustActive = on && ArenaHazardRuntime.IsWindGustActive;
+
             if (on)
             {
                 if (!_windRoot.activeSelf)
                     _windRoot.SetActive(true);
                 OrientWindFx();
-                SetParticlePlaying(_windRoot, true);
-                if (_windAudio != null && _windAudio.clip != null && !_windAudio.isPlaying)
-                    _windAudio.Play();
+                SetParticlePlaying(_windRoot, gustActive);
+                if (_windAudio != null && _windAudio.clip != null)
+                {
+                    if (gustActive && !_windAudio.isPlaying)
+                        _windAudio.Play();
+                    else if (!gustActive && _windAudio.isPlaying)
+                        _windAudio.Pause();
+                }
             }
             else
             {
@@ -538,11 +549,20 @@ namespace Gameplay.Match.Hazards
             if (_gameState == null)
                 _gameState = FindFirstObjectByType<GameStateManager>();
             bool paused = _gameState != null && _gameState.IsPaused;
+            bool gustActive = ArenaHazardRuntime.IsWindGustActive;
+
             _windAudio.volume = 0.55f * CapsuleArena.Core.Audio.SfxService.VolumeScale;
-            if (paused)
-                _windAudio.Pause();
+            if (paused || !gustActive)
+            {
+                if (_windAudio.isPlaying)
+                    _windAudio.Pause();
+            }
             else if (!_windAudio.isPlaying)
+            {
                 _windAudio.UnPause();
+                if (!_windAudio.isPlaying)
+                    _windAudio.Play();
+            }
         }
 
         /// <summary>
