@@ -23238,7 +23238,7 @@ MonoBehaviour:
   matchNameInput: {fileID: 2037647126}
   matchPasswordInput: {fileID: 1953906996}
   createButton: {fileID: 1451619872}
-  cancelCreateButton: {fileID: 678243405}
+  cancelCreateButton: {fileID: 2031333185}
   refreshButton: {fileID: 1575076853}
   roomsDropdown: {fileID: 237045085}
   joinButton: {fileID: 1876124482}
@@ -23887,7 +23887,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &2031333184
 RectTransform:
   m_ObjectHideFlags: 0

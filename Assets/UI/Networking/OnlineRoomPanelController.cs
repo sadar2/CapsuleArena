@@ -87,6 +87,7 @@ namespace CapsuleArena.UI.Networking
         [SerializeField] private MatchCreationController matchCreation;
 
         private OnlineQueueMode currentMode = OnlineQueueMode.OneVsOne;
+        private bool _isHostingRequested = false;
 
         // Cache de rooms para mapear dropdown index -> RoomDescriptor
         private readonly List<RoomDescriptor> cachedRooms = new();
@@ -94,7 +95,7 @@ namespace CapsuleArena.UI.Networking
         // Evita mostrar "No rooms available" antes del primer refresh real
         private bool hasRefreshedOnce = false;
 
-        // Solo letras, nÃºmeros y espacios.
+        // Solo letras, números y espacios.
         private static readonly Regex NameRegex = new Regex(@"^[A-Za-z0-9 ]+$", RegexOptions.Compiled);
 
         /// <summary>
@@ -108,20 +109,35 @@ namespace CapsuleArena.UI.Networking
             if (matchCreation == null)
                 matchCreation = FindFirstObjectByType<MatchCreationController>(FindObjectsInactive.Include);
 
-            if (hostTabButton) hostTabButton.onClick.AddListener(OpenHostTab);
-            if (joinTabButton) joinTabButton.onClick.AddListener(OpenJoinTab);
-
-            if (createButton) createButton.onClick.AddListener(OnCreateClicked);
-            if (cancelCreateButton) cancelCreateButton.onClick.AddListener(OnCancelCreateClicked);
+            if (joinTabButton == null && panelOnlineRoom != null)
+            {
+                var jb = panelOnlineRoom.transform.Find("JoinButton")?.GetComponent<Button>();
+                if (jb != null) joinTabButton = jb;
+            }
 
             if (panelHostingCreation != null)
             {
                 var innerCancel = panelHostingCreation.transform.Find("CancelCreateButton")?.GetComponent<Button>();
-                if (innerCancel != null && innerCancel != cancelCreateButton)
+                if (innerCancel != null)
                 {
-                    innerCancel.onClick.RemoveAllListeners();
-                    innerCancel.onClick.AddListener(OnCancelCreateClicked);
+                    cancelCreateButton = innerCancel;
                 }
+            }
+
+            if (hostTabButton) hostTabButton.onClick.AddListener(OpenHostTab);
+            if (joinTabButton) joinTabButton.onClick.AddListener(OpenJoinTab);
+
+            if (createButton)
+            {
+                createButton.onClick.RemoveListener(OnCreateClicked);
+                createButton.onClick.AddListener(OnCreateClicked);
+            }
+
+            if (cancelCreateButton)
+            {
+                cancelCreateButton.onClick.RemoveListener(OnCancelCreateClicked);
+                cancelCreateButton.onClick.AddListener(OnCancelCreateClicked);
+                cancelCreateButton.gameObject.SetActive(false);
             }
 
             if (refreshButton) refreshButton.onClick.AddListener(OnRefreshClicked);
@@ -220,6 +236,10 @@ namespace CapsuleArena.UI.Networking
                 hasRefreshedOnce = false;
                 ClearDropdownUI();
 
+                _isHostingRequested = false;
+                if (cancelCreateButton) cancelCreateButton.gameObject.SetActive(false);
+                if (joinTabButton) joinTabButton.gameObject.SetActive(true);
+
                 // Por defecto, tanto PanelHostingCreation como PanelJoiningMatch permanecen desactivados
                 panelHostingCreation?.SetActive(false);
                 panelJoiningMatch?.SetActive(false);
@@ -253,7 +273,19 @@ namespace CapsuleArena.UI.Networking
 
             SetError("");
             SetStatus("Host: configure match and create room.");
-            RefreshCreateButtonVisibility();
+
+            if (!_isHostingRequested)
+            {
+                if (cancelCreateButton) cancelCreateButton.gameObject.SetActive(false);
+                if (joinTabButton) joinTabButton.gameObject.SetActive(true);
+                RefreshCreateButtonVisibility();
+            }
+            else
+            {
+                if (createButton) createButton.gameObject.SetActive(false);
+                if (cancelCreateButton) cancelCreateButton.gameObject.SetActive(true);
+                if (joinTabButton) joinTabButton.gameObject.SetActive(false);
+            }
         }
 
         /// <summary>
@@ -305,21 +337,36 @@ namespace CapsuleArena.UI.Networking
             string pw = matchPasswordInput ? (matchPasswordInput.text ?? "") : "";
             pw = pw.Trim();
 
+            _isHostingRequested = true;
+            if (createButton) createButton.gameObject.SetActive(false);
+            if (joinTabButton) joinTabButton.gameObject.SetActive(false);
+            if (cancelCreateButton) cancelCreateButton.gameObject.SetActive(true);
+
             SetError("");
             SetStatus("Creando sala en el servidor...");
             svc.CreateAndHost(name, currentMode, pw);
         }
 
         /// <summary>
-        /// Limpia los campos de texto de creación y oculta el subpanel de creación de sala.
+        /// Cancela la creación de sala en curso, oculta CancelCreateButton y reactiva JoinButton y CreateButton según validación.
         /// </summary>
         private void OnCancelCreateClicked()
         {
-            if (matchNameInput) matchNameInput.text = "";
-            if (matchPasswordInput) matchPasswordInput.text = "";
-            panelHostingCreation?.SetActive(false);
+            _isHostingRequested = false;
+
+            var svc = OnlineLobbyService2.Instance;
+            if (svc != null && (svc.State == OnlineLobbyState2.Hosting || svc.State == OnlineLobbyState2.InLobby))
+            {
+                svc.RequestLeave();
+            }
+
+            if (cancelCreateButton) cancelCreateButton.gameObject.SetActive(false);
+            if (joinTabButton) joinTabButton.gameObject.SetActive(true);
+
             SetError("");
             SetStatus("");
+
+            RefreshCreateButtonVisibility();
         }
 
         /// <summary>
@@ -439,6 +486,13 @@ namespace CapsuleArena.UI.Networking
         private void HandleError(string msg)
         {
             SetError(msg);
+            if (_isHostingRequested)
+            {
+                _isHostingRequested = false;
+                if (cancelCreateButton) cancelCreateButton.gameObject.SetActive(false);
+                if (joinTabButton) joinTabButton.gameObject.SetActive(true);
+                RefreshCreateButtonVisibility();
+            }
         }
 
         /// <summary>
@@ -454,6 +508,10 @@ namespace CapsuleArena.UI.Networking
         /// </summary>
         private void ForceClosedState()
         {
+            _isHostingRequested = false;
+            if (cancelCreateButton) cancelCreateButton.gameObject.SetActive(false);
+            if (joinTabButton) joinTabButton.gameObject.SetActive(true);
+
             panelHostingCreation?.SetActive(false);
             panelJoiningMatch?.SetActive(false);
 
@@ -535,11 +593,17 @@ namespace CapsuleArena.UI.Networking
 
         /// <summary>
         /// Reevalúa si el botón CreateButton debe mostrarse u ocultarse.
-        /// Condición: MatchNameInput y MatchPasswordInput tienen cada uno 4 o más caracteres.
+        /// Condición: MatchNameInput y MatchPasswordInput tienen cada uno 4 o más caracteres y no hay creación en curso.
         /// </summary>
         private void RefreshCreateButtonVisibility()
         {
             if (createButton == null) return;
+
+            if (_isHostingRequested)
+            {
+                createButton.gameObject.SetActive(false);
+                return;
+            }
 
             bool nameOk = matchNameInput != null && matchNameInput.text.Length >= 4;
             bool passOk = matchPasswordInput != null && matchPasswordInput.text.Length >= 4;
