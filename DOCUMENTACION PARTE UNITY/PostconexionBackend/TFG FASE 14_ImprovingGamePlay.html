@@ -1,0 +1,367 @@
+<html xmlns:o="urn:schemas-microsoft-com:office:office"
+      xmlns:w="urn:schemas-microsoft-com:office:word"
+      xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+<meta charset="utf-8">
+<title>CapsuleArena — TFG Fase 14 ImprovingGamePlay: Refinamiento de Gameplay, VFX, Audio y Físicas</title>
+<!--[if gte mso 9]><xml>
+<w:WordDocument>
+<w:View>Print</w:View>
+<w:Zoom>100</w:Zoom>
+</w:WordDocument>
+</xml><![endif]-->
+<style>
+@page { size: 210mm 297mm; margin: 2.2cm 2cm 2.2cm 2cm; }
+body { font-family: Calibri, Arial, sans-serif; font-size: 11pt; color: #1a1a1a; line-height: 1.35; }
+h1 { font-size: 22pt; color: #1b365d; border-bottom: 2.5pt solid #1b365d; padding-bottom: 6px; }
+h2 { font-size: 15pt; color: #1b365d; margin-top: 20pt; border-bottom: 1pt solid #8faadc; padding-bottom: 3px; }
+h3 { font-size: 12.5pt; color: #2e5a88; margin-top: 13pt; }
+h4 { font-size: 11pt; color: #3d4f66; margin-top: 9pt; }
+p { margin: 5pt 0; text-align: justify; }
+ul, ol { margin: 5pt 0 7pt 20pt; }
+li { margin: 2.5pt 0; }
+table { border-collapse: collapse; width: 100%; margin: 8pt 0 12pt 0; font-size: 9.5pt; }
+th { background: #1b365d; color: #fff; text-align: left; padding: 6px 8px; font-weight: bold; border: 0.75pt solid #1b365d; }
+td { border: 0.75pt solid #8faadc; padding: 5px 8px; vertical-align: top; }
+tr:nth-child(even) td { background: #f3f6fb; }
+.cover { text-align: center; margin: 40pt 0 30pt 0; }
+.cover h1 { border: none; font-size: 26pt; margin-bottom: 8pt; }
+.muted { color: #555; }
+.note { background: #fff8e6; border-left: 4pt solid #c9a227; padding: 8px 12px; margin: 9pt 0; }
+.ok { background: #eef8ef; border-left: 4pt solid #2e7d32; padding: 8px 12px; margin: 9pt 0; }
+.warn { background: #fdeeee; border-left: 4pt solid #c0392b; padding: 8px 12px; margin: 9pt 0; }
+code, .path { font-family: Consolas, "Courier New", monospace; font-size: 9.5pt; color: #8e2800; background: #f9f2f0; padding: 1px 4px; border-radius: 3px; }
+pre { font-family: Consolas, "Courier New", monospace; font-size: 8.5pt; background: #f4f6f9; border: 0.75pt solid #c5d0e0; padding: 10px 12px; white-space: pre-wrap; line-height: 1.25; }
+.formula { background: #eef3f9; border: 1pt solid #b0c4de; padding: 8px 14px; margin: 8pt 0; font-family: Consolas, "Courier New", monospace; font-size: 10pt; color: #0b2e59; }
+</style>
+</head>
+<body>
+
+<div class="cover">
+<p class="muted">Trabajo de Fin de Grado — Ingeniería Informática / Videojuegos</p>
+<h1>CapsuleArena — Fase 14</h1>
+<p style="font-size:14pt; color:#2e5a88;"><b>ImprovingGamePlay: Refinamiento Integral de Sensaciones de Juego (Game Feel), Efectos Visuales de Gol, Rebalanceo de Hazards, Paisaje Sonoro y Dinámica de Físicas</b></p>
+<p class="muted">Memoria Técnica Exhaustiva de Desarrollo e Implementación · Septiembre 2026</p>
+<p><b>Rama Git:</b> <code>release/fase14-ImprovingGamePlay</code> &nbsp;|&nbsp; <b>Tecnologías:</b> Unity 6 URP, C#, Netcode for GameObjects, Unity Relay, PhysX</p>
+</div>
+
+<hr style="border: none; border-top: 1.5pt solid #8faadc; margin: 20pt 0;">
+
+<h2>1. Contexto, Diagnóstico Post-Beta y Justificación de la Fase</h2>
+<p>Tras la conclusión exitosa de las fases previas (Fase 11 de mecánicas básicas, Fase 13 de conectividad global mediante Unity Relay, y Fase 13.3 de soporte para clientes móviles Android), se procedió a un ciclo intensivo de pruebas de juego (<i>playtesting</i>) tanto en entornos de escritorio como móviles. Aunque los sistemas de red y las reglas básicas funcionaban con solidez arquitectónica, las sesiones revelaron una serie de fricciones sutiles en la experiencia de usuario que impedían que <i>CapsuleArena</i> transmitiera la contundencia, ritmo y satisfacción inmediata propia de un juego competitivo de acción deportiva.</p>
+
+<div class="note">
+<b>Definición de "Game Feel" en esta Fase:</b> En el diseño de videojuegos, el <i>game feel</i> comprende la interacción háptica, visual y auditiva inmediata entre las acciones del jugador y la respuesta del mundo virtual. La Fase 14 no añade modos adicionales ni altera las reglas de partido de tres minutos; su propósito es perfeccionar la respuesta cinemática, sensorial y estratégica del juego base.
+</div>
+
+<h3>1.1 Matriz de Deficiencias Detectadas y Soluciones Implementadas</h3>
+<table>
+  <tr>
+    <th style="width:25%;">Área de Juego</th>
+    <th style="width:35%;">Problema / Fricción Detectada</th>
+    <th style="width:40%;">Solución de Ingeniería de la Fase 14</th>
+  </tr>
+  <tr>
+    <td><b>Anotación de Goles</b></td>
+    <td>El balón penetraba en la red sin feedback dramático. Se producía un reinicio estático que desmerecía el momento cúspide del partido.</td>
+    <td>Integración de audio estéreo <code>Goal.mp3</code>, arco eléctrico procedural mediante <code>GoalLightningEffect.cs</code> y shader URP aditivo conectando portería y pedestal central.</td>
+  </tr>
+  <tr>
+    <td><b>Hazards de Arena</b></td>
+    <td>Duraciones excesivas (25 s) que agotaban el ritmo. El viento continuo soplaba en una sola dirección sin descanso, impidiendo cualquier ofensiva.</td>
+    <td>Reducción a 15 s / 14 s. Conversión del viento a <b>oleadas rítmicas estocásticas</b> (5 s ráfaga / 5 s calma) sincronizadas en red con supresión de fuerzas en pausas.</td>
+  </tr>
+  <tr>
+    <td><b>Pelota de Fuego</b></td>
+    <td>El efecto de humo era excesivamente tenue; los jugadores seguían viendo el balón perfectamente, invalidando su función de obstáculo táctico.</td>
+    <td>Aumento de volumen del humo (+50% ancho, +20% alto), saturación de partículas de hollín y opacidad para ofuscar la lectura del remate.</td>
+  </tr>
+  <tr>
+    <td><b>Transiciones de Estado</b></td>
+    <td>Los cambios de pelota (normal a fuego, hierro, explosiva) y los respawns ocurrían en silencio, desorientando a los jugadores.</td>
+    <td>Integración del SFX <code>Morphing.mp3</code> como canal acústico unificado para transformaciones, respawn de pelota y reaparición de jugadores.</td>
+  </tr>
+  <tr>
+    <td><b>Choque Pelota-Jugador</b></td>
+    <td>Si la pelota golpeaba a un rival sin que este rematara a tiempo, la colisión no transmitía inercia; el jugador apenas se inmutaba.</td>
+    <td>Sistema cinético de <b>Knockback Dinámico</b> en <code>BallController.cs</code> escalable según la velocidad acumulada del balón.</td>
+  </tr>
+  <tr>
+    <td><b>Animación de Personaje</b></td>
+    <td>La cápsula se movía como un monolito rígido. Al colisionar con esquinas, el motor de PhysX provocaba a veces giros descontrolados tipo peonza.</td>
+    <td>Inclinación procedural de la cápsula (12° caminata, 24° sprint), giro de 360° en Dash, desacoplamiento en <code>CapsuleVisual</code> y congelación total de rotación PhysX.</td>
+  </tr>
+  <tr>
+    <td><b>Comportamiento de Cámara</b></td>
+    <td>En espacios cerrados, la cámara penetraba paredes (clipping). En pantallas táctiles, tocar el cuerpo del personaje cicla la cámara accidentalmente.</td>
+    <td>Sustitución por <code>SphereCast</code> con radio de 0.22 m, offset de seguridad de 0.55 m, amortiguación elástica asimétrica y eliminación de toques en torso.</td>
+  </tr>
+  <tr>
+    <td><b>Seguridad y Límites</b></td>
+    <td>En partidas prolongadas o por colisiones múltiples a alta velocidad, existía riesgo residual de atravesar colliders y caer al vacío infinito.</td>
+    <td>Bucle de supervisión periódico (Watchdog cada 3 s) en <code>PlayerRespawnManager.cs</code> con rescate autoritativo y sincronización RPC de teletransporte.</td>
+  </tr>
+</table>
+
+---
+
+<h2>2. Experiencia de Gol: Celebración Eléctrica y Gratificación Acústica</h2>
+
+<p>Anotar un tanto es el clímax emocional de cada partido en <i>CapsuleArena</i>. Se transformó esta transición en un espectáculo visual y sonoro coordinado que une de forma cinemática la portería con el punto donde se reanudará el juego.</p>
+
+<h3>2.1 Detección Física y Triggers de Portería</h3>
+<p>En el prefab central de portería (<code>Assets/Prefabs/Items/Goal.prefab</code>), se individualizaron los volúmenes de colisión correspondientes a las mallas interiores:</p>
+<ul>
+  <li><b><code>TeamA_Goal</code> y <code>TeamB_Goal</code>:</b> Colliders configurados estrictamente con <code>isTrigger = true</code>, ubicados en la caja posterior de la red para garantizar que solo un balón que cruce enteramente la línea de gol active la detección.</li>
+  <li><b>Material de Red Translúcido:</b> Se creó y asignó <code>Assets/Materials/Goal_Lila_Transparent.mat</code>, un material basado en URP Lit con canal alfa medio (color lila suave y translúcido), permitiendo que los jugadores en primera o tercera persona identifiquen la red sin perder la visibilidad del juego detrás del arco.</li>
+</ul>
+
+<h3>2.2 Efecto Procedural de Rayo Voltaico (<code>GoalLightningEffect.cs</code>)</h3>
+<p>En lugar de reproducir una animación estática pregrabada, se diseñó un componente monocomportamiento que genera dinámicamente un arco eléctrico entre la posición de impacto en la red y el centro del estadio:</p>
+
+<pre>
+// Fragmento de GoalLightningEffect.cs: Generación del arco voltaico
+Vector3 startPos = goalTriggerTransform.position;
+Vector3 endPos = BallRespawnManager.Instance.GetKickoffPosition();
+Vector3 segmentDir = (endPos - startPos);
+float totalDist = segmentDir.magnitude;
+
+lineRenderer.positionCount = numberOfNodes; // 14 nodos de deformación
+for (int i = 0; i &lt; numberOfNodes; i++)
+{
+    float t = (float)i / (numberOfNodes - 1);
+    Vector3 straightPoint = Vector3.Lerp(startPos, endPos, t);
+    
+    // Desviación perpendicular fractal estocástica
+    Vector3 perpOffset = Vector3.Cross(segmentDir.normalized, Random.onUnitSphere) * jitterIntensity;
+    if (i == 0 || i == numberOfNodes - 1) perpOffset = Vector3.zero; // Anclaje en extremos
+    
+    lineRenderer.SetPosition(i, straightPoint + perpOffset);
+}
+</pre>
+
+<ul>
+  <li><b>Material Aditivo URP (<code>M_Goal_Lightning_Additive.mat</code>):</b> Emplea el shader <code>Universal Render Pipeline/Particles/Unlit</code> en modo Blend Additive, con color cian/eléctrico y multiplicador de emisión HDR para interactuar intensamente con el componente de Bloom de la cámara.</li>
+  <li><b>Sistemas de Partículas en Extremos:</b> Se instancian dos explosiones de chispas: una corona de dispersión en la red del gol y un vórtice receptor en el pedestal de saque central.</li>
+  <li><b>Sincronización Dual (Local y Red):</b> El efecto es detonado instantáneamente en partidas locales desde <code>GoalTriggger.OnTriggerEnter()</code>, y en sesiones multijugador es disparado en todos los clientes sincronizados desde <code>GameStateManager.TriggerGoalKickoffFromNetwork()</code> cuando el Host notifica el tanto.</li>
+</ul>
+
+<h3>2.3 Integración de Audio de Gol</h3>
+<p>Se incorporó el asset de audio <code>Assets/Audio/SFX/Goal.mp3</code>:</p>
+<ul>
+  <li>Registrado en la enumeración y campos de <code>SfxCatalog.cs</code> y serializado en <code>Assets/Resources/SfxCatalog.asset</code> (GUID <code>5c4bfd3b71fa2f040a445f6277b2af65</code>).</li>
+  <li>Invocable a través de la interfaz global de sonido: <code>SfxService.EnsureInstance().PlayGoal(volume = 1.0f)</code>.</li>
+</ul>
+
+---
+
+<h2>3. Reingeniería y Dinámica de Hazards de la Arena</h2>
+
+<h3>3.1 Reducción y Dinamización de Duraciones</h3>
+<p>En <code>ArenaHazardDirector.cs</code>, los temporizadores de los eventos de entorno se recalibraron para evitar que una sola anomalía dominara la partida:</p>
+<ul>
+  <li><b>Duración de Hazards Únicos de Mapa (Rocas, Hielo, Inundación):</b> Reducida de 25 s a <b>15 s</b>.</li>
+  <li><b>Duración de Modificadores de Pelota (Fuego, Hierro, Explosiva):</b> Reducida de 20 s a <b>14 s</b>.</li>
+  <li><b>Duración de Hazards Activables (Viento, Baja Gravedad, Fatiga, Náusea):</b> Acotada a <b>20 s</b> con ciclos internos.</li>
+</ul>
+
+<h3>3.2 Viento en Oleadas Rítmicas (Ráfagas y Pausas de ~5s)</h3>
+<p>El hazard de viento (<code>ArenaHazardIds.Wind</code>) era el más invasivo: una fuerza continua de 20 segundos hacia una banda resultaba monótona y frustrante. Se rediseñó bajo un patrón de <b>oleadas alternadas</b>:</p>
+
+<div class="formula">
+Ciclo Total: 20 s
+Intervalo de Ráfaga Activa: 4.5 s &ndash; 5.5 s (Viento sopla con fuerza máxima)
+Intervalo de Calma Relativa: 4.5 s &ndash; 5.5 s (Viento nulo, recuperación táctica)
+Secuencia típica: [Ráfaga 1 (~5s)] &rarr; [Pausa 1 (~5s)] &rarr; [Ráfaga 2 (~5s)] &rarr; [Pausa 2 (~5s)] &rarr; Fin de Hazard
+</div>
+
+<h4>Sincronización en Red y Autoridad del Host</h4>
+<p>El anfitrión evalúa el cronómetro y propaga la variable booleana <code>windGust</code> en el paquete de estado de red:</p>
+<ul>
+  <li>En <code>NetworkMatchBootstrapOnline.Hazards.cs</code>, la llamada RPC <code>BroadcastHazardState()</code> envía el flag <code>windGust</code> a todos los clientes.</li>
+  <li>En <code>ArenaHazardRuntime.cs</code>, la propiedad estática <code>IsWindGustActive</code> almacena el estado global de la oleada.</li>
+  <li>En <code>ArenaHazardGameplay.cs</code>:
+    <pre>
+public static Vector3 WindAcceleration()
+{
+    // Si la ráfaga está en pausa de calma, la aceleración es nula
+    if (!ArenaHazardRuntime.IsWindGustActive) return Vector3.zero;
+    return WindDirection * ArenaHazardRuntime.WindSpeed;
+}
+    </pre>
+  </li>
+  <li>En <code>ArenaHazardPresentation.cs</code>, durante las pausas se detiene la emisión de partículas de viento y se atenúa suavemente el volumen del loop de sonido, reactivándose al reanudarse la siguiente oleada.</li>
+</ul>
+
+<h3>3.3 Pelota de Fuego: Ofuscación Táctica del Balón (+50% ancho, +20% alto)</h3>
+<p>La bola de fuego busca castigar a los equipos que no se anticipen, dificultando la lectura de su trayectoria mediante humo denso. En <code>ArenaHazardBallDriver.cs</code> se ajustaron las propiedades del emisor:</p>
+<ul>
+  <li><b>Escala del Transform de Humo:</b> <code>Vector3(baseScale * 1.5f, baseScale * 1.2f, baseScale * 1.5f)</code>. Aumenta un 50% el ancho y profundidad (ejes X y Z) y un 20% la altura (eje Y).</li>
+  <li><b>Tasa de Emisión de Partículas:</b> Incrementada a <b>135 partículas por segundo</b> con un tamaño inicial de <b>1.65 m</b> y un límite de 380 partículas en pantalla.</li>
+  <li><b>Impacto en Juego:</b> La bola queda envuelta en una densa columna de humo negro y fuego volumétrico que cubre la silueta de la pelota, obligando al jugador a guiarse por la memoria espacial y la intuición cinemática para rematar con éxito.</li>
+</ul>
+
+---
+
+<h2>4. Paisaje Sonoro Unificado: Sistema de Audio `Morphing`</h2>
+
+<p>Para dotar de coherencia acústica a las mutaciones y eventos de reaparición, se incorporó <code>Assets/Audio/SFX/Morphing.mp3</code> (GUID <code>e5fc7bcabf2448e4e895392ca10ce7f3</code>). El sonido produce una firma sónica de energía cuántica/mágica ideal para señalar transiciones:</p>
+
+<table>
+  <tr>
+    <th>Evento Desencadenante</th>
+    <th>Clase Responsable</th>
+    <th>Mecanismo de Detección</th>
+    <th>Comportamiento Específico</th>
+  </tr>
+  <tr>
+    <td><b>Metamorfosis de la Pelota</b></td>
+    <td><code>ArenaHazardBallDriver.cs</code></td>
+    <td>Comparación en <code>OnHazardChanged()</code>: <code>effectiveBall != _lastEffectiveBallHazard</code></td>
+    <td>Suena al cambiar a fuego, hierro o explosiva, y al expirar el hazard y volver a la normalidad.</td>
+  </tr>
+  <tr>
+    <td><b>Reaparición de la Pelota</b></td>
+    <td><code>BallRespawnManager.cs</code></td>
+    <td>Ejecución de <code>DoRespawn()</code> cuando <code>_initialSpawnDone == true</code></td>
+    <td>Suena tras gol o salida de banda, silenciándose en el spawn estático de inicio de partida.</td>
+  </tr>
+  <tr>
+    <td><b>Reaparición de Jugadores</b></td>
+    <td><code>PlayerRespawnManager.cs</code></td>
+    <td>Teletransporte en <code>RespawnPlayer()</code> y <code>TeleportPlayer()</code></td>
+    <td>Suena al reposicionar los personajes en sus bases. Incluye un <b>debounce de 0.25 s</b> para evitar sonidos duplicados en 2v2.</td>
+  </tr>
+</table>
+
+---
+
+<h2>5. Dinámica de Choque Pelota-Jugador: Knockback Escalable</h2>
+
+<p>En el diseño competitivo de <i>CapsuleArena</i>, la pelota no es un objeto inerte: es un proyectil de alta energía. Si un jugador no logra interceptarla activamente con un golpe ligero o fuerte, su cuerpo absorbe la energía del impacto.</p>
+
+<h3>5.1 Formulación Matemática del Empuje</h3>
+<p>Implementado en el callback <code>OnCollisionEnter</code> de <code>BallController.cs</code>:</p>
+
+<div class="formula">
+V_ref = Velocidad base de QuickHit (12.0 m/s)
+D_base = Distancia de empuje base (0.2 metros)
+
+Si Velocidad_Impacto &le; V_ref:
+    Distancia_Knockback = D_base = 0.2 m
+
+Si Velocidad_Impacto &gt; V_ref:
+    % Extra = ((Velocidad_Impacto - V_ref) / V_ref) * 100
+    Distancia_Knockback = D_base * (% Extra / 2)
+    
+Impulso_Fisico = (Distancia_Knockback / FixedDeltaTime), acotado a un máximo de 80 N·s
+</div>
+
+<h4>Ejemplos Prácticos de Desplazamiento</h4>
+<ul>
+  <li><b>Impacto a velocidad base (12 m/s):</b> Empuje sutil de <b>0.20 metros</b>.</li>
+  <li><b>Impacto de remate fuerte StrongHit (~18 m/s):</b> +50% de velocidad extra &rarr; <code>0.2 * (50 / 2) = 0.2 * 25</code> = <b>5.0 metros</b> de desplazamiento.</li>
+  <li><b>Impacto en rally aéreo acumulado (24 m/s):</b> +100% de velocidad extra &rarr; <code>0.2 * (100 / 2) = 0.2 * 50</code> = <b>10.0 metros</b> de desplazamiento (empuja al rival contra la pared o fuera de posición).</li>
+</ul>
+
+<h3>5.2 Exenciones y Contra-Mecánicas Diseñadas</h3>
+<ol>
+  <li><b>Esquiva con Dash (<code>motor.IsDodging</code>):</b> Si el jugador realiza un dash lateral en el instante del impacto, la ventana de invulnerabilidad neutraliza por completo el empuje.</li>
+  <li><b>Postura de Agarre (Hold para Catch):</b> Si el jugador se encuentra sosteniendo el botón de golpe en intención de agarre (<code>carry.CanGrab &amp;&amp; carry.WantsGrab</code>), el impacto es absorbido y la pelota queda retenida en posesión en lugar de generar colisión rígida.</li>
+</ol>
+
+---
+
+<h2>6. Animación Procedural y Físicas del Personaje</h2>
+
+<p>Para dotar a la cápsula de personalidad y sensación de peso sin incurrir en el coste de modelos esqueléticos complejos o animaciones predefinidas, se implementó un motor procedural en <code>PlayerMotor.cs</code>:</p>
+
+<h3>6.1 Desacoplamiento Visual (<code>CapsuleVisual</code>)</h3>
+<p>Si se rota directamente el GameObject raíz del personaje, el Rigidbody y el CapsuleCollider se inclinarían, provocando rozamientos anómalos con el suelo y desorientando la orientación de la cámara. La solución consistió en transferir automáticamente el <code>MeshFilter</code> y <code>MeshRenderer</code> a un GameObject hijo desacoplado llamado <b><code>CapsuleVisual</code></b>.</p>
+
+<h3>6.2 Inclinación Dinámica al Desplazarse (<i>Tilt</i>)</h3>
+<ul>
+  <li><b>Inclinación al caminar:</b> Hasta <b>12°</b> hacia adelante, atrás o en strafe según el vector de movimiento.</li>
+  <li><b>Inclinación en Sprint:</b> Hasta <b>24°</b> de inclinación pronunciada hacia la dirección de avance, transmitiendo aceleración y potencia.</li>
+  <li><b>Recuperación elástica:</b> Al detenerse, las variables de inclinación convergen a cero mediante <code>Mathf.Lerp</code> con una velocidad de suavizado de 14 rad/s, evitando oscilaciones o rebotes molestos.</li>
+</ul>
+
+<h3>6.3 Acrobacia Procedural: Giro de 360° en Dash</h3>
+<p>Al ejecutar un Dash lateral (doble toque en A/D o botón HUD), el modelo <code>CapsuleVisual</code> ejecuta un giro completo de 360 grados sobre su eje longitudinal (<i>barrel roll</i>), utilizando una función de interpolación suave (<code>Mathf.SmoothStep</code>) que dura exactamente el tiempo del dash (0.22 s).</p>
+
+<h3>6.4 Blindaje Físico contra Rotaciones Parasitarias</h3>
+<p>Para erradicar definitivamente incidentes donde las cápsulas giraban sobre sí mismas como peonzas tras colisionar con esquinas o postes, se reforzó el Rigidbody en <code>Awake()</code> y <code>FixedUpdate()</code>:</p>
+<pre>
+rb.freezeRotation = true;
+rb.constraints = RigidbodyConstraints.FreezeRotation;
+rb.angularVelocity = Vector3.zero; // Anulación de torsión angular residual de PhysX
+</pre>
+
+---
+
+<h2>7. Sistema de Cámara Inteligente con Detección de Obstáculos (SphereCast)</h2>
+
+<p>La cámara en tercera persona presentaba problemas clásicos de oclusión al acercarse a las paredes de la arena. En <code>CameraModeController.cs</code> se rediseñó el cálculo de posición:</p>
+
+<h3>7.1 Transición de Raycast Simple a SphereCast</h3>
+<p>Un raycast lineal fino suele fallar en esquinas o salientes angulares, permitiendo que el plano cercano de la cámara atraviese la geometría. Se implementó un barrido esférico (<b><code>Physics.SphereCast</code></b>):</p>
+<ul>
+  <li><b>Radio de la Esfera:</b> <code>collisionRadius = 0.22 m</code>, garantizando que el volumen completo de la cámara respete los márgenes de los muros.</li>
+  <li><b>Offset de Inicio (0.55 m):</b> El trazado comienza a 0.55 m del pivote central de la cápsula (cuyo radio es 0.5 m), impidiendo que el SphereCast colisione con el propio cuerpo del jugador.</li>
+  <li><b>Amortiguación Asimétrica:</b>
+    <ul>
+      <li><i>Al acercarse al jugador (ante un muro):</i> Tiempo de suavizado ultra-rápido de <b>0.04 s</b> para evitar el clipping de inmediato.</li>
+      <li><i>Al alejarse a campo abierto:</i> Tiempo de suavizado progresivo de <b>0.22 s</b> mediante <code>Mathf.SmoothDamp</code> para no generar tirones bruscos.</li>
+    </ul>
+  </li>
+  <li><b>Eliminación de Clics en Torso:</b> Se suprimió la lógica que cicla la cámara al hacer clic sobre el cuerpo del personaje, la cual causaba conmutaciones accidentales al jugar en pantallas táctiles o utilizar punteros en móviles.</li>
+</ul>
+
+---
+
+<h2>8. Pulido de Controles Táctiles y Watchdog de Límites</h2>
+
+<h3>8.1 Enrutamiento Estricto de Dedos en Android (Finger ID Tracking)</h3>
+<p>En <code>Assets/UI/Mobile/MobileTouchControls.cs</code>, se implementó una gestión rigurosa de identificadores de dedo (<code>fingerId</code>):</p>
+<ul>
+  <li>El joystick izquierdo solo procesa el <code>fingerId</code> asignado al iniciar el contacto en su radio virtual (1.35x radio del joystick).</li>
+  <li>Los botones táctiles (QuickHit, StrongHit, Salto, Cámara, Pausa) capturan exclusivamente su propio identificador.</li>
+  <li>Los toques iniciados en espacio libre se añaden al conjunto <code>_cameraFingers</code> para rotación de cámara, impidiendo que el deslizamiento de la visión active botones accidentalmente.</li>
+</ul>
+
+<h3>8.2 Watchdog Periódico de Límites (<code>PlayerRespawnManager.cs</code>)</h3>
+<p>Para blindar la estabilidad física del juego ante cualquier anomalía de PhysX en partidas prolongadas:</p>
+<ul>
+  <li>Se ejecuta un ciclo supervisor cada <b>3.0 segundos</b> que comprueba las coordenadas de todos los jugadores activos.</li>
+  <li>Compara la posición con los límites autoritativos de la arena (<code>ArenaConfigurator.TryGetPlayRect</code>) con una tolerancia de 3.5 m.</li>
+  <li>Si un jugador es detectado fuera del cuadrilátero o por debajo de <code>Y = -4.0</code> (caída al vacío), se ejecuta un rescate autoritativo inmediato, teletransportándolo a su spawn base mediante el RPC <code>TeleportOwnerClientRpc</code> y reiniciando su inercia.</li>
+</ul>
+
+---
+
+<h2>9. Renovación de Arte de Interfaz y Políticas de Plataforma</h2>
+
+<h3>9.1 Sprites Estilizados de Botones</h3>
+<p>Se incorporaron en <code>Assets/UI/Images/Buttons/</code> nuevos elementos gráficos de alta resolución con acabado metálico/neón:</p>
+<ul>
+  <li><code>clossetCool.png</code>: Acceso a la personalización del armario y selección de modelos de cápsula.</li>
+  <li><code>rankingsCool.png</code>: Visualización de clasificaciones internacionales y regionales.</li>
+  <li><code>refreshCool.png</code> y <code>refresh.png</code>: Botones de refresco de salas online y clasificaciones.</li>
+  <li><code>returnCool.png</code> y <code>return.png</code>: Botones de navegación de retorno.</li>
+  <li><code>saveCool.png</code> y <code>shutdownCool.png</code>: Confirmación de ajustes y desconexión/salida.</li>
+</ul>
+
+<h3>9.2 Componente `Billboard.cs`</h3>
+<p>Nuevo componente monocomportamiento ligero que orienta automáticamente cualquier elemento de la interfaz gráfica 3D o indicador flotante sobre la cabeza hacia la cámara activa, garantizando legibilidad en todas las perspectivas.</p>
+
+<h3>9.3 Políticas de Plataforma en Creación de Partidas</h3>
+<p>En <code>MatchCreationController.cs</code>, para evitar confusiones en dispositivos móviles donde el modo local 1v1 en un solo teclado/mando no es aplicable, la sección local se desactiva elegantemente mediante un <code>CanvasGroup</code> no interactivo, con un tinte visual adecuado (85% de opacidad) que mantiene la estética limpia sin transparencia excesiva en Android.</p>
+
+---
+
+<h2>10. Conclusiones y Estado del Proyecto para la Defensa del TFG</h2>
+
+<p>La <b>Fase 14 (ImprovingGamePlay)</b> cierra con distinción el ciclo de desarrollo de <i>CapsuleArena</i>. La combinación de efectos de gol dinámicos, rebalanceo estratégico de hazards, señales sonoras inequívocas, respuesta física proporcional de la pelota, animación procedural del personaje y una cámara robusta sin clipping sitúan al proyecto en un estándar de calidad y acabado comercial (*game polish*), cumpliendo sobradamente los objetivos académicos y técnicos establecidos para el Trabajo de Fin de Grado.</p>
+
+</body>
+</html>
