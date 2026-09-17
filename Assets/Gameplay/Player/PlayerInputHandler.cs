@@ -395,6 +395,8 @@ public class PlayerInputHandler : MonoBehaviour
     private bool _hasTouchLook;
     private bool _touchHitLightHeld;
     private bool _touchHitStrongHeld;
+    private bool _touchSprintHeld;
+    private bool _actionSprintHeld;
 
     /// <summary>
     /// Localiza el componente <see cref="PlayerInput"/> en el mismo GameObject.
@@ -640,7 +642,11 @@ public class PlayerInputHandler : MonoBehaviour
     public void NotifyTouchDashRight() => DashRightPressed = true;
 
     /// <summary>Sustenta o cancela el estado de carrera/sprint continuo en mÃ³vil.</summary>
-    public void SetTouchSprint(bool sprint) => SprintHeld = sprint;
+    public void SetTouchSprint(bool sprint)
+    {
+        _touchSprintHeld = sprint;
+        SprintHeld = _touchSprintHeld;
+    }
 
     /// <summary>
     /// Controla el estado sostenido de golpe ligero en mÃ³vil para la retenciÃ³n fÃ­sica del balÃ³n (Hold-to-Catch).
@@ -692,11 +698,33 @@ public class PlayerInputHandler : MonoBehaviour
 
         HitLightHeld = _touchHitLightHeld || (hitLightAction != null && hitLightAction.IsPressed());
         HitStrongHeld = _touchHitStrongHeld || (hitStrongAction != null && hitStrongAction.IsPressed());
-        SprintHeld = (sprintAction != null && sprintAction.IsPressed());
+
+        bool physicalSprint = _actionSprintHeld || (sprintAction != null && sprintAction.IsPressed());
+        if (!physicalSprint)
+        {
+            var kb = Keyboard.current;
+            if (kb != null && (kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed))
+                physicalSprint = true;
+
+            var gp = Gamepad.current;
+            if (gp != null && gp.leftStickButton.isPressed)
+                physicalSprint = true;
+        }
+
+        SprintHeld = _touchSprintHeld || physicalSprint;
     }
 
-    private void OnSprintPerformed(InputAction.CallbackContext ctx) => SprintHeld = ctx.ReadValueAsButton();
-    private void OnSprintCanceled(InputAction.CallbackContext ctx) => SprintHeld = false;
+    private void OnSprintPerformed(InputAction.CallbackContext ctx)
+    {
+        _actionSprintHeld = ctx.ReadValueAsButton();
+        SprintHeld = _touchSprintHeld || _actionSprintHeld;
+    }
+
+    private void OnSprintCanceled(InputAction.CallbackContext ctx)
+    {
+        _actionSprintHeld = false;
+        SprintHeld = _touchSprintHeld;
+    }
 
     private void OnJumpPerformed(InputAction.CallbackContext ctx)
     {

@@ -108,7 +108,20 @@ public sealed class NetworkPlayerInputGate : NetworkBehaviour
         {
             pi.enabled = isMine;
             if (!isMine && pi.user.valid)
+            {
                 pi.user.UnpairDevices();
+            }
+            else if (isMine)
+            {
+                if (!pi.inputIsActive)
+                    pi.ActivateInput();
+
+                var binder = pi.GetComponent<Gameplay.Match.PlayerInputBinder>();
+                if (binder != null)
+                {
+                    binder.BindDevices();
+                }
+            }
         }
 
         if (!isMine)
