@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 
 namespace Gameplay.Match
 {
@@ -22,6 +22,9 @@ namespace Gameplay.Match
 
         [Tooltip("Material de Skybox para la segunda mitad del encuentro (Images/Skybox/SkyboxSunset).")]
         public Material skyboxSun;
+
+        [Tooltip("Material de Skybox para el tramo final / clímax nocturno (Images/Skybox/SkyboxNight).")]
+        public Material skyboxNight;
 
         /// <summary>
         /// Carga sÃ­ncronamente el asset de catÃ¡logo desde la carpeta Resources.

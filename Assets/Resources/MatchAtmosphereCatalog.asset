@@ -14,3 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Gameplay.Match.MatchAtmosphereCatalog
   skyboxDay: {fileID: 2100000, guid: 2e435e6adc968e6458240111ffcb69ad, type: 2}
   skyboxSun: {fileID: 2100000, guid: d887473c17f1b3542b87e7827f1debf2, type: 2}
+  skyboxNight: {fileID: 2100000, guid: 53f963cdffeadc54d8042a17ed79c0f0, type: 2}
