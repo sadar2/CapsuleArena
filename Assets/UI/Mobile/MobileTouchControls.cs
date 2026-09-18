@@ -127,18 +127,21 @@ namespace CapsuleArena.UI.Mobile
 
             if (!show)
             {
-                var handler = FindLocalHandler();
-                if (handler != null)
+                if (_joystickFingerId != -1 || _lightFingerId != -1 || _strongFingerId != -1 || _cameraFingers.Count > 0)
                 {
-                    handler.ClearTouchMove();
-                    handler.SetTouchSprint(false);
-                    handler.SetTouchHitLightHeld(false);
-                    handler.SetTouchHitStrongHeld(false);
+                    var handler = FindLocalHandler();
+                    if (handler != null)
+                    {
+                        handler.ClearTouchMove();
+                        handler.SetTouchSprint(false);
+                        handler.SetTouchHitLightHeld(false);
+                        handler.SetTouchHitStrongHeld(false);
+                    }
+                    _joystickFingerId = -1;
+                    _lightFingerId = -1;
+                    _strongFingerId = -1;
+                    _cameraFingers.Clear();
                 }
-                _joystickFingerId = -1;
-                _lightFingerId = -1;
-                _strongFingerId = -1;
-                _cameraFingers.Clear();
                 return;
             }
 

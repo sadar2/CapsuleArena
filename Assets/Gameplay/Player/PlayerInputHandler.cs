@@ -428,9 +428,12 @@ public class PlayerInputHandler : MonoBehaviour
     /// </summary>
     private void BindActionsAndSubscribe()
     {
+        if (playerInput == null)
+            playerInput = GetComponent<PlayerInput>();
+
         if (playerInput == null || playerInput.actions == null) return;
 
-        // Evita doble suscripciÃ³n si Unity reactiva el componente sin pasar por OnDisable
+        // Evita doble suscripción si Unity reactiva el componente sin pasar por OnDisable
         if (subscribed) return;
 
         moveAction = playerInput.actions.FindAction("Move", false);
@@ -641,17 +644,17 @@ public class PlayerInputHandler : MonoBehaviour
     /// <summary>Notifica solicitud de dash derecho disparado por doble tap tÃ¡ctil.</summary>
     public void NotifyTouchDashRight() => DashRightPressed = true;
 
-    /// <summary>Sustenta o cancela el estado de carrera/sprint continuo en mÃ³vil.</summary>
+    /// <summary>Sustenta o cancela el estado de carrera/sprint continuo en móvil.</summary>
     public void SetTouchSprint(bool sprint)
     {
         _touchSprintHeld = sprint;
-        SprintHeld = _touchSprintHeld;
+        SprintHeld = _touchSprintHeld || EvaluatePhysicalSprint();
     }
 
     /// <summary>
-    /// Controla el estado sostenido de golpe ligero en mÃ³vil para la retenciÃ³n fÃ­sica del balÃ³n (Hold-to-Catch).
+    /// Controla el estado sostenido de golpe ligero en móvil para la retención física del balón (Hold-to-Catch).
     /// </summary>
-    /// <param name="held">Verdadero mientras el usuario mantenga el botÃ³n pulsado.</param>
+    /// <param name="held">Verdadero mientras el usuario mantenga el botón pulsado.</param>
     public void SetTouchHitLightHeld(bool held)
     {
         _touchHitLightHeld = held;
@@ -659,9 +662,9 @@ public class PlayerInputHandler : MonoBehaviour
     }
 
     /// <summary>
-    /// Controla el estado sostenido de golpe fuerte en mÃ³vil.
+    /// Controla el estado sostenido de golpe fuerte en móvil.
     /// </summary>
-    /// <param name="held">Verdadero mientras el usuario mantenga el botÃ³n pulsado.</param>
+    /// <param name="held">Verdadero mientras el usuario mantenga el botón pulsado.</param>
     public void SetTouchHitStrongHeld(bool held)
     {
         _touchHitStrongHeld = held;
@@ -669,16 +672,61 @@ public class PlayerInputHandler : MonoBehaviour
     }
 
     /// <summary>
-    /// EvaluaciÃ³n frame a frame de la mirada y estados sostenidos.
-    /// 
-    /// FLUJO Y POR QUÃ‰:
-    /// - Mouse.delta del Input System nativo no siempre envÃ­a el evento 'canceled' al detener el movimiento del ratÃ³n.
-    ///   Por ello, se hace un muestreo por sondeo (<see cref="InputAction.ReadValue{T}"/>) que evalÃºa a 0 en reposo
-    ///   evitando giros de cÃ¡mara orbitales infinitos.
-    /// - Prioriza los deltas tÃ¡ctiles consumidos en el frame previo y fusiona los estados 'Held' fÃ­sicos y tÃ¡ctiles.
+    /// Evalúa de forma resiliente si el botón de sprint está sostenido activamente
+    /// en la acción del Input System, eventos o dispositivos físicos asignados/globales.
+    /// </summary>
+    public bool EvaluatePhysicalSprint()
+    {
+        if (sprintAction != null)
+        {
+            try
+            {
+                if (sprintAction.IsPressed() || sprintAction.ReadValue<float>() > 0.5f)
+                    return true;
+            }
+            catch { }
+        }
+
+        if (_actionSprintHeld)
+            return true;
+
+        // Fallback directo comprobando solo los dispositivos asignados a este jugador (evita interferencias en pantalla dividida)
+        if (playerInput != null && playerInput.user.valid && playerInput.user.pairedDevices.Count > 0)
+        {
+            var devices = playerInput.user.pairedDevices;
+            for (int i = 0; i < devices.Count; i++)
+            {
+                var dev = devices[i];
+                if (dev is Keyboard kb && (kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed))
+                    return true;
+                if (dev is Gamepad gp && (gp.leftStickButton.isPressed || gp.rightShoulder.isPressed || gp.leftShoulder.isPressed || gp.buttonEast.isPressed))
+                    return true;
+            }
+            return false;
+        }
+
+        // Fallback global cuando no hay InputUser explícito o en partidas individuales / red local
+        var currentKb = Keyboard.current;
+        if (currentKb != null && (currentKb.leftShiftKey.isPressed || currentKb.rightShiftKey.isPressed))
+            return true;
+
+        var currentGp = Gamepad.current;
+        if (currentGp != null && (currentGp.leftStickButton.isPressed || currentGp.rightShoulder.isPressed || currentGp.leftShoulder.isPressed || currentGp.buttonEast.isPressed))
+            return true;
+
+        return false;
+    }
+
+    /// <summary>
+    /// Evaluación frame a frame de la mirada y estados sostenidos.
     /// </summary>
     private void Update()
     {
+        if (!subscribed)
+        {
+            BindActionsAndSubscribe();
+        }
+
         if (_hasTouchLook)
         {
             _hasTouchLook = false;
@@ -699,31 +747,19 @@ public class PlayerInputHandler : MonoBehaviour
         HitLightHeld = _touchHitLightHeld || (hitLightAction != null && hitLightAction.IsPressed());
         HitStrongHeld = _touchHitStrongHeld || (hitStrongAction != null && hitStrongAction.IsPressed());
 
-        bool physicalSprint = _actionSprintHeld || (sprintAction != null && sprintAction.IsPressed());
-        if (!physicalSprint)
-        {
-            var kb = Keyboard.current;
-            if (kb != null && (kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed))
-                physicalSprint = true;
-
-            var gp = Gamepad.current;
-            if (gp != null && gp.leftStickButton.isPressed)
-                physicalSprint = true;
-        }
-
-        SprintHeld = _touchSprintHeld || physicalSprint;
+        SprintHeld = _touchSprintHeld || EvaluatePhysicalSprint();
     }
 
     private void OnSprintPerformed(InputAction.CallbackContext ctx)
     {
         _actionSprintHeld = ctx.ReadValueAsButton();
-        SprintHeld = _touchSprintHeld || _actionSprintHeld;
+        SprintHeld = _touchSprintHeld || _actionSprintHeld || EvaluatePhysicalSprint();
     }
 
     private void OnSprintCanceled(InputAction.CallbackContext ctx)
     {
         _actionSprintHeld = false;
-        SprintHeld = _touchSprintHeld;
+        SprintHeld = _touchSprintHeld || EvaluatePhysicalSprint();
     }
 
     private void OnJumpPerformed(InputAction.CallbackContext ctx)
