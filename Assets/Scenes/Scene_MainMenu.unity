@@ -7621,7 +7621,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 1290436351}
-        m_TargetAssemblyTypeName: CapsuleArena.UI.Menus.Rankings.RankingsPanelController, Assembly-CSharp
+        m_TargetAssemblyTypeName: CapsuleArena.UI.Menus.Rankings.RankingsPanelController,
+          Assembly-CSharp
         m_MethodName: Close
         m_Mode: 1
         m_Arguments:
@@ -7650,7 +7651,8 @@ MonoBehaviour:
       m_PersistentCalls:
         m_Calls:
         - m_Target: {fileID: 1290436351}
-          m_TargetAssemblyTypeName: CapsuleArena.UI.Menus.Rankings.RankingsPanelController, Assembly-CSharp
+          m_TargetAssemblyTypeName: CapsuleArena.UI.Menus.Rankings.RankingsPanelController,
+            Assembly-CSharp
           m_MethodName: Close
           m_Mode: 1
           m_Arguments:
