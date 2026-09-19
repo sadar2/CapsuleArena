@@ -170,6 +170,9 @@ public class MatchCreationController : MonoBehaviour
             joinGO.SetActive(false);
         }
 
+        // Botón de retorno desde PanelCreationContent hacia PanelMainMenu
+        WireCreationContentReturnButton();
+
         // Botón de retorno desde selección de periféricos (soporta 'ReturnButton' y 'ReturnPanelInputButton')
         WireInputSelectionReturnButton();
 
@@ -409,7 +412,78 @@ public class MatchCreationController : MonoBehaviour
     }
 
     /// <summary>
-    /// Localiza y enlaza todos los botones de retorno asociados a PanelInputSelection
+    /// Vuelve al PanelMainMenu invocando MainMenuController.ReturnToMainMenu().
+    /// </summary>
+    public void ReturnToMainMenu()
+    {
+        var main = FindFirstObjectByType<MainMenuController>(FindObjectsInactive.Include);
+        if (main != null)
+        {
+            main.ReturnToMainMenu();
+        }
+        else
+        {
+            var panelMain = GameObject.Find("PanelMainMenu");
+            if (panelMain != null) panelMain.SetActive(true);
+            if (uiRoot != null) uiRoot.gameObject.SetActive(false);
+        }
+    }
+
+    /// <summary>
+    /// Localiza y enlaza el botón ReturnButton dentro de PanelCreationContent para regresar al PanelMainMenu.
+    /// </summary>
+    private void WireCreationContentReturnButton()
+    {
+        GameObject returnBtnGO = null;
+        if (creationContent != null)
+        {
+            var t = FindTransformDeep(creationContent.transform, "ReturnButton");
+            if (t != null) returnBtnGO = t.gameObject;
+        }
+
+        if (returnBtnGO == null)
+        {
+            var panelCreation = FindTransformDeep(uiRoot, "PanelCreationContent");
+            if (panelCreation != null)
+            {
+                var t = FindTransformDeep(panelCreation, "ReturnButton");
+                if (t != null) returnBtnGO = t.gameObject;
+            }
+        }
+
+        if (returnBtnGO == null) return;
+
+        var btn = returnBtnGO.GetComponent<Button>();
+        if (btn == null)
+            btn = returnBtnGO.AddComponent<Button>();
+
+        btn.onClick.RemoveListener(ReturnToMainMenu);
+        btn.onClick.AddListener(ReturnToMainMenu);
+
+        var graphic = returnBtnGO.GetComponent<Graphic>();
+        if (graphic != null)
+        {
+            graphic.raycastTarget = true;
+            var click = returnBtnGO.GetComponent<UIImageClick>();
+            if (click == null) click = returnBtnGO.AddComponent<UIImageClick>();
+            click.Bind(ReturnToMainMenu);
+        }
+
+        var trigger = returnBtnGO.GetComponent<UnityEngine.EventSystems.EventTrigger>();
+        if (trigger != null)
+        {
+            trigger.triggers.RemoveAll(e => e.eventID == UnityEngine.EventSystems.EventTriggerType.PointerClick);
+            var entry = new UnityEngine.EventSystems.EventTrigger.Entry
+            {
+                eventID = UnityEngine.EventSystems.EventTriggerType.PointerClick
+            };
+            entry.callback.AddListener((_) => ReturnToMainMenu());
+            trigger.triggers.Add(entry);
+        }
+    }
+
+    /// <summary>
+    /// Localiza y enlaza todos los botones de retorno asociados exclusivamente a PanelInputSelection
     /// (soporta tanto 'ReturnButton' como el nombre configurado 'returnInputButtonName').
     /// </summary>
     private void WireInputSelectionReturnButton()
@@ -424,12 +498,6 @@ public class MatchCreationController : MonoBehaviour
             var t2 = FindTransformDeep(panelInputSelection.transform, returnInputButtonName);
             if (t2 != null && !candidates.Contains(t2.gameObject)) candidates.Add(t2.gameObject);
         }
-
-        var fallback1 = FindGO("ReturnButton", errorIfMissing: false);
-        if (fallback1 != null && !candidates.Contains(fallback1)) candidates.Add(fallback1);
-
-        var fallback2 = FindGO(returnInputButtonName, errorIfMissing: false);
-        if (fallback2 != null && !candidates.Contains(fallback2)) candidates.Add(fallback2);
 
         foreach (var go in candidates)
         {

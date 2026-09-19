@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 
 namespace CapsuleArena.Core.Platform
 {
@@ -26,12 +26,14 @@ namespace CapsuleArena.Core.Platform
         {
             get
             {
-#if UNITY_STANDALONE || UNITY_STANDALONE_WIN || UNITY_STANDALONE_OSX || UNITY_STANDALONE_LINUX
-                return false;
+#if UNITY_EDITOR
+                return UnityEngine.Device.SystemInfo.deviceType != DeviceType.Desktop
+                    || UnityEngine.Device.Application.isMobilePlatform
+                    || UnityEngine.InputSystem.Touchscreen.current != null;
 #elif UNITY_ANDROID || UNITY_IOS
                 return true;
-#elif UNITY_EDITOR
-                return UnityEngine.Device.SystemInfo.deviceType != DeviceType.Desktop;
+#elif UNITY_STANDALONE || UNITY_STANDALONE_WIN || UNITY_STANDALONE_OSX || UNITY_STANDALONE_LINUX
+                return false;
 #else
                 return Application.isMobilePlatform;
 #endif

@@ -157,17 +157,27 @@ public class CameraController : MonoBehaviour
     /// </summary>
     private void Update()
     {
+        if (inputHandler == null)
+            inputHandler = GetComponentInParent<PlayerInputHandler>();
+
         Vector2 raw = Vector2.zero;
-        if (lookInput.sqrMagnitude > lookDeadzone * lookDeadzone)
-        {
-            raw = lookInput;
-        }
-        else if (inputHandler != null && inputHandler.Look.sqrMagnitude > lookDeadzone * lookDeadzone)
+        if (inputHandler != null && inputHandler.Look.sqrMagnitude > lookDeadzone * lookDeadzone)
         {
             raw = inputHandler.Look;
         }
+        else if (lookInput.sqrMagnitude > lookDeadzone * lookDeadzone)
+        {
+            raw = lookInput;
+        }
 
-        bool isMouseDelta = Mathf.Abs(raw.x) > 1f || Mathf.Abs(raw.y) > 1f;
+        bool isStick = (inputHandler != null && inputHandler.IsLookFromStick);
+        bool isMouseDelta = !isStick && (Mathf.Abs(raw.x) > 1f || Mathf.Abs(raw.y) > 1f);
+
+        // Unconditional debug to check if CameraController is alive and linked
+        if (raw.sqrMagnitude > 0.001f || isStick || (Time.frameCount % 60 == 0)) 
+        {
+            Debug.Log($"[CameraDebug] Cam:{gameObject.name} HasHandler:{inputHandler != null} raw:{raw} stick:{isStick} lookInp:{lookInput}");
+        }
 
         if (isMouseDelta)
         {
@@ -175,10 +185,14 @@ public class CameraController : MonoBehaviour
             raw.y = Mathf.Clamp(raw.y, -maxMouseDelta, maxMouseDelta);
         }
 
-        float deltaScale = isMouseDelta ? 0.02f : 1f;
-
-        float my = invertY ? raw.y : raw.y;
+        float pitchMultiplier = isStick ? 0.75f : 1f;
+        float my = (invertY ? -raw.y : raw.y) * pitchMultiplier;
         float speedMultiplier = CapsuleArena.Core.Settings.CameraSettingsStore.SensitivityMultiplier;
+
+        // Escalado canónico de Fase 11:
+        // - Para ratón o panel táctil (magnitud > 1): delta en píxeles por frame -> deltaScale = 0.02f
+        // - Para joystick analógico de Gamepad (magnitud <= 1 o isStick): valor normalizado [-1, 1] -> deltaScale = 1.0f (exacto como en Fase 11)
+        float deltaScale = isMouseDelta ? 0.02f : 1f;
         Vector2 targetDelta = new Vector2(raw.x, my) * (mouseSensitivity * speedMultiplier) * deltaScale;
 
         if (targetDelta.sqrMagnitude < 1e-8f)

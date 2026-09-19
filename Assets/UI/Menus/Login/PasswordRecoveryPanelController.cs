@@ -1,4 +1,4 @@
-﻿using CapsuleArena.Core.Auth;
+using CapsuleArena.Core.Auth;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
@@ -57,6 +57,8 @@ namespace CapsuleArena.UI.Menus.Login
             WireClicks();
             if (panelRoot != null)
                 panelRoot.SetActive(false);
+            if (loginPanel != null)
+                loginPanel.SetActive(true);
             ClearMessages();
         }
 

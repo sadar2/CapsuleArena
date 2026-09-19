@@ -71,7 +71,9 @@ public sealed class PlayerJump : MonoBehaviour
     private float lastGroundedTime;
     private float groundedStableUntil;
     private float lastJumpPressedTime;
+    private float lastDoJumpTime = -999f;
     private bool jumpQueued;
+    private bool _usedHeldAirJump;
 
     /// <summary>
     /// Contacto físico bruto instantáneo reportado por la comprobación geométrica en este frame.
@@ -113,6 +115,7 @@ public sealed class PlayerJump : MonoBehaviour
         groundedStableUntil = -999f;
         lastJumpPressedTime = -999f;
         jumpQueued = false;
+        _usedHeldAirJump = false;
     }
 
     /// <summary>
@@ -124,15 +127,28 @@ public sealed class PlayerJump : MonoBehaviour
     /// </summary>
     private void Update()
     {
-        if (input != null && input.JumpPressed && !GameStateManager.IsFrozenNow)
+        if (input != null && !GameStateManager.IsFrozenNow)
         {
             var rocks = GetComponent<ArenaHazardPlayerDriver>();
-            if (rocks == null || !rocks.BlocksControl)
+            bool canControl = (rocks == null || !rocks.BlocksControl);
+
+            if (canControl)
             {
-                lastJumpPressedTime = Time.time;
-                jumpQueued = true;
-                if (debugLogs)
-                    Debug.Log($"[Jump] Input queued @ {lastJumpPressedTime:F3}");
+                if (input.JumpPressed)
+                {
+                    lastJumpPressedTime = Time.time;
+                    jumpQueued = true;
+                    if (debugLogs)
+                        Debug.Log($"[Jump] Input queued @ {lastJumpPressedTime:F3}");
+                }
+                else if (input.JumpHeld && !_usedHeldAirJump && jumpsRemaining > 0 && jumpsRemaining < maxJumps && !IsGroundedStable && (Time.time - lastDoJumpTime) >= 0.18f)
+                {
+                    lastJumpPressedTime = Time.time;
+                    jumpQueued = true;
+                    _usedHeldAirJump = true;
+                    if (debugLogs)
+                        Debug.Log($"[Jump] Auto air jump queued via JumpHeld @ {lastJumpPressedTime:F3}");
+                }
             }
         }
 
@@ -200,16 +216,21 @@ public sealed class PlayerJump : MonoBehaviour
         wasGroundedRaw = isGroundedRaw;
         isGroundedRaw = GroundSphereCast();
 
-        if (isGroundedRaw)
+        bool isTakingOff = (Time.time - lastDoJumpTime) <= 0.15f;
+
+        if (isGroundedRaw && !isTakingOff)
         {
             lastGroundedTime = Time.time;
             groundedStableUntil = Time.time + groundedStableHold;
+            _usedHeldAirJump = false;
         }
 
-        // Detección de flanco de bajada (aterrizaje físico)
-        if (isGroundedRaw && !wasGroundedRaw)
+        // Detección de flanco de aterrizaje físico: solo cuenta como aterrizaje si NO estamos en pleno despegue
+        // y la velocidad vertical es descendente o neutra
+        if (isGroundedRaw && !wasGroundedRaw && !isTakingOff && (rb == null || rb.linearVelocity.y <= 0.2f))
         {
             jumpsRemaining = maxJumps;
+            _usedHeldAirJump = false;
 
             var rocks = GetComponent<ArenaHazardPlayerDriver>();
             if (rocks != null)
@@ -246,8 +267,8 @@ public sealed class PlayerJump : MonoBehaviour
         if (IsGroundedStable || withinCoyote)
             return true;
 
-        // Salto aéreo (doble salto): permitido solo si ya se gastó al menos un salto tras el último aterrizaje
-        return jumpsRemaining < maxJumps;
+        // Salto aéreo (doble salto): permitido en el aire siempre que resten saltos disponibles
+        return jumpsRemaining > 0;
     }
 
     /// <summary>
@@ -263,6 +284,7 @@ public sealed class PlayerJump : MonoBehaviour
         // Consumir el búfer
         jumpQueued = false;
         lastJumpPressedTime = -999f;
+        lastDoJumpTime = Time.time;
 
         jumpsRemaining--;
 

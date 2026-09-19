@@ -17,13 +17,20 @@ namespace CapsuleArena.Editor
 
         private static void AutoSyncIfNeeded()
         {
-            // Solo auto-sincronizar una vez si se detecta que el prefab aún tiene el viejo LeftJoyStick
             string prefabPath = "Assets/Prefabs/UI/MobileControlsHUD.prefab";
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
-            if (prefab != null && prefab.transform.Find("LeftJoyStick") != null)
+            if (prefab != null)
             {
-                Debug.Log("[MobileHudSceneToPrefabSync] Prefab contains legacy LeftJoyStick. Synchronizing from MobileControlsHUD.unity...");
-                Sync();
+                bool hasFixedJoy = prefab.transform.Find("MobileControlsHUD/FixedJoystickLeft") != null ||
+                                   prefab.transform.Find("FixedJoystickLeft") != null;
+                bool hasLegacy = prefab.transform.Find("MobileControlsHUD/LeftJoyStick") != null ||
+                                 prefab.transform.Find("LeftJoyStick") != null;
+
+                if (!hasFixedJoy || hasLegacy)
+                {
+                    Debug.Log("[MobileHudSceneToPrefabSync] Prefab needs synchronization with MobileControlsHUD.unity...");
+                    Sync();
+                }
             }
         }
 
@@ -48,16 +55,13 @@ namespace CapsuleArena.Editor
             var roots = hudScene.GetRootGameObjects();
             foreach (var root in roots)
             {
-                if (root.name == "Canvas")
+                if (PrefabUtility.IsPartOfAnyPrefab(root))
                 {
-                    var child = root.transform.Find("MobileControlsHUD");
-                    if (child != null)
-                    {
-                        hudInstance = child.gameObject;
-                        break;
-                    }
+                    hudInstance = root;
+                    break;
                 }
-                if (root.name == "MobileControlsHUD")
+
+                if (root.name == "Canvas" || root.name == "MobileControlsHUD")
                 {
                     hudInstance = root;
                     break;

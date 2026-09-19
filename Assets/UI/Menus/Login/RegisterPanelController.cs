@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text.RegularExpressions;
@@ -132,6 +132,8 @@ namespace CapsuleArena.UI.Menus.Login
             FillDropdowns();
             if (panelRoot != null)
                 panelRoot.SetActive(false);
+            if (loginPanel != null)
+                loginPanel.SetActive(true);
             HideSharedError(true);
             ClearMessages();
         }

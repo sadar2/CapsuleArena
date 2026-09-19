@@ -289,6 +289,7 @@ public class PlayerInputHandler : MonoBehaviour
 }*/
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
 
 /// <summary>
 /// PROPÃ“SITO:
@@ -358,10 +359,16 @@ public class PlayerInputHandler : MonoBehaviour
     /// <summary>Mantenimiento continuo del botÃ³n de golpe fuerte.</summary>
     public bool HitStrongHeld { get; private set; }
 
-    /// <summary>Pulso de un Ãºnico frame para solicitud de salto.</summary>
+    /// <summary>Pulso de un único frame para solicitud de salto.</summary>
     public bool JumpPressed { get; private set; }
 
-    // --- SELECCIÃ“N Y CICLO DE MODOS DE CÃMARA ---
+    /// <summary>Estado sostenido del botón de salto (true mientras el usuario mantiene pulsado). Usado para doble salto automático en móvil.</summary>
+    public bool JumpHeld { get; private set; }
+
+    /// <summary>Indica si el valor actual de Look proviene de un stick analógico de gamepad en lugar de un ratón/toque.</summary>
+    public bool IsLookFromStick { get; private set; }
+
+    // --- SELECCIÓN Y CICLO DE MODOS DE CÁMARA ---
     /// <summary>Solicitud de cambio a cÃ¡mara en primera persona.</summary>
     public bool CamFirstPressed { get; private set; }
 
@@ -395,6 +402,7 @@ public class PlayerInputHandler : MonoBehaviour
     private bool _hasTouchLook;
     private bool _touchHitLightHeld;
     private bool _touchHitStrongHeld;
+    private bool _touchJumpHeld;
     private bool _touchSprintHeld;
     private bool _actionSprintHeld;
 
@@ -583,12 +591,8 @@ public class PlayerInputHandler : MonoBehaviour
     private void OnLookPerformed(InputAction.CallbackContext ctx) => Look = ctx.ReadValue<Vector2>();
     private void OnLookCanceled(InputAction.CallbackContext ctx) => Look = Vector2.zero;
 
-    /// <summary>
-    /// Limpia el vector de mirada residual acumulado (Look). Ãštil tras eventos de respawn o reinicios de cÃ¡mara.
-    /// </summary>
     public void ClearLook()
     {
-        Look = Vector2.zero;
         _hasTouchLook = false;
     }
 
@@ -615,8 +619,6 @@ public class PlayerInputHandler : MonoBehaviour
             return;
         _hasTouchMove = false;
         _touchMove = Vector2.zero;
-        Move = Vector2.zero;
-        DetectDashDoubleTap(0f);
     }
 
     /// <summary>
@@ -627,6 +629,7 @@ public class PlayerInputHandler : MonoBehaviour
     {
         Look = pixelDelta;
         _hasTouchLook = true;
+        IsLookFromStick = false;
     }
 
     /// <summary>Notifica pulso tÃ¡ctil de salto desde el botÃ³n virtual.</summary>
@@ -669,6 +672,16 @@ public class PlayerInputHandler : MonoBehaviour
     {
         _touchHitStrongHeld = held;
         HitStrongHeld = _touchHitStrongHeld || (hitStrongAction != null && hitStrongAction.IsPressed());
+    }
+
+    /// <summary>
+    /// Controla el estado sostenido del botón de salto en móvil para auto-doble salto al mantener pulsado.
+    /// </summary>
+    /// <param name="held">Verdadero mientras el usuario mantenga pulsado el botón de salto.</param>
+    public void SetTouchJumpHeld(bool held)
+    {
+        _touchJumpHeld = held;
+        JumpHeld = _touchJumpHeld || (jumpAction != null && jumpAction.IsPressed());
     }
 
     /// <summary>
@@ -718,6 +731,418 @@ public class PlayerInputHandler : MonoBehaviour
     }
 
     /// <summary>
+    /// Evalúa de forma resiliente si el botón de salto ha sido presionado en este frame,
+    /// respetando rigurosamente los dispositivos asignados a este jugador para evitar que
+    /// en partidas locales compartidas (split screen / 1v1 local) ambas cápsulas salten a la vez.
+    /// </summary>
+    private bool EvaluatePhysicalJumpPressed()
+    {
+        if (jumpAction != null && jumpAction.WasPressedThisFrame())
+            return true;
+
+        // Fallback directo comprobando solo los dispositivos asignados a este jugador (evita interferencias en pantalla dividida)
+        if (playerInput != null && playerInput.user.valid && playerInput.user.pairedDevices.Count > 0)
+        {
+            var devices = playerInput.user.pairedDevices;
+            for (int i = 0; i < devices.Count; i++)
+            {
+                var dev = devices[i];
+                if (dev is Keyboard kb && kb.spaceKey.wasPressedThisFrame)
+                    return true;
+                if (dev is Gamepad gp && gp.buttonSouth.wasPressedThisFrame)
+                    return true;
+            }
+            return false;
+        }
+
+        // Fallback global únicamente cuando no hay InputUser explícito o en partidas individuales
+        var currentKb = Keyboard.current;
+        if (currentKb != null && currentKb.spaceKey.wasPressedThisFrame)
+            return true;
+
+        var currentGp = Gamepad.current;
+        if (currentGp != null && currentGp.buttonSouth.wasPressedThisFrame)
+            return true;
+
+        return false;
+    }
+
+    /// <summary>
+    /// Evalúa de forma resiliente si el botón de salto está siendo sostenido continuamente,
+    /// respetando rigurosamente los dispositivos asignados a este jugador.
+    /// </summary>
+    private bool EvaluatePhysicalJumpHeld()
+    {
+        if (jumpAction != null && jumpAction.IsPressed())
+            return true;
+
+        // Fallback directo comprobando solo los dispositivos asignados a este jugador (evita interferencias en pantalla dividida)
+        if (playerInput != null && playerInput.user.valid && playerInput.user.pairedDevices.Count > 0)
+        {
+            var devices = playerInput.user.pairedDevices;
+            for (int i = 0; i < devices.Count; i++)
+            {
+                var dev = devices[i];
+                if (dev is Keyboard kb && kb.spaceKey.isPressed)
+                    return true;
+                if (dev is Gamepad gp && gp.buttonSouth.isPressed)
+                    return true;
+            }
+            return false;
+        }
+
+        // Fallback global únicamente cuando no hay InputUser explícito o en partidas individuales
+        var currentKb = Keyboard.current;
+        if (currentKb != null && currentKb.spaceKey.isPressed)
+            return true;
+
+        var currentGp = Gamepad.current;
+        if (currentGp != null && currentGp.buttonSouth.isPressed)
+            return true;
+
+        return false;
+    }
+
+    /// <summary>
+    /// Aplica una zona muerta radial suave a la entrada de un stick analógico para eliminar derivas residuales.
+    /// </summary>
+    private static Vector2 ApplyStickDeadzone(Vector2 stick, float deadzone = 0.05f)
+    {
+        float mag = stick.magnitude;
+        if (mag <= deadzone)
+            return Vector2.zero;
+
+        float normalizedMag = Mathf.Clamp01((mag - deadzone) / (1f - deadzone));
+        return (stick / mag) * normalizedMag;
+    }
+
+    /// <summary>
+    /// Lee el stick analógico derecho desde un dispositivo de entrada (Gamepad, Joystick o DirectInput).
+    /// </summary>
+    private static Vector2 ReadRightStickFromDevice(InputDevice dev)
+    {
+        if (dev == null) return Vector2.zero;
+
+        // 1. Si es Gamepad estándar de Unity
+        if (dev is Gamepad gp)
+        {
+            Vector2 val = gp.rightStick.ReadValue();
+            if (val.sqrMagnitude > 0.001f)
+                return val;
+        }
+
+        // 2. Control Vector2 "rightStick"
+        try
+        {
+            var rightStickControl = dev.TryGetChildControl<Vector2Control>("rightStick");
+            if (rightStickControl != null)
+            {
+                Vector2 val = rightStickControl.ReadValue();
+                if (val.sqrMagnitude > 0.001f)
+                    return val;
+            }
+        }
+        catch { }
+
+        // 3. Ejes individuales rightStick/x y rightStick/y
+        try
+        {
+            var rx = dev.TryGetChildControl<AxisControl>("rightStick/x");
+            var ry = dev.TryGetChildControl<AxisControl>("rightStick/y");
+            if (rx != null && ry != null)
+            {
+                Vector2 val = new Vector2(rx.ReadValue(), ry.ReadValue());
+                if (val.sqrMagnitude > 0.001f)
+                    return val;
+            }
+        }
+        catch { }
+
+        // 4. Mapeo DirectInput / HID estándar para segundo stick analógico:
+        // En DirectInput el stick derecho típicamente corresponde al eje Z (horizontal) y eje Rz (rotación Z / vertical)
+        try
+        {
+            var zAxis = dev.TryGetChildControl<AxisControl>("z");
+            var rzAxis = dev.TryGetChildControl<AxisControl>("rz");
+            if (zAxis != null && rzAxis != null)
+            {
+                Vector2 val = new Vector2(zAxis.ReadValue(), -rzAxis.ReadValue());
+                if (val.sqrMagnitude > 0.001f)
+                    return val;
+            }
+        }
+        catch { }
+
+        // 5. Mapeo alternativo DirectInput con rx/ry
+        try
+        {
+            var rxAxis = dev.TryGetChildControl<AxisControl>("rx");
+            var ryAxis = dev.TryGetChildControl<AxisControl>("ry");
+            if (rxAxis != null && ryAxis != null)
+            {
+                Vector2 val = new Vector2(rxAxis.ReadValue(), -ryAxis.ReadValue());
+                if (val.sqrMagnitude > 0.001f)
+                    return val;
+            }
+        }
+        catch { }
+
+        return Vector2.zero;
+    }
+
+    /// <summary>
+    /// Lee el stick derecho de cualquier mando o joystick disponible en el sistema.
+    /// </summary>
+    private static Vector2 ReadRightStickFromAnyGamepad()
+    {
+        var cur = Gamepad.current;
+        if (cur != null)
+        {
+            Vector2 val = ReadRightStickFromDevice(cur);
+            if (val.sqrMagnitude > 0.001f)
+                return val;
+        }
+
+        var allGamepads = Gamepad.all;
+        for (int i = 0; i < allGamepads.Count; i++)
+        {
+            Vector2 val = ReadRightStickFromDevice(allGamepads[i]);
+            if (val.sqrMagnitude > 0.001f)
+                return val;
+        }
+
+        // Buscar en todos los dispositivos no-teclado/ratón registrados en InputSystem (Joysticks, DInput, etc.)
+        var allDevices = InputSystem.devices;
+        for (int i = 0; i < allDevices.Count; i++)
+        {
+            var d = allDevices[i];
+            if (d is Keyboard || d is Mouse || d is Touchscreen)
+                continue;
+
+            Vector2 val = ReadRightStickFromDevice(d);
+            if (val.sqrMagnitude > 0.001f)
+                return val;
+        }
+
+        return Vector2.zero;
+    }
+
+    /// <summary>
+    /// Evalúa de forma resiliente la rotación/mirada de cámara (Look),
+    /// respetando rigurosamente los dispositivos asignados a este jugador en pantalla dividida
+    /// y garantizando que el joystick derecho del gamepad mueva la cámara de manera fiable.
+    /// </summary>
+    private Vector2 EvaluatePhysicalLook()
+    {
+        IsLookFromStick = false;
+
+        if (lookAction == null || !lookAction.enabled)
+        {
+            if (playerInput != null && playerInput.actions != null)
+                lookAction = playerInput.actions.FindAction("Look", false);
+        }
+
+        var binder = GetComponent<Gameplay.Match.PlayerInputBinder>();
+        bool isExplicitKeyboardMouse = binder != null && binder.Owner == Gameplay.Match.PlayerInputBinder.InputOwner.KeyboardMouse;
+        bool isExplicitGamepad1 = binder != null && binder.Owner == Gameplay.Match.PlayerInputBinder.InputOwner.Gamepad1;
+        bool isExplicitGamepad2 = binder != null && binder.Owner == Gameplay.Match.PlayerInputBinder.InputOwner.Gamepad2;
+
+        // --- CASO 1: JUGADOR ASIGNADO EXCLUSIVAMENTE A TECLADO Y RATÓN (AISLADO EN PANTALLA DIVIDIDA) ---
+        if (isExplicitKeyboardMouse)
+        {
+            // Solo lee ratón, nunca gamepad
+            if (playerInput != null && playerInput.user.valid && playerInput.user.pairedDevices.Count > 0)
+            {
+                var devices = playerInput.user.pairedDevices;
+                for (int i = 0; i < devices.Count; i++)
+                {
+                    if (devices[i] is Mouse mouse)
+                    {
+                        Vector2 delta = mouse.delta.ReadValue();
+                        if (delta.sqrMagnitude > 0.001f)
+                        {
+                            IsLookFromStick = false;
+                            return delta;
+                        }
+                    }
+                }
+            }
+
+            var curMouse = Mouse.current;
+            if (curMouse != null)
+            {
+                Vector2 delta = curMouse.delta.ReadValue();
+                if (delta.sqrMagnitude > 0.001f)
+                {
+                    IsLookFromStick = false;
+                    return delta;
+                }
+            }
+
+            return Vector2.zero;
+        }
+
+        // --- CASO 2: JUGADOR ASIGNADO EXCLUSIVAMENTE A GAMEPAD (GAMEPAD 1 O GAMEPAD 2) ---
+        if (isExplicitGamepad1 || isExplicitGamepad2)
+        {
+            // Debug Logs for Case 2
+            Debug.Log($"[InputDebug] Eval Case 2. isGamepad1:{isExplicitGamepad1} isGamepad2:{isExplicitGamepad2}");
+
+            // 1. Si la acción Look reporta valor en este jugador
+            if (lookAction != null && lookAction.enabled)
+            {
+                Vector2 actionVal = lookAction.ReadValue<Vector2>();
+                if (actionVal.sqrMagnitude > 0.001f)
+                {
+                    Debug.Log($"[InputDebug] LookAction returned {actionVal}");
+                    IsLookFromStick = true;
+                    return ApplyStickDeadzone(actionVal, 0.05f);
+                }
+            }
+            else
+            {
+                Debug.Log($"[InputDebug] lookAction is null or disabled!");
+            }
+
+            // 2. Dispositivos emparejados a este jugador
+            if (playerInput != null && playerInput.user.valid && playerInput.user.pairedDevices.Count > 0)
+            {
+                var devices = playerInput.user.pairedDevices;
+                Debug.Log($"[InputDebug] User has {devices.Count} paired devices.");
+                for (int i = 0; i < devices.Count; i++)
+                {
+                    Vector2 stick = ReadRightStickFromDevice(devices[i]);
+                    if (stick.sqrMagnitude > 0.001f)
+                    {
+                        Debug.Log($"[InputDebug] Paired device {devices[i].name} returned stick {stick}");
+                        IsLookFromStick = true;
+                        return ApplyStickDeadzone(stick, 0.05f);
+                    }
+                }
+            }
+
+            // 3. Fallback directo según índice de Gamepad (evita fallo si el mando no se emparejó al User)
+            if (isExplicitGamepad1)
+            {
+                Vector2 stick = ReadRightStickFromAnyGamepad();
+                if (stick.sqrMagnitude > 0.001f)
+                {
+                    Debug.Log($"[InputDebug] AnyGamepad fallback for GP1 returned stick {stick}");
+                    IsLookFromStick = true;
+                    return ApplyStickDeadzone(stick, 0.05f);
+                }
+            }
+            else if (isExplicitGamepad2)
+            {
+                if (Gamepad.all.Count > 1)
+                {
+                    Vector2 stick = ReadRightStickFromDevice(Gamepad.all[1]);
+                    if (stick.sqrMagnitude > 0.001f)
+                    {
+                        Debug.Log($"[InputDebug] Gamepad.all[1] fallback for GP2 returned stick {stick}");
+                        IsLookFromStick = true;
+                        return ApplyStickDeadzone(stick, 0.05f);
+                    }
+                }
+                else
+                {
+                    int devCount = 0;
+                    var allDevices = InputSystem.devices;
+                    for (int i = 0; i < allDevices.Count; i++)
+                    {
+                        var d = allDevices[i];
+                        if (d is Keyboard || d is Mouse || d is Touchscreen)
+                            continue;
+
+                        if (devCount == 1)
+                        {
+                            Vector2 stick = ReadRightStickFromDevice(d);
+                            if (stick.sqrMagnitude > 0.001f)
+                            {
+                                IsLookFromStick = true;
+                                return ApplyStickDeadzone(stick, 0.05f);
+                            }
+                            break;
+                        }
+                        devCount++;
+                    }
+                }
+            }
+
+            return Vector2.zero;
+        }
+
+        // --- CASO 3: MODO GLOBAL / SIN BINDER (ENTRENAMIENTO, SINGLEPLAYER O MODO ONLINE) ---
+        // 1. Probar acción Look del Input System
+        if (lookAction != null && lookAction.enabled)
+        {
+            Vector2 actionVal = lookAction.ReadValue<Vector2>();
+            if (actionVal.sqrMagnitude > 0.001f)
+            {
+                // Si la magnitud es unitaria (<= 1.05), es un stick analógico de gamepad
+                if (actionVal.magnitude <= 1.05f)
+                {
+                    IsLookFromStick = true;
+                    return ApplyStickDeadzone(actionVal, 0.05f);
+                }
+                // Si es mayor a 1.05, es delta de píxeles de ratón
+                IsLookFromStick = false;
+                return actionVal;
+            }
+        }
+
+        // 2. Dispositivos emparejados al InputUser
+        if (playerInput != null && playerInput.user.valid && playerInput.user.pairedDevices.Count > 0)
+        {
+            var devices = playerInput.user.pairedDevices;
+            for (int i = 0; i < devices.Count; i++)
+            {
+                var dev = devices[i];
+                if (dev is Mouse mouse)
+                {
+                    Vector2 delta = mouse.delta.ReadValue();
+                    if (delta.sqrMagnitude > 0.001f)
+                    {
+                        IsLookFromStick = false;
+                        return delta;
+                    }
+                }
+                else
+                {
+                    Vector2 stick = ReadRightStickFromDevice(dev);
+                    if (stick.sqrMagnitude > 0.001f)
+                    {
+                        IsLookFromStick = true;
+                        return ApplyStickDeadzone(stick, 0.05f);
+                    }
+                }
+            }
+        }
+
+        // 3. Fallback global: probar mandos físicos
+        Vector2 globalStick = ReadRightStickFromAnyGamepad();
+        if (globalStick.sqrMagnitude > 0.001f)
+        {
+            IsLookFromStick = true;
+            return ApplyStickDeadzone(globalStick, 0.05f);
+        }
+
+        // 4. Fallback global: ratón del sistema
+        var mouseCurrent = Mouse.current;
+        if (mouseCurrent != null)
+        {
+            Vector2 delta = mouseCurrent.delta.ReadValue();
+            if (delta.sqrMagnitude > 0.001f)
+            {
+                IsLookFromStick = false;
+                return delta;
+            }
+        }
+
+        return Vector2.zero;
+    }
+
+    /// <summary>
     /// Evaluación frame a frame de la mirada y estados sostenidos.
     /// </summary>
     private void Update()
@@ -730,24 +1155,32 @@ public class PlayerInputHandler : MonoBehaviour
         if (_hasTouchLook)
         {
             _hasTouchLook = false;
-            Look = Vector2.zero;
-        }
-        else if (lookAction != null && lookAction.enabled)
-        {
-            Look = lookAction.ReadValue<Vector2>();
+            IsLookFromStick = false;
         }
         else
         {
-            Look = Vector2.zero;
+            Look = EvaluatePhysicalLook();
         }
 
         if (_hasTouchMove)
+        {
             Move = _touchMove;
+        }
+        else if (moveAction != null && moveAction.enabled)
+        {
+            Move = moveAction.ReadValue<Vector2>();
+        }
 
         HitLightHeld = _touchHitLightHeld || (hitLightAction != null && hitLightAction.IsPressed());
         HitStrongHeld = _touchHitStrongHeld || (hitStrongAction != null && hitStrongAction.IsPressed());
 
         SprintHeld = _touchSprintHeld || EvaluatePhysicalSprint();
+        JumpHeld = _touchJumpHeld || EvaluatePhysicalJumpHeld();
+
+        if (!JumpPressed && EvaluatePhysicalJumpPressed())
+        {
+            JumpPressed = true;
+        }
     }
 
     private void OnSprintPerformed(InputAction.CallbackContext ctx)

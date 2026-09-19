@@ -35,8 +35,15 @@ namespace CapsuleArena.UI.Mobile
         [Tooltip("Sensibilidad de rotación de cámara aplicada desde el joystick derecho.")]
         [SerializeField] private float cameraStickSensitivity = 2.0f;
 
+        [Tooltip("Factor de amortiguación vertical del joystick derecho (0..1). Valores menores = menos sensible.")]
+        [SerializeField] private float cameraVerticalDampen = 0.55f;
+
         [Tooltip("Umbral de deflexión del joystick izquierdo para activar el sprint (0..1).")]
         [SerializeField] private float sprintThreshold = 0.75f;
+
+        [Header("Editor Testing")]
+        [Tooltip("Si es true, permite mostrar y probar el HUD táctil en Unity Editor en partidas online (NUNCA en local ni en build de Windows).")]
+        [SerializeField] private bool forceShowInEditor = false;
 
         private Canvas _canvas;
         private RectTransform _rectJoyLeft;
@@ -50,6 +57,7 @@ namespace CapsuleArena.UI.Mobile
 
         private int _lightFingerId = -1;
         private int _strongFingerId = -1;
+        private int _jumpFingerId = -1;
         private readonly HashSet<int> _activeTouchIds = new HashSet<int>();
 
         private bool _wasJoyLeftNeutral = true;
@@ -108,39 +116,80 @@ namespace CapsuleArena.UI.Mobile
         }
 
         /// <summary>
+        /// Determina de forma estricta si el HUD táctil tiene autorización para ejecutarse:
+        /// - En build de Windows (PC): NUNCA (tanto local como online usa exclusivamente teclado y gamepad).
+        /// - En modo Local (cualquier plataforma): NUNCA (solo teclado y gamepad).
+        /// - En Android: SOLAMENTE en partidas Online (Netcode activo y escuchando).
+        /// - En Unity Editor: SOLAMENTE en partidas Online si forceShowInEditor está activado para depuración.
+        /// </summary>
+        private bool IsPlatformAndSessionAllowed()
+        {
+#if UNITY_STANDALONE && !UNITY_EDITOR
+            // En build de Windows / PC Standalone: NUNCA se muestra el HUD táctil
+            return false;
+#endif
+
+            // Comprobar si la sesión es Online (Netcode escuchando)
+            var nm = NetworkManager.Singleton;
+            bool isOnline = nm != null && nm.IsListening;
+            if (!isOnline)
+            {
+                // En modo Local NUNCA se permite el HUD táctil
+                return false;
+            }
+
+            // En partidas Online: solo en dispositivo Android o prueba explícita en Editor
+#if UNITY_EDITOR
+            return forceShowInEditor && (Application.platform == RuntimePlatform.Android || MobilePlay.IsTouchPlay);
+#else
+            return Application.platform == RuntimePlatform.Android;
+#endif
+        }
+
+        /// <summary>
         /// Controla la visibilidad del HUD según la plataforma y la presencia de jugadores o reportes finales.
         /// Procesa los eventos táctiles si el HUD debe estar activo.
         /// </summary>
         private void Update()
         {
-            bool show = MobilePlay.IsTouchPlay && FindLocalHandler() != null && !IsEndGameReportVisible();
+            bool show = IsPlatformAndSessionAllowed() && FindLocalHandler() != null && !IsEndGameReportVisible();
+
+            // Always try to bind canvas if it's null, so we can hide manual HUDs in local matches
             if (_canvas == null)
-                _built = false;
+            {
+                var existingHud = GameObject.Find("MobileControlsHUD");
+                if (existingHud != null)
+                {
+                    _canvas = existingHud.GetComponent<Canvas>() ?? existingHud.GetComponentInParent<Canvas>() ?? existingHud.GetComponentInChildren<Canvas>();
+                    _built = _canvas != null; // Si lo encontramos, consideramos que estÃ¡ built
+                }
+                else
+                {
+                    _built = false;
+                }
+            }
 
             if (show && !_built)
                 BuildHud();
 
-            if (_canvas != null)
+            if (_canvas != null && _canvas.gameObject.activeSelf != show)
                 _canvas.gameObject.SetActive(show);
 
             if (!show)
             {
-                if (_lightFingerId != -1 || _strongFingerId != -1 ||
-                    (_joystickLeft != null && _joystickLeft.Direction.sqrMagnitude > 0f) ||
-                    (_joystickRight != null && _joystickRight.Direction.sqrMagnitude > 0f))
+                var handler = FindLocalHandler();
+                if (handler != null)
                 {
-                    var handler = FindLocalHandler();
-                    if (handler != null)
-                    {
-                        handler.ClearTouchMove();
-                        handler.SetTouchSprint(false);
-                        handler.SetTouchHitLightHeld(false);
-                        handler.SetTouchHitStrongHeld(false);
-                        handler.ClearLook();
-                    }
-                    _lightFingerId = -1;
-                    _strongFingerId = -1;
+                    handler.ClearTouchMove();
+                    handler.SetTouchSprint(false);
+                    handler.SetTouchHitLightHeld(false);
+                    handler.SetTouchHitStrongHeld(false);
+                    handler.SetTouchJumpHeld(false);
+                    handler.ClearLook();
                 }
+                _lightFingerId = -1;
+                _strongFingerId = -1;
+                _jumpFingerId = -1;
                 return;
             }
 
@@ -220,15 +269,19 @@ namespace CapsuleArena.UI.Mobile
         /// </summary>
         private static void EnsureEventSystem()
         {
-            if (EventSystem.current == null)
+            var es = EventSystem.current ?? Object.FindFirstObjectByType<EventSystem>();
+            if (es == null)
             {
-                var existing = Object.FindFirstObjectByType<EventSystem>();
-                if (existing == null)
+                var esGo = new GameObject("EventSystem");
+                es = esGo.AddComponent<EventSystem>();
+                esGo.AddComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>();
+                DontDestroyOnLoad(esGo);
+            }
+            else
+            {
+                if (es.GetComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>() == null)
                 {
-                    var esGo = new GameObject("EventSystem");
-                    esGo.AddComponent<EventSystem>();
-                    esGo.AddComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>();
-                    DontDestroyOnLoad(esGo);
+                    es.gameObject.AddComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>();
                 }
             }
         }
@@ -288,6 +341,43 @@ namespace CapsuleArena.UI.Mobile
                 _rectJoyRight = joysticks[1].GetComponent<RectTransform>();
             }
 
+            // Asegurar posicionamiento visible y Z=0 en tiempo de ejecución
+            if (_rectJoyLeft != null)
+            {
+                _rectJoyLeft.gameObject.SetActive(true);
+                _rectJoyLeft.localScale = Vector3.one;
+                Vector3 lp = _rectJoyLeft.localPosition;
+                lp.z = 0f;
+                _rectJoyLeft.localPosition = lp;
+
+                if (_rectJoyLeft.anchoredPosition.y < 0f || _rectJoyLeft.anchoredPosition.x > 600f)
+                {
+                    _rectJoyLeft.anchorMin = Vector2.zero;
+                    _rectJoyLeft.anchorMax = Vector2.zero;
+                    _rectJoyLeft.pivot = new Vector2(0.5f, 0.5f);
+                    _rectJoyLeft.sizeDelta = new Vector2(256f, 256f);
+                    _rectJoyLeft.anchoredPosition = new Vector2(250f, 250f);
+                }
+            }
+
+            if (_rectJoyRight != null)
+            {
+                _rectJoyRight.gameObject.SetActive(true);
+                _rectJoyRight.localScale = Vector3.one;
+                Vector3 lp = _rectJoyRight.localPosition;
+                lp.z = 0f;
+                _rectJoyRight.localPosition = lp;
+
+                if (_rectJoyRight.anchoredPosition.x > 0f || _rectJoyRight.anchoredPosition.y < -300f)
+                {
+                    _rectJoyRight.anchorMin = new Vector2(1f, 0.5f);
+                    _rectJoyRight.anchorMax = new Vector2(1f, 0.5f);
+                    _rectJoyRight.pivot = new Vector2(0.5f, 0.5f);
+                    _rectJoyRight.sizeDelta = new Vector2(256f, 256f);
+                    _rectJoyRight.anchoredPosition = new Vector2(-250f, -51f);
+                }
+            }
+
             Debug.Log($"[MobileTouchControls] Joysticks vinculados: Izq={_joystickLeft?.name}, Der={_joystickRight?.name}");
         }
 
@@ -331,6 +421,7 @@ namespace CapsuleArena.UI.Mobile
             bool dashRight = false;
             bool lightHeld = false;
             bool strongHeld = false;
+            bool jumpHeld = false;
 
             // 1. JOYSTICK IZQUIERDO: MOVIMIENTO, SPRINT Y DASH
             if (_joystickLeft != null)
@@ -353,7 +444,7 @@ namespace CapsuleArena.UI.Mobile
                 }
                 else
                 {
-                    haveMove = true;
+                    haveMove = false;
                     move = Vector2.zero;
                     sprint = false;
                 }
@@ -401,13 +492,14 @@ namespace CapsuleArena.UI.Mobile
                 Vector2 rightDir = _joystickRight.Direction;
                 if (rightDir.sqrMagnitude > 0.001f)
                 {
-                    look = new Vector2(rightDir.x, rightDir.y) * cameraStickSensitivity;
+                    look = Vector2.ClampMagnitude(new Vector2(rightDir.x, rightDir.y * cameraVerticalDampen), 1.0f);
                 }
             }
 
             // 3. BOTONES DE ACCIÓN: MUESTREO DE TOQUES / CLICS
             bool lightStillHeld = false;
             bool strongStillHeld = false;
+            bool jumpStillHeld = false;
             _activeTouchIds.Clear();
 
             var ts = Touchscreen.current;
@@ -426,6 +518,7 @@ namespace CapsuleArena.UI.Mobile
                     _activeTouchIds.Add(id);
                     if (_lightFingerId >= 0 && id == _lightFingerId) lightStillHeld = true;
                     if (_strongFingerId >= 0 && id == _strongFingerId) strongStillHeld = true;
+                    if (_jumpFingerId >= 0 && id == _jumpFingerId) jumpStillHeld = true;
                 }
             }
 
@@ -434,10 +527,12 @@ namespace CapsuleArena.UI.Mobile
                 _activeTouchIds.Add(999);
                 if (_lightFingerId == 999) lightStillHeld = true;
                 if (_strongFingerId == 999) strongStillHeld = true;
+                if (_jumpFingerId == 999) jumpStillHeld = true;
             }
 
             if (!lightStillHeld) _lightFingerId = -1;
             if (!strongStillHeld) _strongFingerId = -1;
+            if (!jumpStillHeld) _jumpFingerId = -1;
 
             bool hadTouch = false;
             if (ts != null)
@@ -454,6 +549,7 @@ namespace CapsuleArena.UI.Mobile
                     {
                         if (_lightFingerId == fingerId) _lightFingerId = -1;
                         if (_strongFingerId == fingerId) _strongFingerId = -1;
+                        if (_jumpFingerId == fingerId) _jumpFingerId = -1;
                         continue;
                     }
 
@@ -463,7 +559,7 @@ namespace CapsuleArena.UI.Mobile
 
                     ProcessButtons(fingerId, pos, began,
                         ref light, ref strong, ref jump, ref pause, ref cameraCycle,
-                        ref lightHeld, ref strongHeld);
+                        ref lightHeld, ref strongHeld, ref jumpHeld);
                 }
             }
 
@@ -476,12 +572,13 @@ namespace CapsuleArena.UI.Mobile
 
                     ProcessButtons(999, pos, began,
                         ref light, ref strong, ref jump, ref pause, ref cameraCycle,
-                        ref lightHeld, ref strongHeld);
+                        ref lightHeld, ref strongHeld, ref jumpHeld);
                 }
                 else
                 {
                     _lightFingerId = -1;
                     _strongFingerId = -1;
+                    _jumpFingerId = -1;
                 }
             }
 
@@ -514,6 +611,7 @@ namespace CapsuleArena.UI.Mobile
 
             handler.SetTouchHitLightHeld(lightHeld);
             handler.SetTouchHitStrongHeld(strongHeld);
+            handler.SetTouchJumpHeld(jumpHeld);
 
             if (pause)
             {
@@ -541,7 +639,8 @@ namespace CapsuleArena.UI.Mobile
             ref bool pause,
             ref bool cameraCycle,
             ref bool lightHeld,
-            ref bool strongHeld)
+            ref bool strongHeld,
+            ref bool jumpHeld)
         {
             if (_lightFingerId == fingerId)
             {
@@ -552,6 +651,12 @@ namespace CapsuleArena.UI.Mobile
             if (_strongFingerId == fingerId)
             {
                 strongHeld = true;
+                return;
+            }
+
+            if (_jumpFingerId == fingerId)
+            {
+                jumpHeld = true;
                 return;
             }
 
@@ -571,6 +676,8 @@ namespace CapsuleArena.UI.Mobile
 
                 if (IsInsideCircleOrRect(_btnJump, screenPos))
                 {
+                    _jumpFingerId = fingerId;
+                    jumpHeld = true;
                     jump = true;
                     return;
                 }
@@ -604,6 +711,7 @@ namespace CapsuleArena.UI.Mobile
             {
                 instance._lightFingerId = -1;
                 instance._strongFingerId = -1;
+                instance._jumpFingerId = -1;
                 instance._activeTouchIds.Clear();
             }
 
@@ -615,6 +723,7 @@ namespace CapsuleArena.UI.Mobile
                 handler.SetTouchSprint(false);
                 handler.SetTouchHitLightHeld(false);
                 handler.SetTouchHitStrongHeld(false);
+                handler.SetTouchJumpHeld(false);
             }
         }
 
@@ -659,6 +768,10 @@ namespace CapsuleArena.UI.Mobile
         /// </summary>
         private static bool IsEndGameReportVisible()
         {
+            if (Gameplay.Match.GameStateManager.Instance != null &&
+                Gameplay.Match.GameStateManager.Instance.CurrentState == Gameplay.Match.MatchState.PostMatch)
+                return true;
+
             if (Gameplay.Match.MatchCinematicOverlay.IsVisible)
                 return true;
 

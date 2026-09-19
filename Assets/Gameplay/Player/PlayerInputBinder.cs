@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Users;
 
@@ -41,6 +41,9 @@ namespace Gameplay.Match
 
         [Tooltip("Propietario de entrada asignado a este jugador.")]
         [SerializeField] private InputOwner inputOwner = InputOwner.KeyboardMouse;
+
+        /// <summary>Propietario de entrada asignado actualmente a este jugador.</summary>
+        public InputOwner Owner => inputOwner;
 
         private PlayerInput playerInput;
 
@@ -136,7 +139,50 @@ namespace Gameplay.Match
         /// <param name="index">Ãndice del mando en la lista <see cref="Gamepad.all"/> (0 para Gamepad 1, 1 para Gamepad 2).</param>
         private void PairGamepadByIndex(int index)
         {
-            if (Gamepad.all.Count <= index)
+            InputDevice targetDevice = null;
+            if (index == 0)
+            {
+                if (Gamepad.current != null)
+                    targetDevice = Gamepad.current;
+                else if (Gamepad.all.Count > 0)
+                    targetDevice = Gamepad.all[0];
+                else
+                {
+                    for (int i = 0; i < InputSystem.devices.Count; i++)
+                    {
+                        var d = InputSystem.devices[i];
+                        if (!(d is Keyboard) && !(d is Mouse) && !(d is Touchscreen))
+                        {
+                            targetDevice = d;
+                            break;
+                        }
+                    }
+                }
+            }
+            else if (index == 1)
+            {
+                if (Gamepad.all.Count > 1)
+                    targetDevice = Gamepad.all[1];
+                else
+                {
+                    int devCount = 0;
+                    for (int i = 0; i < InputSystem.devices.Count; i++)
+                    {
+                        var d = InputSystem.devices[i];
+                        if (!(d is Keyboard) && !(d is Mouse) && !(d is Touchscreen))
+                        {
+                            if (devCount == 1)
+                            {
+                                targetDevice = d;
+                                break;
+                            }
+                            devCount++;
+                        }
+                    }
+                }
+            }
+
+            if (targetDevice == null)
             {
                 Debug.LogWarning(
                     $"[PlayerInputBinder] No hay Gamepad #{index + 1} conectado. owner={inputOwner}",
@@ -144,9 +190,15 @@ namespace Gameplay.Match
                 return;
             }
 
-            var gp = Gamepad.all[index];
-            InputUser.PerformPairingWithDevice(gp, user: playerInput.user);
-            playerInput.SwitchCurrentControlScheme("Gamepad", gp);
+            InputUser.PerformPairingWithDevice(targetDevice, user: playerInput.user);
+            try
+            {
+                playerInput.SwitchCurrentControlScheme("Gamepad", targetDevice);
+            }
+            catch
+            {
+                try { playerInput.user.ActivateControlScheme("Gamepad"); } catch { }
+            }
         }
     }
 }
