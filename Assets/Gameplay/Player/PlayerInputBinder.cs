@@ -58,13 +58,25 @@ namespace Gameplay.Match
             if (playerInput == null)
                 return;
 
-            playerInput.neverAutoSwitchControlSchemes = true;
-
             // Si estamos en una sesión Online, forzar modo Global para poder usar Teclado+Ratón y Gamepad a la vez
             var nm = Unity.Netcode.NetworkManager.Singleton;
             if (nm != null && nm.IsListening)
             {
                 inputOwner = InputOwner.Global;
+            }
+
+            if (inputOwner == InputOwner.Global)
+            {
+                playerInput.neverAutoSwitchControlSchemes = false;
+                if (playerInput.user.valid)
+                {
+                    playerInput.user.UnpairDevices();
+                }
+                playerInput.ActivateInput();
+            }
+            else
+            {
+                playerInput.neverAutoSwitchControlSchemes = true;
             }
         }
 
