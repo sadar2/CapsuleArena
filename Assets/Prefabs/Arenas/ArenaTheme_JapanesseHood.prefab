@@ -200,7 +200,7 @@ GameObject:
   - component: {fileID: 7477208514650635303}
   - component: {fileID: 8304254495652831746}
   - component: {fileID: 963623973709158574}
-  m_Layer: 0
+  m_Layer: 8
   m_Name: WestWall
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -595,7 +595,7 @@ GameObject:
   - component: {fileID: 3491043622819625458}
   - component: {fileID: 3512947857664822591}
   - component: {fileID: 8587815857749863419}
-  m_Layer: 0
+  m_Layer: 8
   m_Name: SouthWall
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1235,7 +1235,7 @@ GameObject:
   - component: {fileID: 3455963880552218379}
   - component: {fileID: 6171270769464342363}
   - component: {fileID: 8476713911613600444}
-  m_Layer: 0
+  m_Layer: 8
   m_Name: NorthWall
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3476,7 +3476,7 @@ GameObject:
   - component: {fileID: 5014153042847344346}
   - component: {fileID: 5883954187777887013}
   - component: {fileID: 3323607017310673686}
-  m_Layer: 0
+  m_Layer: 8
   m_Name: EastWall
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3977,9 +3977,21 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 3796182522730924825, guid: efb7db81569d26547b69d5a10afff238, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
     - target: {fileID: 3796182522730924829, guid: efb7db81569d26547b69d5a10afff238, type: 3}
       propertyPath: m_Name
       value: AE_SouthHouse_12 (1)
+      objectReference: {fileID: 0}
+    - target: {fileID: 3796182522730924829, guid: efb7db81569d26547b69d5a10afff238, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 3796182522730924831, guid: efb7db81569d26547b69d5a10afff238, type: 3}
+      propertyPath: m_Layer
+      value: 8
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -4002,6 +4014,18 @@ PrefabInstance:
     - target: {fileID: 8328214362097163169, guid: ac639f029be904046bc8224252035b85, type: 3}
       propertyPath: m_Name
       value: AE_WestHouse_07
+      objectReference: {fileID: 0}
+    - target: {fileID: 8328214362097163169, guid: ac639f029be904046bc8224252035b85, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 8328214362097163171, guid: ac639f029be904046bc8224252035b85, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 8328214362097163173, guid: ac639f029be904046bc8224252035b85, type: 3}
+      propertyPath: m_Layer
+      value: 8
       objectReference: {fileID: 0}
     - target: {fileID: 8328214362097190785, guid: ac639f029be904046bc8224252035b85, type: 3}
       propertyPath: m_LocalScale.y
@@ -4072,6 +4096,18 @@ PrefabInstance:
     - target: {fileID: 8328214362097163169, guid: ac639f029be904046bc8224252035b85, type: 3}
       propertyPath: m_Name
       value: AE_WestHouse_07 (2)
+      objectReference: {fileID: 0}
+    - target: {fileID: 8328214362097163169, guid: ac639f029be904046bc8224252035b85, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 8328214362097163171, guid: ac639f029be904046bc8224252035b85, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 8328214362097163173, guid: ac639f029be904046bc8224252035b85, type: 3}
+      propertyPath: m_Layer
+      value: 8
       objectReference: {fileID: 0}
     - target: {fileID: 8328214362097190785, guid: ac639f029be904046bc8224252035b85, type: 3}
       propertyPath: m_LocalScale.y
@@ -4195,9 +4231,33 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 1393446522198027632, guid: e6db6aa8f80f8334ab4e3c6f5ac36b99, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 1393446522198027634, guid: e6db6aa8f80f8334ab4e3c6f5ac36b99, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 1393446522198027640, guid: e6db6aa8f80f8334ab4e3c6f5ac36b99, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 1393446522198027642, guid: e6db6aa8f80f8334ab4e3c6f5ac36b99, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 1393446522198027644, guid: e6db6aa8f80f8334ab4e3c6f5ac36b99, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
     - target: {fileID: 1393446522198027646, guid: e6db6aa8f80f8334ab4e3c6f5ac36b99, type: 3}
       propertyPath: m_Name
       value: AE_NorthHouse_05
+      objectReference: {fileID: 0}
+    - target: {fileID: 1393446522198027646, guid: e6db6aa8f80f8334ab4e3c6f5ac36b99, type: 3}
+      propertyPath: m_Layer
+      value: 8
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -4307,9 +4367,37 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 716091756899664120}
     m_Modifications:
+    - target: {fileID: 5574464017990361776, guid: 0555b0078127a3443b36b2f794a0c019, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 5574464017990361778, guid: 0555b0078127a3443b36b2f794a0c019, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 5574464017990361780, guid: 0555b0078127a3443b36b2f794a0c019, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 5574464017990361784, guid: 0555b0078127a3443b36b2f794a0c019, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
     - target: {fileID: 5574464017990361786, guid: 0555b0078127a3443b36b2f794a0c019, type: 3}
       propertyPath: m_Name
       value: AE_EastHouse_08 (1)
+      objectReference: {fileID: 0}
+    - target: {fileID: 5574464017990361786, guid: 0555b0078127a3443b36b2f794a0c019, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 5574464017990361788, guid: 0555b0078127a3443b36b2f794a0c019, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 5574464017990361790, guid: 0555b0078127a3443b36b2f794a0c019, type: 3}
+      propertyPath: m_Layer
+      value: 8
       objectReference: {fileID: 0}
     - target: {fileID: 5574464017990467226, guid: 0555b0078127a3443b36b2f794a0c019, type: 3}
       propertyPath: m_LocalScale.y
@@ -4381,6 +4469,18 @@ PrefabInstance:
       propertyPath: m_Name
       value: AE_WestHouse_07 (1)
       objectReference: {fileID: 0}
+    - target: {fileID: 8328214362097163169, guid: ac639f029be904046bc8224252035b85, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 8328214362097163171, guid: ac639f029be904046bc8224252035b85, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 8328214362097163173, guid: ac639f029be904046bc8224252035b85, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
     - target: {fileID: 8328214362097190785, guid: ac639f029be904046bc8224252035b85, type: 3}
       propertyPath: m_LocalScale.y
       value: 0.1
@@ -4447,9 +4547,21 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 4000552601566301302}
     m_Modifications:
+    - target: {fileID: 7115174699664613385, guid: 673cf035c9a9865458062d8ec2eab847, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
     - target: {fileID: 7115174699664613389, guid: 673cf035c9a9865458062d8ec2eab847, type: 3}
       propertyPath: m_Name
       value: AE_SouthHouse_11
+      objectReference: {fileID: 0}
+    - target: {fileID: 7115174699664613389, guid: 673cf035c9a9865458062d8ec2eab847, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 7115174699664613391, guid: 673cf035c9a9865458062d8ec2eab847, type: 3}
+      propertyPath: m_Layer
+      value: 8
       objectReference: {fileID: 0}
     - target: {fileID: 7115174699664718893, guid: 673cf035c9a9865458062d8ec2eab847, type: 3}
       propertyPath: m_LocalScale.y
@@ -4569,6 +4681,18 @@ PrefabInstance:
       propertyPath: m_Name
       value: AE_EastHouse_09 (2)
       objectReference: {fileID: 0}
+    - target: {fileID: 5191700269811107337, guid: f66fd4b16118b2747b8334f10cf0a747, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 5191700269811107339, guid: f66fd4b16118b2747b8334f10cf0a747, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 5191700269811107341, guid: f66fd4b16118b2747b8334f10cf0a747, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -4635,9 +4759,21 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 3796182522730924825, guid: efb7db81569d26547b69d5a10afff238, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
     - target: {fileID: 3796182522730924829, guid: efb7db81569d26547b69d5a10afff238, type: 3}
       propertyPath: m_Name
       value: AE_SouthHouse_12
+      objectReference: {fileID: 0}
+    - target: {fileID: 3796182522730924829, guid: efb7db81569d26547b69d5a10afff238, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 3796182522730924831, guid: efb7db81569d26547b69d5a10afff238, type: 3}
+      propertyPath: m_Layer
+      value: 8
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -4660,6 +4796,42 @@ PrefabInstance:
     - target: {fileID: 7806198818675578697, guid: 10349296b0182084aa3a345046647ae2, type: 3}
       propertyPath: m_Name
       value: AE_SouthHouse_03
+      objectReference: {fileID: 0}
+    - target: {fileID: 7806198818675578697, guid: 10349296b0182084aa3a345046647ae2, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 7806198818675578699, guid: 10349296b0182084aa3a345046647ae2, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 7806198818675578705, guid: 10349296b0182084aa3a345046647ae2, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 7806198818675578707, guid: 10349296b0182084aa3a345046647ae2, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 7806198818675578709, guid: 10349296b0182084aa3a345046647ae2, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 7806198818675578711, guid: 10349296b0182084aa3a345046647ae2, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 7806198818675578713, guid: 10349296b0182084aa3a345046647ae2, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 7806198818675578717, guid: 10349296b0182084aa3a345046647ae2, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 7806198818675578719, guid: 10349296b0182084aa3a345046647ae2, type: 3}
+      propertyPath: m_Layer
+      value: 8
       objectReference: {fileID: 0}
     - target: {fileID: 7806198818675673961, guid: 10349296b0182084aa3a345046647ae2, type: 3}
       propertyPath: m_LocalScale.y
@@ -4727,9 +4899,21 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 3437599343516097107}
     m_Modifications:
+    - target: {fileID: 7115174699664613385, guid: 673cf035c9a9865458062d8ec2eab847, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
     - target: {fileID: 7115174699664613389, guid: 673cf035c9a9865458062d8ec2eab847, type: 3}
       propertyPath: m_Name
       value: AE_SouthHouse_11 (1)
+      objectReference: {fileID: 0}
+    - target: {fileID: 7115174699664613389, guid: 673cf035c9a9865458062d8ec2eab847, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 7115174699664613391, guid: 673cf035c9a9865458062d8ec2eab847, type: 3}
+      propertyPath: m_Layer
+      value: 8
       objectReference: {fileID: 0}
     - target: {fileID: 7115174699664718893, guid: 673cf035c9a9865458062d8ec2eab847, type: 3}
       propertyPath: m_LocalScale.y
@@ -4800,6 +4984,42 @@ PrefabInstance:
     - target: {fileID: 7806198818675578697, guid: 10349296b0182084aa3a345046647ae2, type: 3}
       propertyPath: m_Name
       value: AE_SouthHouse_03 (2)
+      objectReference: {fileID: 0}
+    - target: {fileID: 7806198818675578697, guid: 10349296b0182084aa3a345046647ae2, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 7806198818675578699, guid: 10349296b0182084aa3a345046647ae2, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 7806198818675578705, guid: 10349296b0182084aa3a345046647ae2, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 7806198818675578707, guid: 10349296b0182084aa3a345046647ae2, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 7806198818675578709, guid: 10349296b0182084aa3a345046647ae2, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 7806198818675578711, guid: 10349296b0182084aa3a345046647ae2, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 7806198818675578713, guid: 10349296b0182084aa3a345046647ae2, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 7806198818675578717, guid: 10349296b0182084aa3a345046647ae2, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 7806198818675578719, guid: 10349296b0182084aa3a345046647ae2, type: 3}
+      propertyPath: m_Layer
+      value: 8
       objectReference: {fileID: 0}
     - target: {fileID: 7806198818675673961, guid: 10349296b0182084aa3a345046647ae2, type: 3}
       propertyPath: m_LocalScale.y
@@ -4939,9 +5159,21 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 8685878637440095770, guid: 55616ab9d2fd3994fbcc1137f0a658d3, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 8685878637440095772, guid: 55616ab9d2fd3994fbcc1137f0a658d3, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
     - target: {fileID: 8685878637440095774, guid: 55616ab9d2fd3994fbcc1137f0a658d3, type: 3}
       propertyPath: m_Name
       value: AE_NorthHouse_04
+      objectReference: {fileID: 0}
+    - target: {fileID: 8685878637440095774, guid: 55616ab9d2fd3994fbcc1137f0a658d3, type: 3}
+      propertyPath: m_Layer
+      value: 8
       objectReference: {fileID: 0}
     - target: {fileID: 8685878637460463248, guid: 55616ab9d2fd3994fbcc1137f0a658d3, type: 3}
       propertyPath: m_LODs.Array.data[0].renderers.Array.data[0].renderer
@@ -4987,6 +5219,46 @@ PrefabInstance:
     - target: {fileID: 1468240294560097921, guid: 9c79c1dd6fad9ca42b60cbb296ec8f02, type: 3}
       propertyPath: m_Name
       value: AE_WestHouse_02 (1)
+      objectReference: {fileID: 0}
+    - target: {fileID: 1468240294560097921, guid: 9c79c1dd6fad9ca42b60cbb296ec8f02, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 1468240294560097923, guid: 9c79c1dd6fad9ca42b60cbb296ec8f02, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 1468240294560097925, guid: 9c79c1dd6fad9ca42b60cbb296ec8f02, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 1468240294560097927, guid: 9c79c1dd6fad9ca42b60cbb296ec8f02, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 1468240294560097929, guid: 9c79c1dd6fad9ca42b60cbb296ec8f02, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 1468240294560097931, guid: 9c79c1dd6fad9ca42b60cbb296ec8f02, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 1468240294560097933, guid: 9c79c1dd6fad9ca42b60cbb296ec8f02, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 1468240294560097935, guid: 9c79c1dd6fad9ca42b60cbb296ec8f02, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 1468240294560097951, guid: 9c79c1dd6fad9ca42b60cbb296ec8f02, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 1468240294560098583, guid: 9c79c1dd6fad9ca42b60cbb296ec8f02, type: 3}
+      propertyPath: m_Layer
+      value: 8
       objectReference: {fileID: 0}
     - target: {fileID: 1468240294560201377, guid: 9c79c1dd6fad9ca42b60cbb296ec8f02, type: 3}
       propertyPath: m_LocalScale.y
@@ -5102,9 +5374,21 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 3796182522730924825, guid: efb7db81569d26547b69d5a10afff238, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
     - target: {fileID: 3796182522730924829, guid: efb7db81569d26547b69d5a10afff238, type: 3}
       propertyPath: m_Name
       value: AE_WestHouse_12
+      objectReference: {fileID: 0}
+    - target: {fileID: 3796182522730924829, guid: efb7db81569d26547b69d5a10afff238, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 3796182522730924831, guid: efb7db81569d26547b69d5a10afff238, type: 3}
+      propertyPath: m_Layer
+      value: 8
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -5127,6 +5411,18 @@ PrefabInstance:
     - target: {fileID: 8328214362097163169, guid: ac639f029be904046bc8224252035b85, type: 3}
       propertyPath: m_Name
       value: AE_WestHouse_07 (3)
+      objectReference: {fileID: 0}
+    - target: {fileID: 8328214362097163169, guid: ac639f029be904046bc8224252035b85, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 8328214362097163171, guid: ac639f029be904046bc8224252035b85, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 8328214362097163173, guid: ac639f029be904046bc8224252035b85, type: 3}
+      propertyPath: m_Layer
+      value: 8
       objectReference: {fileID: 0}
     - target: {fileID: 8328214362097190785, guid: ac639f029be904046bc8224252035b85, type: 3}
       propertyPath: m_LocalScale.y
@@ -5284,9 +5580,21 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 7087891467413092084}
     m_Modifications:
+    - target: {fileID: 7115174699664613385, guid: 673cf035c9a9865458062d8ec2eab847, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
     - target: {fileID: 7115174699664613389, guid: 673cf035c9a9865458062d8ec2eab847, type: 3}
       propertyPath: m_Name
       value: AE_EastHouse_11
+      objectReference: {fileID: 0}
+    - target: {fileID: 7115174699664613389, guid: 673cf035c9a9865458062d8ec2eab847, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 7115174699664613391, guid: 673cf035c9a9865458062d8ec2eab847, type: 3}
+      propertyPath: m_Layer
+      value: 8
       objectReference: {fileID: 0}
     - target: {fileID: 7115174699664718893, guid: 673cf035c9a9865458062d8ec2eab847, type: 3}
       propertyPath: m_LocalScale.x
@@ -5402,9 +5710,21 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 4006608343951871155, guid: a8fa85c52fdd1254fa2641fe3653c654, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 4006608343951871157, guid: a8fa85c52fdd1254fa2641fe3653c654, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
     - target: {fileID: 4006608343951871159, guid: a8fa85c52fdd1254fa2641fe3653c654, type: 3}
       propertyPath: m_Name
       value: AE_WestHouse_10
+      objectReference: {fileID: 0}
+    - target: {fileID: 4006608343951871159, guid: a8fa85c52fdd1254fa2641fe3653c654, type: 3}
+      propertyPath: m_Layer
+      value: 8
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -5472,9 +5792,21 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 4006608343951871155, guid: a8fa85c52fdd1254fa2641fe3653c654, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 4006608343951871157, guid: a8fa85c52fdd1254fa2641fe3653c654, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
     - target: {fileID: 4006608343951871159, guid: a8fa85c52fdd1254fa2641fe3653c654, type: 3}
       propertyPath: m_Name
       value: AE_WestHouse_10 (2)
+      objectReference: {fileID: 0}
+    - target: {fileID: 4006608343951871159, guid: a8fa85c52fdd1254fa2641fe3653c654, type: 3}
+      propertyPath: m_Layer
+      value: 8
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -5587,6 +5919,18 @@ PrefabInstance:
     - target: {fileID: 8328214362097163169, guid: ac639f029be904046bc8224252035b85, type: 3}
       propertyPath: m_Name
       value: AE_NorthHouse_07
+      objectReference: {fileID: 0}
+    - target: {fileID: 8328214362097163169, guid: ac639f029be904046bc8224252035b85, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 8328214362097163171, guid: ac639f029be904046bc8224252035b85, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 8328214362097163173, guid: ac639f029be904046bc8224252035b85, type: 3}
+      propertyPath: m_Layer
+      value: 8
       objectReference: {fileID: 0}
     - target: {fileID: 8328214362097190785, guid: ac639f029be904046bc8224252035b85, type: 3}
       propertyPath: m_LocalScale.x
@@ -5714,9 +6058,21 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 3796182522730924825, guid: efb7db81569d26547b69d5a10afff238, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
     - target: {fileID: 3796182522730924829, guid: efb7db81569d26547b69d5a10afff238, type: 3}
       propertyPath: m_Name
       value: AE_WestHouse_12 (1)
+      objectReference: {fileID: 0}
+    - target: {fileID: 3796182522730924829, guid: efb7db81569d26547b69d5a10afff238, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 3796182522730924831, guid: efb7db81569d26547b69d5a10afff238, type: 3}
+      propertyPath: m_Layer
+      value: 8
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -5739,6 +6095,42 @@ PrefabInstance:
     - target: {fileID: 7806198818675578697, guid: 10349296b0182084aa3a345046647ae2, type: 3}
       propertyPath: m_Name
       value: AE_SouthHouse_03 (1)
+      objectReference: {fileID: 0}
+    - target: {fileID: 7806198818675578697, guid: 10349296b0182084aa3a345046647ae2, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 7806198818675578699, guid: 10349296b0182084aa3a345046647ae2, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 7806198818675578705, guid: 10349296b0182084aa3a345046647ae2, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 7806198818675578707, guid: 10349296b0182084aa3a345046647ae2, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 7806198818675578709, guid: 10349296b0182084aa3a345046647ae2, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 7806198818675578711, guid: 10349296b0182084aa3a345046647ae2, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 7806198818675578713, guid: 10349296b0182084aa3a345046647ae2, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 7806198818675578717, guid: 10349296b0182084aa3a345046647ae2, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 7806198818675578719, guid: 10349296b0182084aa3a345046647ae2, type: 3}
+      propertyPath: m_Layer
+      value: 8
       objectReference: {fileID: 0}
     - target: {fileID: 7806198818675673961, guid: 10349296b0182084aa3a345046647ae2, type: 3}
       propertyPath: m_LocalScale.y
@@ -5862,9 +6254,33 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 1393446522198027632, guid: e6db6aa8f80f8334ab4e3c6f5ac36b99, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 1393446522198027634, guid: e6db6aa8f80f8334ab4e3c6f5ac36b99, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 1393446522198027640, guid: e6db6aa8f80f8334ab4e3c6f5ac36b99, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 1393446522198027642, guid: e6db6aa8f80f8334ab4e3c6f5ac36b99, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 1393446522198027644, guid: e6db6aa8f80f8334ab4e3c6f5ac36b99, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
     - target: {fileID: 1393446522198027646, guid: e6db6aa8f80f8334ab4e3c6f5ac36b99, type: 3}
       propertyPath: m_Name
       value: AE_NorthHouse_05 (1)
+      objectReference: {fileID: 0}
+    - target: {fileID: 1393446522198027646, guid: e6db6aa8f80f8334ab4e3c6f5ac36b99, type: 3}
+      propertyPath: m_Layer
+      value: 8
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -5936,6 +6352,18 @@ PrefabInstance:
       propertyPath: m_Name
       value: AE_EastHouse_09 (1)
       objectReference: {fileID: 0}
+    - target: {fileID: 5191700269811107337, guid: f66fd4b16118b2747b8334f10cf0a747, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 5191700269811107339, guid: f66fd4b16118b2747b8334f10cf0a747, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 5191700269811107341, guid: f66fd4b16118b2747b8334f10cf0a747, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -5957,6 +6385,46 @@ PrefabInstance:
     - target: {fileID: 1468240294560097921, guid: 9c79c1dd6fad9ca42b60cbb296ec8f02, type: 3}
       propertyPath: m_Name
       value: AE_NorthHouse_02
+      objectReference: {fileID: 0}
+    - target: {fileID: 1468240294560097921, guid: 9c79c1dd6fad9ca42b60cbb296ec8f02, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 1468240294560097923, guid: 9c79c1dd6fad9ca42b60cbb296ec8f02, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 1468240294560097925, guid: 9c79c1dd6fad9ca42b60cbb296ec8f02, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 1468240294560097927, guid: 9c79c1dd6fad9ca42b60cbb296ec8f02, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 1468240294560097929, guid: 9c79c1dd6fad9ca42b60cbb296ec8f02, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 1468240294560097931, guid: 9c79c1dd6fad9ca42b60cbb296ec8f02, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 1468240294560097933, guid: 9c79c1dd6fad9ca42b60cbb296ec8f02, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 1468240294560097935, guid: 9c79c1dd6fad9ca42b60cbb296ec8f02, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 1468240294560097951, guid: 9c79c1dd6fad9ca42b60cbb296ec8f02, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 1468240294560098583, guid: 9c79c1dd6fad9ca42b60cbb296ec8f02, type: 3}
+      propertyPath: m_Layer
+      value: 8
       objectReference: {fileID: 0}
     - target: {fileID: 1468240294560201377, guid: 9c79c1dd6fad9ca42b60cbb296ec8f02, type: 3}
       propertyPath: m_LocalScale.y
@@ -6024,9 +6492,21 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 716091756899664120}
     m_Modifications:
+    - target: {fileID: 7115174699664613385, guid: 673cf035c9a9865458062d8ec2eab847, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
     - target: {fileID: 7115174699664613389, guid: 673cf035c9a9865458062d8ec2eab847, type: 3}
       propertyPath: m_Name
       value: AE_EastHouse_11 (1)
+      objectReference: {fileID: 0}
+    - target: {fileID: 7115174699664613389, guid: 673cf035c9a9865458062d8ec2eab847, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 7115174699664613391, guid: 673cf035c9a9865458062d8ec2eab847, type: 3}
+      propertyPath: m_Layer
+      value: 8
       objectReference: {fileID: 0}
     - target: {fileID: 7115174699664718893, guid: 673cf035c9a9865458062d8ec2eab847, type: 3}
       propertyPath: m_LocalScale.x
@@ -6188,6 +6668,46 @@ PrefabInstance:
       propertyPath: m_Name
       value: AE_NorthHouse_02 (1)
       objectReference: {fileID: 0}
+    - target: {fileID: 1468240294560097921, guid: 9c79c1dd6fad9ca42b60cbb296ec8f02, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 1468240294560097923, guid: 9c79c1dd6fad9ca42b60cbb296ec8f02, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 1468240294560097925, guid: 9c79c1dd6fad9ca42b60cbb296ec8f02, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 1468240294560097927, guid: 9c79c1dd6fad9ca42b60cbb296ec8f02, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 1468240294560097929, guid: 9c79c1dd6fad9ca42b60cbb296ec8f02, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 1468240294560097931, guid: 9c79c1dd6fad9ca42b60cbb296ec8f02, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 1468240294560097933, guid: 9c79c1dd6fad9ca42b60cbb296ec8f02, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 1468240294560097935, guid: 9c79c1dd6fad9ca42b60cbb296ec8f02, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 1468240294560097951, guid: 9c79c1dd6fad9ca42b60cbb296ec8f02, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 1468240294560098583, guid: 9c79c1dd6fad9ca42b60cbb296ec8f02, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
     - target: {fileID: 1468240294560201377, guid: 9c79c1dd6fad9ca42b60cbb296ec8f02, type: 3}
       propertyPath: m_LocalScale.y
       value: 0.1
@@ -6310,9 +6830,33 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 1393446522198027632, guid: e6db6aa8f80f8334ab4e3c6f5ac36b99, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 1393446522198027634, guid: e6db6aa8f80f8334ab4e3c6f5ac36b99, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 1393446522198027640, guid: e6db6aa8f80f8334ab4e3c6f5ac36b99, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 1393446522198027642, guid: e6db6aa8f80f8334ab4e3c6f5ac36b99, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 1393446522198027644, guid: e6db6aa8f80f8334ab4e3c6f5ac36b99, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
     - target: {fileID: 1393446522198027646, guid: e6db6aa8f80f8334ab4e3c6f5ac36b99, type: 3}
       propertyPath: m_Name
       value: AE_NorthHouse_08
+      objectReference: {fileID: 0}
+    - target: {fileID: 1393446522198027646, guid: e6db6aa8f80f8334ab4e3c6f5ac36b99, type: 3}
+      propertyPath: m_Layer
+      value: 8
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -6332,9 +6876,37 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 7087891467413092084}
     m_Modifications:
+    - target: {fileID: 5574464017990361776, guid: 0555b0078127a3443b36b2f794a0c019, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 5574464017990361778, guid: 0555b0078127a3443b36b2f794a0c019, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 5574464017990361780, guid: 0555b0078127a3443b36b2f794a0c019, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 5574464017990361784, guid: 0555b0078127a3443b36b2f794a0c019, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
     - target: {fileID: 5574464017990361786, guid: 0555b0078127a3443b36b2f794a0c019, type: 3}
       propertyPath: m_Name
       value: AE_EastHouse_08
+      objectReference: {fileID: 0}
+    - target: {fileID: 5574464017990361786, guid: 0555b0078127a3443b36b2f794a0c019, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 5574464017990361788, guid: 0555b0078127a3443b36b2f794a0c019, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 5574464017990361790, guid: 0555b0078127a3443b36b2f794a0c019, type: 3}
+      propertyPath: m_Layer
+      value: 8
       objectReference: {fileID: 0}
     - target: {fileID: 5574464017990467226, guid: 0555b0078127a3443b36b2f794a0c019, type: 3}
       propertyPath: m_LocalScale.y
@@ -6458,9 +7030,33 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 1393446522198027632, guid: e6db6aa8f80f8334ab4e3c6f5ac36b99, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 1393446522198027634, guid: e6db6aa8f80f8334ab4e3c6f5ac36b99, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 1393446522198027640, guid: e6db6aa8f80f8334ab4e3c6f5ac36b99, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 1393446522198027642, guid: e6db6aa8f80f8334ab4e3c6f5ac36b99, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 1393446522198027644, guid: e6db6aa8f80f8334ab4e3c6f5ac36b99, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
     - target: {fileID: 1393446522198027646, guid: e6db6aa8f80f8334ab4e3c6f5ac36b99, type: 3}
       propertyPath: m_Name
       value: AE_NorthHouse_08 (1)
+      objectReference: {fileID: 0}
+    - target: {fileID: 1393446522198027646, guid: e6db6aa8f80f8334ab4e3c6f5ac36b99, type: 3}
+      propertyPath: m_Layer
+      value: 8
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -6483,6 +7079,18 @@ PrefabInstance:
     - target: {fileID: 8328214362097163169, guid: ac639f029be904046bc8224252035b85, type: 3}
       propertyPath: m_Name
       value: AE_NorthHouse_07 (2)
+      objectReference: {fileID: 0}
+    - target: {fileID: 8328214362097163169, guid: ac639f029be904046bc8224252035b85, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 8328214362097163171, guid: ac639f029be904046bc8224252035b85, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 8328214362097163173, guid: ac639f029be904046bc8224252035b85, type: 3}
+      propertyPath: m_Layer
+      value: 8
       objectReference: {fileID: 0}
     - target: {fileID: 8328214362097190785, guid: ac639f029be904046bc8224252035b85, type: 3}
       propertyPath: m_LocalScale.x
@@ -6565,6 +7173,18 @@ PrefabInstance:
     - target: {fileID: 8328214362097163169, guid: ac639f029be904046bc8224252035b85, type: 3}
       propertyPath: m_Name
       value: AE_NorthHouse_07 (1)
+      objectReference: {fileID: 0}
+    - target: {fileID: 8328214362097163169, guid: ac639f029be904046bc8224252035b85, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 8328214362097163171, guid: ac639f029be904046bc8224252035b85, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 8328214362097163173, guid: ac639f029be904046bc8224252035b85, type: 3}
+      propertyPath: m_Layer
+      value: 8
       objectReference: {fileID: 0}
     - target: {fileID: 8328214362097190785, guid: ac639f029be904046bc8224252035b85, type: 3}
       propertyPath: m_LocalScale.x
@@ -6696,6 +7316,18 @@ PrefabInstance:
       propertyPath: m_Name
       value: AE_EastHouse_09
       objectReference: {fileID: 0}
+    - target: {fileID: 5191700269811107337, guid: f66fd4b16118b2747b8334f10cf0a747, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 5191700269811107339, guid: f66fd4b16118b2747b8334f10cf0a747, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 5191700269811107341, guid: f66fd4b16118b2747b8334f10cf0a747, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -6714,9 +7346,21 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 716091756899664120}
     m_Modifications:
+    - target: {fileID: 7115174699664613385, guid: 673cf035c9a9865458062d8ec2eab847, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
     - target: {fileID: 7115174699664613389, guid: 673cf035c9a9865458062d8ec2eab847, type: 3}
       propertyPath: m_Name
       value: AE_EastHouse_11 (2)
+      objectReference: {fileID: 0}
+    - target: {fileID: 7115174699664613389, guid: 673cf035c9a9865458062d8ec2eab847, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 7115174699664613391, guid: 673cf035c9a9865458062d8ec2eab847, type: 3}
+      propertyPath: m_Layer
+      value: 8
       objectReference: {fileID: 0}
     - target: {fileID: 7115174699664718893, guid: 673cf035c9a9865458062d8ec2eab847, type: 3}
       propertyPath: m_LocalScale.x
@@ -6787,6 +7431,46 @@ PrefabInstance:
     - target: {fileID: 1468240294560097921, guid: 9c79c1dd6fad9ca42b60cbb296ec8f02, type: 3}
       propertyPath: m_Name
       value: AE_WestHouse_02
+      objectReference: {fileID: 0}
+    - target: {fileID: 1468240294560097921, guid: 9c79c1dd6fad9ca42b60cbb296ec8f02, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 1468240294560097923, guid: 9c79c1dd6fad9ca42b60cbb296ec8f02, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 1468240294560097925, guid: 9c79c1dd6fad9ca42b60cbb296ec8f02, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 1468240294560097927, guid: 9c79c1dd6fad9ca42b60cbb296ec8f02, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 1468240294560097929, guid: 9c79c1dd6fad9ca42b60cbb296ec8f02, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 1468240294560097931, guid: 9c79c1dd6fad9ca42b60cbb296ec8f02, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 1468240294560097933, guid: 9c79c1dd6fad9ca42b60cbb296ec8f02, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 1468240294560097935, guid: 9c79c1dd6fad9ca42b60cbb296ec8f02, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 1468240294560097951, guid: 9c79c1dd6fad9ca42b60cbb296ec8f02, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 1468240294560098583, guid: 9c79c1dd6fad9ca42b60cbb296ec8f02, type: 3}
+      propertyPath: m_Layer
+      value: 8
       objectReference: {fileID: 0}
     - target: {fileID: 1468240294560201377, guid: 9c79c1dd6fad9ca42b60cbb296ec8f02, type: 3}
       propertyPath: m_LocalScale.y
@@ -6902,9 +7586,21 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 4006608343951871155, guid: a8fa85c52fdd1254fa2641fe3653c654, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 4006608343951871157, guid: a8fa85c52fdd1254fa2641fe3653c654, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
     - target: {fileID: 4006608343951871159, guid: a8fa85c52fdd1254fa2641fe3653c654, type: 3}
       propertyPath: m_Name
       value: AE_WestHouse_10 (1)
+      objectReference: {fileID: 0}
+    - target: {fileID: 4006608343951871159, guid: a8fa85c52fdd1254fa2641fe3653c654, type: 3}
+      propertyPath: m_Layer
+      value: 8
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -6996,9 +7692,21 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 8685878637440095770, guid: 55616ab9d2fd3994fbcc1137f0a658d3, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 8685878637440095772, guid: 55616ab9d2fd3994fbcc1137f0a658d3, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
     - target: {fileID: 8685878637440095774, guid: 55616ab9d2fd3994fbcc1137f0a658d3, type: 3}
       propertyPath: m_Name
       value: AE_NorthHouse_04 (1)
+      objectReference: {fileID: 0}
+    - target: {fileID: 8685878637440095774, guid: 55616ab9d2fd3994fbcc1137f0a658d3, type: 3}
+      propertyPath: m_Layer
+      value: 8
       objectReference: {fileID: 0}
     - target: {fileID: 8685878637460463248, guid: 55616ab9d2fd3994fbcc1137f0a658d3, type: 3}
       propertyPath: m_LODs.Array.data[0].renderers.Array.data[0].renderer

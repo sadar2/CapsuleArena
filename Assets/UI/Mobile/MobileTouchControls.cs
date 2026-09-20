@@ -17,11 +17,10 @@ namespace CapsuleArena.UI.Mobile
     /// </summary>
     [DefaultExecutionOrder(-50)]
     public sealed class MobileTouchControls : MonoBehaviour
-    {
-        private const int SortOrder = 5600;
+    {        private const int SortOrder = 5600;
 
         [Header("Config")]
-        [SerializeField] private float cameraStickSensitivity = 2.0f;
+        [SerializeField] private float cameraStickSensitivity = 1f;
         [SerializeField] private float cameraVerticalDampen = 0.55f;
         [SerializeField] private float sprintThreshold = 0.75f;
         [SerializeField] private bool forceShowInEditor = false;

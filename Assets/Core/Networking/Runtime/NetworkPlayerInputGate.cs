@@ -147,6 +147,17 @@ public sealed class NetworkPlayerInputGate : NetworkBehaviour
                 c.tag = "Untagged";
         }
 
+        // Apagar Cinemachine para clones remotos
+        var cmManager = GetComponentInChildren<CinemachineModeManager>(true);
+        if (cmManager != null)
+        {
+            cmManager.enabled = isMine;
+            if (!isMine)
+            {
+                cmManager.DisableAllCameras();
+            }
+        }
+
         var audios = GetComponentsInChildren<AudioListener>(true);
         foreach (var a in audios)
             a.enabled = isMine;

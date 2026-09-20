@@ -31,10 +31,10 @@ namespace CapsuleArena.Core.Settings
         public const int MaxPercent = 100;
 
         /// <summary>Multiplicador mínimo de sensibilidad en el extremo inferior (1%).</summary>
-        public const float MinMultiplier = 0.25f;
+        public const float MinMultiplier = 0.1f;
 
         /// <summary>Multiplicador máximo de sensibilidad en el extremo superior (100%).</summary>
-        public const float MaxMultiplier = 3.50f;
+        public const float MaxMultiplier = 2.0f;
 
         private const string CameraSpeedKey = "ca_camera_speed";
 

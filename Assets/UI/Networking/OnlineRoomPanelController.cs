@@ -497,9 +497,16 @@ namespace CapsuleArena.UI.Networking
 
         /// <summary>
         /// Cierra el panel de sala online y regresa a la selecciÃ³n de creaciÃ³n de partida.
+        /// Destruye o abandona la sala actual si habÃ­a alguna creada.
         /// </summary>
         private void ClosePanel()
         {
+            var svc = OnlineLobbyService2.Instance;
+            if (svc != null && (svc.State == OnlineLobbyState2.Hosting || svc.State == OnlineLobbyState2.InLobby))
+            {
+                svc.RequestLeave();
+            }
+
             ForceClosedState();
         }
 

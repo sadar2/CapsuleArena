@@ -130,14 +130,30 @@ public class PlayerMotor : MonoBehaviour
         if (GetComponent<PlayerCrosshair>() == null)
             gameObject.AddComponent<PlayerCrosshair>();
 
-        // Resolver la cámara si no fue asignada en el Inspector
+        // Si el inspector tiene asignado el objeto viejo "Cameras" que ya no rota, lo descartamos
+        if (cameraTransform != null && cameraTransform.name == "Cameras")
+        {
+            cameraTransform = null;
+        }
+
+        // Resolver la cámara si no fue asignada en el Inspector (o si la descartamos arriba)
         if (cameraTransform == null)
         {
-            var camCtrl = GetComponentInChildren<CameraController>(true);
-            if (camCtrl != null)
-                cameraTransform = camCtrl.transform;
-            else if (Camera.main != null)
-                cameraTransform = Camera.main.transform;
+            // Primero buscar el nuevo CameraTargets
+            Transform targets = transform.Find("PlayerBody/CameraTargets");
+            if (targets != null)
+            {
+                cameraTransform = targets;
+            }
+            else
+            {
+                // Fallbacks antiguos
+                var camCtrl = GetComponentInChildren<CameraController>(); // false para no coger el inactivo
+                if (camCtrl != null && camCtrl.isActiveAndEnabled)
+                    cameraTransform = camCtrl.transform;
+                else if (Camera.main != null)
+                    cameraTransform = Camera.main.transform;
+            }
         }
 
         SetupVisualTransform();

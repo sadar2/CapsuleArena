@@ -3713,6 +3713,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: SM_wall_cityEast Variant (1)
       objectReference: {fileID: 0}
+    - target: {fileID: 7325538365700374522, guid: 3ffe2c1dabcbf7042b5768803b00b1f5, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
     - target: {fileID: 7990048711560439104, guid: 3ffe2c1dabcbf7042b5768803b00b1f5, type: 3}
       propertyPath: m_LocalScale.x
       value: 0.034999996
@@ -3782,6 +3786,10 @@ PrefabInstance:
     - target: {fileID: 8481588013578641682, guid: a99a01f5d2d519242abce5491f7d5d9d, type: 3}
       propertyPath: m_Name
       value: SM_wall_cityWest Variant (1)
+      objectReference: {fileID: 0}
+    - target: {fileID: 8481588013578641682, guid: a99a01f5d2d519242abce5491f7d5d9d, type: 3}
+      propertyPath: m_Layer
+      value: 8
       objectReference: {fileID: 0}
     - target: {fileID: 9151164844578225064, guid: a99a01f5d2d519242abce5491f7d5d9d, type: 3}
       propertyPath: m_LocalScale.x
@@ -3943,6 +3951,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: SM_wall_cityWest Variant
       objectReference: {fileID: 0}
+    - target: {fileID: 8481588013578641682, guid: a99a01f5d2d519242abce5491f7d5d9d, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
     - target: {fileID: 9151164844578225064, guid: a99a01f5d2d519242abce5491f7d5d9d, type: 3}
       propertyPath: m_LocalScale.x
       value: 0.034999996
@@ -4103,6 +4115,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: SM_tower_NorthEast Variant
       objectReference: {fileID: 0}
+    - target: {fileID: 4703442615284884591, guid: ec4a469d53780d149988f51caf2fdeba, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
     - target: {fileID: 5336251601638997717, guid: ec4a469d53780d149988f51caf2fdeba, type: 3}
       propertyPath: m_LocalPosition.x
       value: 19.5
@@ -4164,6 +4180,10 @@ PrefabInstance:
     - target: {fileID: 7325538365700374522, guid: 3ffe2c1dabcbf7042b5768803b00b1f5, type: 3}
       propertyPath: m_Name
       value: SM_wall_cityEast Variant
+      objectReference: {fileID: 0}
+    - target: {fileID: 7325538365700374522, guid: 3ffe2c1dabcbf7042b5768803b00b1f5, type: 3}
+      propertyPath: m_Layer
+      value: 8
       objectReference: {fileID: 0}
     - target: {fileID: 7990048711560439104, guid: 3ffe2c1dabcbf7042b5768803b00b1f5, type: 3}
       propertyPath: m_LocalScale.x
@@ -4235,6 +4255,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: SM_wall_citySouth Variant
       objectReference: {fileID: 0}
+    - target: {fileID: 2828640734931606253, guid: 01c2f24d0716e1c4fa6e6c1b1c40df12, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
     - target: {fileID: 3173499994594082903, guid: 01c2f24d0716e1c4fa6e6c1b1c40df12, type: 3}
       propertyPath: m_LocalScale.x
       value: 0.034146342
@@ -4304,6 +4328,10 @@ PrefabInstance:
     - target: {fileID: 4703442615284884591, guid: ec4a469d53780d149988f51caf2fdeba, type: 3}
       propertyPath: m_Name
       value: SM_tower_SouthEast Variant
+      objectReference: {fileID: 0}
+    - target: {fileID: 4703442615284884591, guid: ec4a469d53780d149988f51caf2fdeba, type: 3}
+      propertyPath: m_Layer
+      value: 8
       objectReference: {fileID: 0}
     - target: {fileID: 5336251601638997717, guid: ec4a469d53780d149988f51caf2fdeba, type: 3}
       propertyPath: m_LocalPosition.x
@@ -4456,6 +4484,10 @@ PrefabInstance:
     - target: {fileID: 4703442615284884591, guid: ec4a469d53780d149988f51caf2fdeba, type: 3}
       propertyPath: m_Name
       value: SM_tower_SouthWest Variant
+      objectReference: {fileID: 0}
+    - target: {fileID: 4703442615284884591, guid: ec4a469d53780d149988f51caf2fdeba, type: 3}
+      propertyPath: m_Layer
+      value: 8
       objectReference: {fileID: 0}
     - target: {fileID: 5336251601638997717, guid: ec4a469d53780d149988f51caf2fdeba, type: 3}
       propertyPath: m_LocalPosition.x
@@ -4657,6 +4689,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: SM_wall_cityNorth Variant
       objectReference: {fileID: 0}
+    - target: {fileID: 5757145277771698129, guid: 32e3edd1f17c822449bbe78616c624b4, type: 3}
+      propertyPath: m_Layer
+      value: 4
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -4727,6 +4763,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: SM_wall_cityNorth Variant (1)
       objectReference: {fileID: 0}
+    - target: {fileID: 5757145277771698129, guid: 32e3edd1f17c822449bbe78616c624b4, type: 3}
+      propertyPath: m_Layer
+      value: 4
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -4748,6 +4788,10 @@ PrefabInstance:
     - target: {fileID: 4703442615284884591, guid: ec4a469d53780d149988f51caf2fdeba, type: 3}
       propertyPath: m_Name
       value: SM_tower_NorthWest Variant
+      objectReference: {fileID: 0}
+    - target: {fileID: 4703442615284884591, guid: ec4a469d53780d149988f51caf2fdeba, type: 3}
+      propertyPath: m_Layer
+      value: 8
       objectReference: {fileID: 0}
     - target: {fileID: 5336251601638997717, guid: ec4a469d53780d149988f51caf2fdeba, type: 3}
       propertyPath: m_LocalPosition.x
@@ -4810,6 +4854,10 @@ PrefabInstance:
     - target: {fileID: 2828640734931606253, guid: 01c2f24d0716e1c4fa6e6c1b1c40df12, type: 3}
       propertyPath: m_Name
       value: SM_wall_citySouth Variant (1)
+      objectReference: {fileID: 0}
+    - target: {fileID: 2828640734931606253, guid: 01c2f24d0716e1c4fa6e6c1b1c40df12, type: 3}
+      propertyPath: m_Layer
+      value: 8
       objectReference: {fileID: 0}
     - target: {fileID: 3173499994594082903, guid: 01c2f24d0716e1c4fa6e6c1b1c40df12, type: 3}
       propertyPath: m_LocalScale.x
