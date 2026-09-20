@@ -31,16 +31,18 @@ namespace Gameplay.Match
         /// </summary>
         public enum InputOwner
         {
-            /// <summary>Control exclusivo mediante teclado y ratÃ³n del sistema.</summary>
+            /// <summary>Control exclusivo mediante teclado y ratón del sistema.</summary>
             KeyboardMouse,
             /// <summary>Primer mando detectado por el sistema operativo.</summary>
             Gamepad1,
             /// <summary>Segundo mando detectado por el sistema operativo.</summary>
-            Gamepad2
+            Gamepad2,
+            /// <summary>Lee todo (Teclado, Ratón y Gamepads) a la vez. Útil para el modo Online.</summary>
+            Global
         }
 
         [Tooltip("Propietario de entrada asignado a este jugador.")]
-        [SerializeField] private InputOwner inputOwner = InputOwner.KeyboardMouse;
+        [SerializeField] private InputOwner inputOwner = InputOwner.Global;
 
         /// <summary>Propietario de entrada asignado actualmente a este jugador.</summary>
         public InputOwner Owner => inputOwner;
@@ -48,7 +50,7 @@ namespace Gameplay.Match
         private PlayerInput playerInput;
 
         /// <summary>
-        /// Obtiene el componente PlayerInput y desactiva el cambio automÃ¡tico de esquemas de control.
+        /// Obtiene el componente PlayerInput y desactiva el cambio automático de esquemas de control.
         /// </summary>
         private void Awake()
         {
@@ -57,6 +59,13 @@ namespace Gameplay.Match
                 return;
 
             playerInput.neverAutoSwitchControlSchemes = true;
+
+            // Si estamos en una sesión Online, forzar modo Global para poder usar Teclado+Ratón y Gamepad a la vez
+            var nm = Unity.Netcode.NetworkManager.Singleton;
+            if (nm != null && nm.IsListening)
+            {
+                inputOwner = InputOwner.Global;
+            }
         }
 
         // NOTA: Se evita enlazar en OnEnable para no forzar emparejamientos prematuros durante la instanciaciÃ³n.

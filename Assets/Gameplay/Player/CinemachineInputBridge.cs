@@ -36,6 +36,13 @@ public class CinemachineInputBridge : MonoBehaviour
             pitch = angles.x;
             if (pitch > 180f) pitch -= 360f;
         }
+
+        // Si es nuestro jugador (local) o no estamos en red, bloqueamos el ratón para jugar
+        var netObj = GetComponentInParent<Unity.Netcode.NetworkObject>();
+        if (netObj == null || netObj.IsOwner)
+        {
+            CapsuleArena.Core.Platform.MobilePlay.ApplyCursorForGameplay();
+        }
     }
 
     private void Update()

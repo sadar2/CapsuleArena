@@ -147,16 +147,17 @@ namespace CapsuleArena.UI.Mobile
 
         private bool IsPlatformAndSessionAllowed()
         {
-#if UNITY_STANDALONE && !UNITY_EDITOR
-            return false;
-#endif
             var nm = NetworkManager.Singleton;
             if (nm == null || !nm.IsListening) return false;
 
 #if UNITY_EDITOR
+            // Apagado forzoso en el Editor de PC para evitar que cruce con el teclado/ratón.
+            // (Si necesitas probar táctil en PC en el futuro, cambia este 'false' por 'true').
+            return false;
+#elif UNITY_ANDROID || UNITY_IOS
             return true;
 #else
-            return Application.platform == RuntimePlatform.Android;
+            return false;
 #endif
         }
 
