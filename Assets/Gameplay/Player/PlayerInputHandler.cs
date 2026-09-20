@@ -368,6 +368,14 @@ public class PlayerInputHandler : MonoBehaviour
     /// <summary>Indica si el valor actual de Look proviene de un stick analógico de gamepad en lugar de un ratón/toque.</summary>
     public bool IsLookFromStick { get; private set; }
 
+    /// <summary>
+    /// Bandera que indica que este jugador estÃ¡ siendo controlado activamente por la UI mÃ³vil.
+    /// Si es true, el sistema de input ignorarÃ¡ completamente los dispositivos fÃ­sicos
+    /// (ratÃ³n, teclado, gamepad fÃ­sico) para evitar que los arrastres tÃ¡ctiles sangren hacia
+    /// acciones globales fÃ­sicas.
+    /// </summary>
+    public bool IsDrivenByMobile { get; set; }
+
     // --- SELECCIÓN Y CICLO DE MODOS DE CÁMARA ---
     /// <summary>Solicitud de cambio a cÃ¡mara en primera persona.</summary>
     public bool CamFirstPressed { get; private set; }
@@ -400,6 +408,7 @@ public class PlayerInputHandler : MonoBehaviour
     private Vector2 _touchMove;
     private bool _hasTouchMove;
     private bool _hasTouchLook;
+    private Vector2 _touchLookValue; // Almacena el valor inyectado por AddTouchLook para re-aplicar
     private bool _touchHitLightHeld;
     private bool _touchHitStrongHeld;
     private bool _touchJumpHeld;
@@ -588,12 +597,22 @@ public class PlayerInputHandler : MonoBehaviour
         DetectDashDoubleTap(0f);
     }
 
-    private void OnLookPerformed(InputAction.CallbackContext ctx) => Look = ctx.ReadValue<Vector2>();
+    private void OnLookPerformed(InputAction.CallbackContext ctx)
+    {
+        // Ignorar deltas táctiles globales para evitar que el joystick izquierdo (movimiento) 
+        // arrastre la cámara. El joystick derecho ya inyecta su propio Look vía MobileTouchControls.
+        if (ctx.control.device is UnityEngine.InputSystem.Touchscreen) 
+            return;
+            
+        Look = ctx.ReadValue<Vector2>();
+        IsLookFromStick = ctx.control.device is UnityEngine.InputSystem.Gamepad;
+    }
     private void OnLookCanceled(InputAction.CallbackContext ctx) => Look = Vector2.zero;
 
     public void ClearLook()
     {
         _hasTouchLook = false;
+        _touchLookValue = Vector2.zero;
     }
 
     // ---------------- InyecciÃ³n de controles mÃ³viles / tÃ¡ctiles (Fase 13.2 / 13.3) ----------------
@@ -621,25 +640,42 @@ public class PlayerInputHandler : MonoBehaviour
         _touchMove = Vector2.zero;
     }
 
+    private bool _touchJumpPressed;
+    private bool _touchHitLightPressed;
+    private bool _touchHitStrongPressed;
+
     /// <summary>
-    /// Inyecta el delta en pÃ­xeles registrado por el panel o dedo tÃ¡ctil de giro de cÃ¡mara.
+    /// Inyecta el delta en píxeles registrado por el panel o dedo táctil de giro de cámara.
     /// </summary>
     /// <param name="pixelDelta">Desplazamiento angular/pixel en X y Y.</param>
     public void AddTouchLook(Vector2 pixelDelta)
     {
+        _touchLookValue = pixelDelta;
         Look = pixelDelta;
         _hasTouchLook = true;
-        IsLookFromStick = false;
+        IsLookFromStick = true; // Fundamental para que CinemachineInputBridge no divida la velocidad x50
     }
 
-    /// <summary>Notifica pulso tÃ¡ctil de salto desde el botÃ³n virtual.</summary>
-    public void NotifyTouchJump() => JumpPressed = true;
+    /// <summary>Notifica pulso táctil de salto desde el botón virtual.</summary>
+    public void NotifyTouchJump()
+    {
+        JumpPressed = true;
+        _touchJumpPressed = true;
+    }
 
-    /// <summary>Notifica pulso tÃ¡ctil de golpe ligero desde el botÃ³n virtual.</summary>
-    public void NotifyTouchHitLight() => HitLightPressed = true;
+    /// <summary>Notifica pulso táctil de golpe ligero desde el botón virtual.</summary>
+    public void NotifyTouchHitLight()
+    {
+        HitLightPressed = true;
+        _touchHitLightPressed = true;
+    }
 
-    /// <summary>Notifica pulso tÃ¡ctil de golpe fuerte desde el botÃ³n virtual.</summary>
-    public void NotifyTouchHitStrong() => HitStrongPressed = true;
+    /// <summary>Notifica pulso táctil de golpe fuerte desde el botón virtual.</summary>
+    public void NotifyTouchHitStrong()
+    {
+        HitStrongPressed = true;
+        _touchHitStrongPressed = true;
+    }
 
     /// <summary>Notifica solicitud de dash izquierdo disparado por doble tap tÃ¡ctil.</summary>
     public void NotifyTouchDashLeft() => DashLeftPressed = true;
@@ -1076,18 +1112,25 @@ public class PlayerInputHandler : MonoBehaviour
         // 1. Probar acción Look del Input System
         if (lookAction != null && lookAction.enabled)
         {
-            Vector2 actionVal = lookAction.ReadValue<Vector2>();
-            if (actionVal.sqrMagnitude > 0.001f)
+            bool ignoreAction = false;
+            if (lookAction.activeControl != null && lookAction.activeControl.device is UnityEngine.InputSystem.Touchscreen)
+                ignoreAction = true;
+                
+            if (!ignoreAction)
             {
-                // Si la magnitud es unitaria (<= 1.05), es un stick analógico de gamepad
-                if (actionVal.magnitude <= 1.05f)
+                Vector2 actionVal = lookAction.ReadValue<Vector2>();
+                if (actionVal.sqrMagnitude > 0.001f)
                 {
-                    IsLookFromStick = true;
-                    return ApplyStickDeadzone(actionVal, 0.05f);
+                    // Si la magnitud es unitaria (<= 1.05), es un stick analógico de gamepad
+                    if (actionVal.magnitude <= 1.05f)
+                    {
+                        IsLookFromStick = true;
+                        return ApplyStickDeadzone(actionVal, 0.05f);
+                    }
+                    // Si es mayor a 1.05, es delta de píxeles de ratón
+                    IsLookFromStick = false;
+                    return actionVal;
                 }
-                // Si es mayor a 1.05, es delta de píxeles de ratón
-                IsLookFromStick = false;
-                return actionVal;
             }
         }
 
@@ -1127,15 +1170,19 @@ public class PlayerInputHandler : MonoBehaviour
             return ApplyStickDeadzone(globalStick, 0.05f);
         }
 
-        // 4. Fallback global: ratón del sistema
-        var mouseCurrent = Mouse.current;
-        if (mouseCurrent != null)
+        // 4. Fallback global: ratón del sistema (Omitir si estamos en móvil para evitar que el drag táctil emule ratón)
+        bool isTouch = CapsuleArena.Core.Platform.MobilePlay.IsTouchPlay || UnityEngine.Application.isMobilePlatform;
+        if (!isTouch)
         {
-            Vector2 delta = mouseCurrent.delta.ReadValue();
-            if (delta.sqrMagnitude > 0.001f)
+            var mouseCurrent = Mouse.current;
+            if (mouseCurrent != null)
             {
-                IsLookFromStick = false;
-                return delta;
+                Vector2 delta = mouseCurrent.delta.ReadValue();
+                if (delta.sqrMagnitude > 0.001f)
+                {
+                    IsLookFromStick = false;
+                    return delta;
+                }
             }
         }
 
@@ -1152,34 +1199,60 @@ public class PlayerInputHandler : MonoBehaviour
             BindActionsAndSubscribe();
         }
 
-        if (_hasTouchLook)
+        if (IsDrivenByMobile)
         {
-            _hasTouchLook = false;
-            IsLookFromStick = false;
+            // Aislamiento total en mÃ³vil: ignorar acciones globales y del ratÃ³n.
+            // SÃ³lo leemos los vectores inyectados.
+            Look = _hasTouchLook ? _touchLookValue : Vector2.zero;
+            IsLookFromStick = true; // Forzar isStick para CinemachineInputBridge y CameraController
+            Move = _hasTouchMove ? _touchMove : Vector2.zero;
         }
         else
         {
-            Look = EvaluatePhysicalLook();
+            // Flujo normal fÃ­sico (Teclado/RatÃ³n, Gamepads)
+            if (_hasTouchLook)
+            {
+                Look = _touchLookValue;
+                IsLookFromStick = true;
+            }
+            else
+            {
+                Look = EvaluatePhysicalLook();
+            }
+
+            if (_hasTouchMove)
+            {
+                Move = _touchMove;
+            }
+            else if (moveAction != null && moveAction.enabled)
+            {
+                Move = moveAction.ReadValue<Vector2>();
+            }
         }
 
-        if (_hasTouchMove)
-        {
-            Move = _touchMove;
-        }
-        else if (moveAction != null && moveAction.enabled)
-        {
-            Move = moveAction.ReadValue<Vector2>();
-        }
+        HitLightHeld = _touchHitLightHeld || (!IsDrivenByMobile && hitLightAction != null && hitLightAction.IsPressed());
+        HitStrongHeld = _touchHitStrongHeld || (!IsDrivenByMobile && hitStrongAction != null && hitStrongAction.IsPressed());
 
-        HitLightHeld = _touchHitLightHeld || (hitLightAction != null && hitLightAction.IsPressed());
-        HitStrongHeld = _touchHitStrongHeld || (hitStrongAction != null && hitStrongAction.IsPressed());
+        SprintHeld = _touchSprintHeld || (!IsDrivenByMobile && EvaluatePhysicalSprint());
+        JumpHeld = _touchJumpHeld || (!IsDrivenByMobile && EvaluatePhysicalJumpHeld());
 
-        SprintHeld = _touchSprintHeld || EvaluatePhysicalSprint();
-        JumpHeld = _touchJumpHeld || EvaluatePhysicalJumpHeld();
-
-        if (!JumpPressed && EvaluatePhysicalJumpPressed())
+        bool physJump = !IsDrivenByMobile && EvaluatePhysicalJumpPressed();
+        if (_touchJumpPressed || physJump)
         {
             JumpPressed = true;
+            _touchJumpPressed = false; // Consumido
+        }
+
+        if (_touchHitLightPressed || (!IsDrivenByMobile && hitLightAction != null && hitLightAction.WasPressedThisFrame()))
+        {
+            HitLightPressed = true;
+            _touchHitLightPressed = false; // Consumido
+        }
+
+        if (_touchHitStrongPressed || (!IsDrivenByMobile && hitStrongAction != null && hitStrongAction.WasPressedThisFrame()))
+        {
+            HitStrongPressed = true;
+            _touchHitStrongPressed = false; // Consumido
         }
     }
 
