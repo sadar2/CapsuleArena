@@ -78,6 +78,7 @@ GameObject:
   - component: {fileID: 1669335773251288428}
   - component: {fileID: 8048716562514549261}
   - component: {fileID: 1509609898912807963}
+  - component: {fileID: 2289165129355925361}
   m_Layer: 0
   m_Name: Cameras
   m_TagString: Untagged
@@ -162,7 +163,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d181f6103d1ebe84da74b6d366f250ee, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CinemachineInputBridge
-  cameraTargets: {fileID: 0}
+  cameraTargets: {fileID: 7466947322677090533}
   mouseSensitivity: 2
   pitchMin: -60
   pitchMax: 80
@@ -184,6 +185,18 @@ MonoBehaviour:
   firstPersonCam: {fileID: 3155922215601339473}
   shoulderCam: {fileID: 7606758744999528752}
   thirdPersonCam: {fileID: 6393688439137209705}
+--- !u!114 &2289165129355925361
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 810325172641841363}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 64534484aed1f554aa2d9a724e352251, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Gameplay.Player.CinemachineSplitScreenSetup
 --- !u!1 &1666273075261243796
 GameObject:
   m_ObjectHideFlags: 0
@@ -213,7 +226,7 @@ Transform:
   m_GameObject: {fileID: 1666273075261243796}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: -0.06213744, z: 0, w: 0.9980676}
-  m_LocalPosition: {x: 0.5, y: 1.5, z: -4}
+  m_LocalPosition: {x: 0.5, y: 2.49, z: 12.4}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -745,7 +758,7 @@ Transform:
   m_GameObject: {fileID: 3155922215601339473}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.5, z: 0}
+  m_LocalPosition: {x: 0, y: 1.9300002, z: 20.65}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -771,7 +784,7 @@ MonoBehaviour:
   m_StreamingVersion: 20241001
   m_LegacyPriority: 0
   Target:
-    TrackingTarget: {fileID: 0}
+    TrackingTarget: {fileID: 537686644494151900}
     LookAtTarget: {fileID: 0}
     CustomLookAtTarget: 0
   Lens:
@@ -1240,7 +1253,7 @@ Transform:
   m_GameObject: {fileID: 6393688439137209705}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0.06213744, z: -0, w: 0.9980676}
-  m_LocalPosition: {x: 0.5, y: 1.5, z: -4}
+  m_LocalPosition: {x: 0.5, y: 2.49, z: 12.4}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1266,7 +1279,7 @@ MonoBehaviour:
   m_StreamingVersion: 20241001
   m_LegacyPriority: 0
   Target:
-    TrackingTarget: {fileID: 0}
+    TrackingTarget: {fileID: 9045264347597449930}
     LookAtTarget: {fileID: 0}
     CustomLookAtTarget: 0
   Lens:
@@ -1410,7 +1423,7 @@ Transform:
   m_GameObject: {fileID: 7606758744999528752}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0.2756825, z: -0, w: 0.96124876}
-  m_LocalPosition: {x: 0.5, y: 1.5, z: -0.8000002}
+  m_LocalPosition: {x: 1.0899999, y: 2.01, z: 17.689999}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1436,7 +1449,7 @@ MonoBehaviour:
   m_StreamingVersion: 20241001
   m_LegacyPriority: 0
   Target:
-    TrackingTarget: {fileID: 0}
+    TrackingTarget: {fileID: 1824101544757681174}
     LookAtTarget: {fileID: 0}
     CustomLookAtTarget: 0
   Lens:

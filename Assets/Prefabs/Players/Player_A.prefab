@@ -640,8 +640,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3719886664377213660}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.5, z: 0.3000002}
+  m_LocalRotation: {x: 0.000000028647449, y: -0.27568245, z: 0.000000008215978, w: 0.96124876}
+  m_LocalPosition: {x: 0.5, y: 1.5, z: -0.8000002}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -795,6 +795,7 @@ GameObject:
   - component: {fileID: 6433531635262206912}
   - component: {fileID: 7084203063470861740}
   - component: {fileID: 381196220755578319}
+  - component: {fileID: 2968759372398695595}
   m_Layer: 0
   m_Name: Cameras
   m_TagString: Untagged
@@ -901,6 +902,18 @@ MonoBehaviour:
   firstPersonCam: {fileID: 7236009264463802014}
   shoulderCam: {fileID: 2981982578194429798}
   thirdPersonCam: {fileID: 6472306324801443424}
+--- !u!114 &2968759372398695595
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4791739020413873196}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 64534484aed1f554aa2d9a724e352251, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Gameplay.Player.CinemachineSplitScreenSetup
 --- !u!1 &4898788700651982548
 GameObject:
   m_ObjectHideFlags: 0

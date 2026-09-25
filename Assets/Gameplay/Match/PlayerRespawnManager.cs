@@ -355,15 +355,27 @@ namespace Gameplay.Match
             Transform body = root.Find("PlayerBody");
             Rigidbody rootRb = root.GetComponent<Rigidbody>();
             Rigidbody bodyRb = body != null ? body.GetComponent<Rigidbody>() : null;
+            
+            var motor = playerTeam.GetComponentInChildren<PlayerMotor>(true);
+            Rigidbody activeRb = motor != null ? motor.GetComponent<Rigidbody>() : (bodyRb ?? rootRb);
 
             if (rootRb != null && bodyRb != null && rootRb != bodyRb)
             {
-                rootRb.isKinematic = true;
-                rootRb.detectCollisions = false;
-                rootRb.useGravity = false;
+                if (activeRb == bodyRb)
+                {
+                    rootRb.isKinematic = true;
+                    rootRb.detectCollisions = false;
+                    rootRb.useGravity = false;
+                }
+                else if (activeRb == rootRb)
+                {
+                    bodyRb.isKinematic = true;
+                    bodyRb.detectCollisions = false;
+                    bodyRb.useGravity = false;
+                }
             }
 
-            Rigidbody physicsRb = bodyRb ?? rootRb;
+            Rigidbody physicsRb = activeRb;
 
             if (physicsRb != null && resetRigidbodyVelocities && !physicsRb.isKinematic)
             {
@@ -371,16 +383,19 @@ namespace Gameplay.Match
                 physicsRb.angularVelocity = Vector3.zero;
             }
 
+            root.SetPositionAndRotation(pos, rot);
+
+            if (body != null)
+            {
+                body.localPosition = Vector3.zero;
+                body.localRotation = Quaternion.identity;
+            }
+
             if (physicsRb != null)
             {
                 physicsRb.position = pos;
                 physicsRb.rotation = rot;
             }
-
-            if (body != null)
-                body.SetPositionAndRotation(pos, rot);
-
-            root.SetPositionAndRotation(pos, rot);
 
             Physics.SyncTransforms();
 

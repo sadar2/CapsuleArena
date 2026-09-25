@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using UnityEngine.InputSystem;
 
 namespace Gameplay.Match
@@ -76,10 +76,18 @@ namespace Gameplay.Match
                 return;
             }
 
-            if (teamASpawn == null || teamBSpawn == null)
+            if (teamASpawn == null)
             {
-                Debug.LogError("[LocalMatchBootstrap] Faltan spawns 1v1.", this);
-                return;
+                Debug.LogWarning("[LocalMatchBootstrap] teamASpawn es null. Creando fallback.");
+                teamASpawn = new GameObject("Fallback_TeamA_Spawn").transform;
+                teamASpawn.position = new Vector3(-8f, 1f, 0f);
+            }
+            if (teamBSpawn == null)
+            {
+                Debug.LogWarning("[LocalMatchBootstrap] teamBSpawn es null. Creando fallback.");
+                teamBSpawn = new GameObject("Fallback_TeamB_Spawn").transform;
+                teamBSpawn.position = new Vector3(8f, 1f, 0f);
+                teamBSpawn.rotation = Quaternion.Euler(0f, 180f, 0f);
             }
 
             var spawnA = PlayerRespawnManager.Resolve1v1SpawnPoint(teamASpawn);
@@ -319,11 +327,25 @@ namespace Gameplay.Match
 
             Rigidbody rootRb = root.GetComponent<Rigidbody>();
             Rigidbody bodyRb = body.GetComponent<Rigidbody>();
+            
+            // Only neutralize if they are different AND root is not the active motor body
+            var motor = player.GetComponentInChildren<PlayerMotor>(true);
+            Rigidbody activeRb = motor != null ? motor.GetComponent<Rigidbody>() : null;
+            
             if (rootRb != null && bodyRb != null && rootRb != bodyRb)
             {
-                rootRb.isKinematic = true;
-                rootRb.detectCollisions = false;
-                rootRb.useGravity = false;
+                if (activeRb != null && activeRb == bodyRb)
+                {
+                    rootRb.isKinematic = true;
+                    rootRb.detectCollisions = false;
+                    rootRb.useGravity = false;
+                }
+                else if (activeRb != null && activeRb == rootRb)
+                {
+                    bodyRb.isKinematic = true;
+                    bodyRb.detectCollisions = false;
+                    bodyRb.useGravity = false;
+                }
             }
         }
 
