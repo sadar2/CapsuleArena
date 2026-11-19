@@ -151,8 +151,49 @@ namespace CapsuleArena.UI.Networking
 
             if (cancelButton) cancelButton.onClick.AddListener(ClosePanel);
 
+            WireReturnButton();
+
             // Estado inicial: cerrado
             ForceClosedState();
+        }
+
+        /// <summary>
+        /// Localiza y enlaza el objeto ReturnButton dentro de PanelOnlineRoom para que al pulsarlo
+        /// cierre este panel y regrese a PanelGameCreation.
+        /// </summary>
+        private void WireReturnButton()
+        {
+            if (panelOnlineRoom == null)
+                return;
+
+            var returnTransform = panelOnlineRoom.transform.Find("ReturnButton");
+            if (returnTransform == null)
+                return;
+
+            GameObject returnGo = returnTransform.gameObject;
+
+            var graphic = returnGo.GetComponent<Graphic>();
+            if (graphic != null)
+                graphic.raycastTarget = true;
+
+            var btn = returnGo.GetComponent<Button>();
+            if (btn != null)
+            {
+                btn.onClick.RemoveListener(ClosePanel);
+                btn.onClick.AddListener(ClosePanel);
+            }
+
+            var trigger = returnGo.GetComponent<UnityEngine.EventSystems.EventTrigger>();
+            if (trigger == null)
+                trigger = returnGo.AddComponent<UnityEngine.EventSystems.EventTrigger>();
+
+            trigger.triggers.RemoveAll(e => e.eventID == UnityEngine.EventSystems.EventTriggerType.PointerClick);
+            var entry = new UnityEngine.EventSystems.EventTrigger.Entry
+            {
+                eventID = UnityEngine.EventSystems.EventTriggerType.PointerClick
+            };
+            entry.callback.AddListener(_ => ClosePanel());
+            trigger.triggers.Add(entry);
         }
 
         /// <summary>
@@ -507,11 +548,17 @@ namespace CapsuleArena.UI.Networking
                 svc.RequestLeave();
             }
 
+            if (PanelTransitionController.Instance != null && !PanelTransitionController.Instance.IsBusy)
+            {
+                PanelTransitionController.EnsureInstance().Transition(ForceClosedState);
+                return;
+            }
+
             ForceClosedState();
         }
 
         /// <summary>
-        /// Restablece el panel a su estado completamente cerrado y muestra de nuevo el menÃº de creaciÃ³n.
+        /// Restablece el panel a su estado completamente cerrado y muestra de nuevo el menú de creación.
         /// </summary>
         private void ForceClosedState()
         {
@@ -532,7 +579,15 @@ namespace CapsuleArena.UI.Networking
             if (panelOnlineRoom) panelOnlineRoom.SetActive(false);
             else gameObject.SetActive(false);
 
-            matchCreation?.ShowCreationContent();
+            if (matchCreation == null)
+                matchCreation = FindFirstObjectByType<MatchCreationController>(FindObjectsInactive.Include);
+
+            if (matchCreation != null)
+            {
+                if (!matchCreation.gameObject.activeSelf)
+                    matchCreation.gameObject.SetActive(true);
+                matchCreation.ShowCreationContent();
+            }
         }
 
         /// <summary>

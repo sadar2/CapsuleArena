@@ -29,13 +29,19 @@ sysinfo.txt
 Thumbs.db
 desktop.ini
 
-# Local game builds (do not commit)
+# Local game builds (do not commit, except server.crt inside APK POSTBACKEND)
 ClientA/
 ClientB/
 ClientC/
 CLIENTE EXE*/
 APK*/
+!APK POSTBACKEND/
+APK POSTBACKEND/*
+!APK POSTBACKEND/server.crt
 EXE*/
+
+# Agent local guidelines (do not commit)
+AGENTS.md
 
 # Unity recovery scenes
 Assets/_Recovery/

@@ -43,6 +43,24 @@ namespace CapsuleArena.UI.Menus.Configuration
         private const string CameraSpeedSliderName = "CameraSpeedSlider";
         private const string CameraSpeedValueLabelName = "CameraSpeedValueLabel";
 
+        // Nombres de Pestañas Principales (General vs Controles/Accesibilidad)
+        private const string TabGeneralContentName = "TabGeneralContent";
+        private const string TabControlsContentName = "TabControlsContent";
+        private const string TabGeneralButtonName = "TabGeneralButton";
+        private const string TabControlsButtonName = "TabControlsButton";
+
+        // Nombres de Sub-Pestañas de Controles (Teclado, Gamepad, Táctil)
+        private const string SubTabKeyboardContentName = "SubTabKeyboardContent";
+        private const string SubTabKeyboardContentAltName = "SubTabkeyboardContent";
+        private const string SubTabGamepadContentName = "SubTabGamepadContent";
+        private const string SubTabTouchContentName = "SubTabTouchContent";
+
+        private const string SubTabKeyboardButtonName = "SubTabKeyBoardButton";
+        private const string SubTabKeyboardButtonAltName = "SubTabKeyboardButton";
+        private const string SubTabGamepadButtonName = "SubTabGamepadButton";
+        private const string SubTabTouchButtonName = "SubTabTouchButtons";
+        private const string SubTabTouchButtonAltName = "SubTabTouchButton";
+
         [SerializeField] private GameObject panelRoot;
         [SerializeField] private Graphic openImage;
         [SerializeField] private Graphic closeImage;
@@ -52,6 +70,20 @@ namespace CapsuleArena.UI.Menus.Configuration
         [SerializeField] private TMP_Text musicValueLabel;
         [SerializeField] private TMP_Text sfxValueLabel;
         [SerializeField] private TMP_Text cameraSpeedValueLabel;
+
+        [Header("Tabs (General & Controls)")]
+        [SerializeField] private GameObject tabGeneralContent;
+        [SerializeField] private GameObject tabControlsContent;
+        [SerializeField] private GameObject tabGeneralButtonObj;
+        [SerializeField] private GameObject tabControlsButtonObj;
+
+        [Header("Controls Sub-Tabs (Keyboard, Gamepad, Touch)")]
+        [SerializeField] private GameObject subTabKeyboardContent;
+        [SerializeField] private GameObject subTabGamepadContent;
+        [SerializeField] private GameObject subTabTouchContent;
+        [SerializeField] private GameObject subTabKeyboardButtonObj;
+        [SerializeField] private GameObject subTabGamepadButtonObj;
+        [SerializeField] private GameObject subTabTouchButtonObj;
 
         private bool _wired;
 
@@ -91,9 +123,30 @@ namespace CapsuleArena.UI.Menus.Configuration
                     mainMenu.SetActive(false);
 
                 SyncSlidersFromStore();
+                ShowRootSelectionMenu();
                 panelRoot.SetActive(true);
                 panelRoot.transform.SetAsLastSibling();
             });
+        }
+
+        /// <summary>
+        /// Gestiona el botón ReturnButton con doble función:
+        /// - Si hay una sub-sección abierta (General o Controles), la oculta y vuelve al menú de selección (TabGeneralButton / TabControlsButton).
+        /// - Si ya estamos en el menú de selección, cierra PanelConfiguration y vuelve a PanelMainMenu.
+        /// </summary>
+        public void OnReturnClicked()
+        {
+            bool inSubMenu = (tabGeneralContent != null && tabGeneralContent.activeSelf)
+                          || (tabControlsContent != null && tabControlsContent.activeSelf);
+
+            if (inSubMenu)
+            {
+                PersistCurrent();
+                ShowRootSelectionMenu();
+                return;
+            }
+
+            Close();
         }
 
         /// <summary>Cierra el panel guardando los valores de volumen y reactiva el menÃº principal.</summary>
@@ -145,6 +198,43 @@ namespace CapsuleArena.UI.Menus.Configuration
             }
             if (cameraSpeedValueLabel == null)
                 cameraSpeedValueLabel = FindTmp(root, CameraSpeedValueLabelName);
+
+            // Resolver contenedores de pestañas principales
+            if (tabGeneralContent == null)
+                tabGeneralContent = FindChildGameObject(root, TabGeneralContentName);
+            if (tabControlsContent == null)
+                tabControlsContent = FindChildGameObject(root, TabControlsContentName);
+
+            // Resolver botones de pestañas principales
+            if (tabGeneralButtonObj == null)
+                tabGeneralButtonObj = FindChildGameObject(root, TabGeneralButtonName);
+            if (tabControlsButtonObj == null)
+                tabControlsButtonObj = FindChildGameObject(root, TabControlsButtonName);
+
+            // Resolver contenidos de sub-pestañas de controles
+            if (subTabKeyboardContent == null)
+            {
+                subTabKeyboardContent = FindChildGameObject(root, SubTabKeyboardContentName)
+                                     ?? FindChildGameObject(root, SubTabKeyboardContentAltName);
+            }
+            if (subTabGamepadContent == null)
+                subTabGamepadContent = FindChildGameObject(root, SubTabGamepadContentName);
+            if (subTabTouchContent == null)
+                subTabTouchContent = FindChildGameObject(root, SubTabTouchContentName);
+
+            // Resolver botones de sub-pestañas de controles
+            if (subTabKeyboardButtonObj == null)
+            {
+                subTabKeyboardButtonObj = FindChildGameObject(root, SubTabKeyboardButtonName)
+                                       ?? FindChildGameObject(root, SubTabKeyboardButtonAltName);
+            }
+            if (subTabGamepadButtonObj == null)
+                subTabGamepadButtonObj = FindChildGameObject(root, SubTabGamepadButtonName);
+            if (subTabTouchButtonObj == null)
+            {
+                subTabTouchButtonObj = FindChildGameObject(root, SubTabTouchButtonName)
+                                    ?? FindChildGameObject(root, SubTabTouchButtonAltName);
+            }
         }
 
         private void WireUi()
@@ -154,8 +244,17 @@ namespace CapsuleArena.UI.Menus.Configuration
 
             WireGraphicClick(openImage, Open);
             EnsureButtonFx(openImage);
-            WireGraphicClick(closeImage, Close);
+            WireGraphicClick(closeImage, OnReturnClicked);
             EnsureButtonFx(closeImage);
+
+            // Botones de selección principal (General vs Controles)
+            WireInteractiveObject(tabGeneralButtonObj, ShowGeneralTab);
+            WireInteractiveObject(tabControlsButtonObj, ShowControlsTab);
+
+            // Botones de sub-pestañas de controles (Teclado, Gamepad, Táctil)
+            WireInteractiveObject(subTabKeyboardButtonObj, ShowKeyboardSubTab);
+            WireInteractiveObject(subTabGamepadButtonObj, ShowGamepadSubTab);
+            WireInteractiveObject(subTabTouchButtonObj, ShowTouchSubTab);
 
             WireSlider(musicSlider, musicValueLabel, AudioSettingsStore.MinPercent, AudioSettingsStore.MaxPercent, (n, persist) =>
             {
@@ -195,6 +294,170 @@ namespace CapsuleArena.UI.Menus.Configuration
             if (cameraSpeedSlider != null)
                 CameraSettingsStore.SetCameraSpeedPercent(Mathf.RoundToInt(cameraSpeedSlider.value), true);
             MusicService.EnsureInstance().ApplyOutputVolume();
+        }
+
+        /// <summary>
+        /// Estado raíz del panel de configuración:
+        /// Muestra únicamente los dos botones principales (TabGeneralButton y TabControlsButton)
+        /// y oculta tanto TabGeneralContent como TabControlsContent.
+        /// </summary>
+        public void ShowRootSelectionMenu()
+        {
+            if (tabGeneralContent != null) tabGeneralContent.SetActive(false);
+            if (tabControlsContent != null) tabControlsContent.SetActive(false);
+
+            if (tabGeneralButtonObj != null) tabGeneralButtonObj.SetActive(true);
+            if (tabControlsButtonObj != null) tabControlsButtonObj.SetActive(true);
+        }
+
+        /// <summary>
+        /// Entra en la sección General (Audio y Cámara):
+        /// Oculta los botones de selección iniciales y muestra TabGeneralContent.
+        /// </summary>
+        public void ShowGeneralTab()
+        {
+            SyncSlidersFromStore();
+
+            if (tabGeneralButtonObj != null) tabGeneralButtonObj.SetActive(false);
+            if (tabControlsButtonObj != null) tabControlsButtonObj.SetActive(false);
+
+            if (tabGeneralContent != null) tabGeneralContent.SetActive(true);
+            if (tabControlsContent != null) tabControlsContent.SetActive(false);
+        }
+
+        /// <summary>
+        /// Entra en la sección de Controles:
+        /// Oculta los botones de selección iniciales, activa TabControlsContent,
+        /// enciende los 3 botones de sub-pestaña y deja las 3 imágenes apagadas hasta que pulse una.
+        /// </summary>
+        public void ShowControlsTab()
+        {
+            if (tabGeneralButtonObj != null) tabGeneralButtonObj.SetActive(false);
+            if (tabControlsButtonObj != null) tabControlsButtonObj.SetActive(false);
+
+            if (tabGeneralContent != null) tabGeneralContent.SetActive(false);
+            if (tabControlsContent != null) tabControlsContent.SetActive(true);
+
+            // Asegurar que los 3 botones de sub-pestaña estén visibles y activos cuando se abre TabControlsContent
+            if (subTabKeyboardButtonObj != null) subTabKeyboardButtonObj.SetActive(true);
+            if (subTabGamepadButtonObj != null) subTabGamepadButtonObj.SetActive(true);
+            if (subTabTouchButtonObj != null) subTabTouchButtonObj.SetActive(true);
+
+            // Al entrar en Controles, dejamos todas las imágenes apagadas hasta que pulse un botón
+            if (subTabKeyboardContent != null) subTabKeyboardContent.SetActive(false);
+            if (subTabGamepadContent != null) subTabGamepadContent.SetActive(false);
+            if (subTabTouchContent != null) subTabTouchContent.SetActive(false);
+
+            SetTabButtonHighlight(subTabKeyboardButtonObj, true);
+            SetTabButtonHighlight(subTabGamepadButtonObj, true);
+            SetTabButtonHighlight(subTabTouchButtonObj, true);
+        }
+
+        /// <summary>Muestra únicamente el esquema de controles de Teclado y Ratón.</summary>
+        public void ShowKeyboardSubTab()
+        {
+            SetActiveSubTab(0);
+        }
+
+        /// <summary>Muestra únicamente el esquema de controles de Gamepad.</summary>
+        public void ShowGamepadSubTab()
+        {
+            SetActiveSubTab(1);
+        }
+
+        /// <summary>Muestra únicamente el esquema de controles Táctiles (Móvil).</summary>
+        public void ShowTouchSubTab()
+        {
+            SetActiveSubTab(2);
+        }
+
+        private void SetActiveSubTab(int subTabIndex)
+        {
+            if (subTabKeyboardContent != null) subTabKeyboardContent.SetActive(subTabIndex == 1);
+            if (subTabGamepadContent != null) subTabGamepadContent.SetActive(subTabIndex == 0);
+            if (subTabTouchContent != null) subTabTouchContent.SetActive(subTabIndex == 2);
+
+            SetTabButtonHighlight(subTabKeyboardButtonObj, subTabIndex == 0);
+            SetTabButtonHighlight(subTabGamepadButtonObj, subTabIndex == 1);
+            SetTabButtonHighlight(subTabTouchButtonObj, subTabIndex == 2);
+        }
+
+        private static void SetTabButtonHighlight(GameObject buttonObj, bool active)
+        {
+            if (buttonObj == null)
+                return;
+
+            var graphic = buttonObj.GetComponent<Graphic>();
+            if (graphic != null)
+            {
+                var c = graphic.color;
+                c.a = active ? 1f : 0.65f;
+                graphic.color = c;
+            }
+        }
+
+        private static void WireInteractiveObject(GameObject go, UnityAction onClick)
+        {
+            if (go == null || onClick == null)
+                return;
+
+            // 1. Si tiene componente Button nativo de Unity UI, enlazamos su onClick
+            var btn = go.GetComponent<Button>();
+            if (btn != null)
+            {
+                btn.onClick.RemoveListener(onClick);
+                btn.onClick.AddListener(onClick);
+            }
+
+            // 2. Aseguramos también EventTrigger sobre el Graphic raíz y que los textos hijos no bloqueen el clic
+            var rootGraphic = go.GetComponent<Graphic>();
+            if (rootGraphic != null)
+            {
+                rootGraphic.raycastTarget = true;
+                EnsureButtonFx(rootGraphic);
+            }
+
+            var childTexts = go.GetComponentsInChildren<TMP_Text>(true);
+            for (int i = 0; i < childTexts.Length; i++)
+            {
+                if (childTexts[i] != null && childTexts[i].gameObject != go)
+                    childTexts[i].raycastTarget = false;
+            }
+
+            // Si no tenía componente Button, usamos EventTrigger (PointerClick) en el propio GameObject
+            if (btn == null)
+            {
+                var trigger = go.GetComponent<EventTrigger>();
+                if (trigger == null)
+                    trigger = go.AddComponent<EventTrigger>();
+
+                trigger.triggers.RemoveAll(e => e.eventID == EventTriggerType.PointerClick);
+                var entry = new EventTrigger.Entry { eventID = EventTriggerType.PointerClick };
+                entry.callback.AddListener(_ => onClick.Invoke());
+                trigger.triggers.Add(entry);
+            }
+        }
+
+        private static GameObject FindChildGameObject(Transform root, string exactName)
+        {
+            if (root == null)
+                return null;
+            var found = FindChildByNameIgnoreCase(root, exactName);
+            return found != null ? found.gameObject : null;
+        }
+
+        private static Transform FindChildByNameIgnoreCase(Transform root, string targetName)
+        {
+            if (string.Equals(root.name.Trim(), targetName, System.StringComparison.OrdinalIgnoreCase))
+                return root;
+            for (int i = 0; i < root.childCount; i++)
+            {
+                var found = FindChildByNameIgnoreCase(root.GetChild(i), targetName);
+                if (found != null)
+                    return found;
+            }
+
+            return null;
         }
 
         private static void SetSlider(Slider slider, int value, TMP_Text label)

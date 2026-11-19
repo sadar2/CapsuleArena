@@ -334,6 +334,13 @@ public sealed class NetworkPlayerInputGate : NetworkBehaviour
             cam.ResetLookToSpawn(bodyRot);
         }
 
+        foreach (var bridge in GetComponentsInChildren<CinemachineInputBridge>(true))
+        {
+            if (bridge == null) continue;
+            if (!bridge.gameObject.activeInHierarchy) continue;
+            bridge.ResetLookToSpawn(bodyRot);
+        }
+
         foreach (var mode in GetComponentsInChildren<CameraModeController>(true))
         {
             if (mode == null) continue;

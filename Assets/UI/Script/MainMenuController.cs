@@ -90,6 +90,9 @@ public class MainMenuController : MonoBehaviour
         if (GetComponent<ConfigurationPanelController>() == null)
             gameObject.AddComponent<ConfigurationPanelController>();
 
+        if (GetComponent<CapsuleArena.UI.Menus.MainMenuTooltipController>() == null)
+            gameObject.AddComponent<CapsuleArena.UI.Menus.MainMenuTooltipController>();
+
         // Estado inicial
         if (panelMainMenu != null) panelMainMenu.SetActive(true);
         if (panelCreationPanel != null) panelCreationPanel.SetActive(false);

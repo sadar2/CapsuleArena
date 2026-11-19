@@ -85,8 +85,7 @@ namespace CapsuleArena.UI.Menus.Login
             if (panelBackground == null)
                 panelBackground = GetComponent<Image>();
 
-            if (panelBackground != null && loginBackground != null)
-                panelBackground.sprite = loginBackground;
+            ApplyLoginBackgroundSprite();
 
             if (acceptButton != null) acceptButton.onClick.AddListener(OnAccept);
             if (quitButton != null) quitButton.onClick.AddListener(OnQuit);
@@ -371,7 +370,43 @@ namespace CapsuleArena.UI.Menus.Login
             HideButtonTexts(quitButton);
         }
 
-        /// <summary>Desactiva y borra textos de componentes TMP_Text hijos del botÃ³n especificado.</summary>
+        /// <summary>
+        /// Garantiza que LoginPanel utilice siempre el sprite CapsuleArenaLoginNew,
+        /// evitando que una referencia antigua serializada en loginBackground ("CapsulaLogeando") lo sobrescriba.
+        /// </summary>
+        private void ApplyLoginBackgroundSprite()
+        {
+            if (panelBackground == null)
+                return;
+
+            // Si en el componente Image ya está asignado CapsuleArenaLoginNew, sincronizamos loginBackground con él
+            if (panelBackground.sprite != null &&
+                panelBackground.sprite.name.IndexOf("CapsuleArenaLoginNew", System.StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                loginBackground = panelBackground.sprite;
+                return;
+            }
+
+            // Si loginBackground seguía apuntando al antiguo CapsulaLogeando, cargamos CapsuleArenaLoginNew
+            if (loginBackground == null ||
+                loginBackground.name.IndexOf("CapsulaLogeando", System.StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+#if UNITY_EDITOR
+                var newSprite = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>(
+                    "Assets/UI/Images/Backgrounds/CapsuleArenaLoginNew.png");
+                if (newSprite != null)
+                    loginBackground = newSprite;
+#endif
+            }
+
+            if (loginBackground != null &&
+                loginBackground.name.IndexOf("CapsulaLogeando", System.StringComparison.OrdinalIgnoreCase) < 0)
+            {
+                panelBackground.sprite = loginBackground;
+            }
+        }
+
+        /// <summary>Desactiva y borra textos de componentes TMP_Text hijos del botón especificado.</summary>
         private static void HideButtonTexts(Button button)
         {
             if (button == null)

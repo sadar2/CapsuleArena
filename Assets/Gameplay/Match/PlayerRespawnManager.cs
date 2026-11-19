@@ -125,26 +125,21 @@ namespace Gameplay.Match
         }
 
         /// <summary>
-        /// Calcula la rotaciÃ³n adecuada para que el jugador mire hacia la porterÃ­a rival al reaparecer.
+        /// Calcula la rotación adecuada para que el jugador mire hacia la portería rival al reaparecer.
         /// </summary>
         public static Quaternion ResolveSpawnFacing(Transform spawn, Team team, MatchMode mode)
         {
             if (spawn == null)
                 return Quaternion.identity;
 
-            if (mode == MatchMode.OneVsOne)
-            {
-                Vector3 fwd = spawn.forward;
-                fwd.y = 0f;
-                if (fwd.sqrMagnitude > 0.001f)
-                    return Quaternion.LookRotation(fwd.normalized, Vector3.up);
+            Vector3 fwd = spawn.forward;
+            fwd.y = 0f;
+            if (fwd.sqrMagnitude > 0.001f)
+                return Quaternion.LookRotation(fwd.normalized, Vector3.up);
 
-                return team == Team.TeamA
-                    ? Quaternion.Euler(0f, 90f, 0f)
-                    : Quaternion.Euler(0f, -90f, 0f);
-            }
-
-            return spawn.rotation;
+            return team == Team.TeamA
+                ? Quaternion.Euler(0f, 90f, 0f)
+                : Quaternion.Euler(0f, -90f, 0f);
         }
 
         /// <summary>
@@ -412,6 +407,13 @@ namespace Gameplay.Match
             {
                 if (cam != null && cam.isActiveAndEnabled)
                     cam.ResetLookToSpawn(facing);
+            }
+
+            var cmBridges = playerTeam.GetComponentsInChildren<CinemachineInputBridge>(true);
+            foreach (var bridge in cmBridges)
+            {
+                if (bridge != null && bridge.isActiveAndEnabled)
+                    bridge.ResetLookToSpawn(facing);
             }
 
             var modes = playerTeam.GetComponentsInChildren<CameraModeController>(true);

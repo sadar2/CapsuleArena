@@ -582,6 +582,14 @@ namespace Gameplay.Match.Hazards
                 canvas.sortingOrder = 80;
                 canvasGo.transform.SetParent(transform, false);
 
+                var scaler = canvasGo.GetComponent<CanvasScaler>();
+                if (scaler != null)
+                {
+                    scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+                    scaler.referenceResolution = new Vector2(1920f, 1080f);
+                    scaler.matchWidthOrHeight = 0.5f;
+                }
+
                 var textGo = new GameObject("HazardAlertText", typeof(RectTransform), typeof(TextMeshProUGUI));
                 textGo.transform.SetParent(canvasGo.transform, false);
                 var rt = textGo.GetComponent<RectTransform>();
@@ -591,10 +599,8 @@ namespace Gameplay.Match.Hazards
                 rt.offsetMax = Vector2.zero;
                 alertText = textGo.GetComponent<TextMeshProUGUI>();
                 alertText.alignment = TextAlignmentOptions.Center;
-                alertText.fontSize = 32;
-                alertText.color = Color.white;
-                alertText.outlineWidth = 0.25f;
-                alertText.outlineColor = Color.black;
+                alertText.fontSize = 36;
+                alertText.fontStyle = FontStyles.Bold;
                 alertText.textWrappingMode = TextWrappingModes.Normal;
 
                 var iceGo = new GameObject("IceOverlay", typeof(RectTransform), typeof(Image));
@@ -607,6 +613,11 @@ namespace Gameplay.Match.Hazards
                 _iceOverlay = iceGo.GetComponent<Image>();
                 _iceOverlay.color = new Color(0.55f, 0.8f, 1f, 0f);
                 _iceOverlay.raycastTarget = false;
+            }
+
+            if (alertText != null)
+            {
+                alertText.color = new Color32(0x00, 0xFF, 0x00, 0xFF); // #00FF00
             }
         }
     }

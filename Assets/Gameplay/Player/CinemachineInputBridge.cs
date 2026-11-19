@@ -98,4 +98,20 @@ public class CinemachineInputBridge : MonoBehaviour
         // al rotarlo nosotros, la cámara orbitará automáticamente.
         cameraTargets.rotation = Quaternion.Euler(pitch, yaw, 0f);
     }
+
+    /// <summary>
+    /// Reinicia la orientación acumulada de la cámara para alinearla con la rotación de aparición (spawn o saque de centro).
+    /// </summary>
+    /// <param name="spawnFacing">Rotación horizontal del jugador hacia el campo rival.</param>
+    public void ResetLookToSpawn(Quaternion spawnFacing)
+    {
+        yaw = spawnFacing.eulerAngles.y;
+        pitch = 0f;
+        smoothDelta = Vector2.zero;
+
+        if (cameraTargets != null)
+        {
+            cameraTargets.rotation = Quaternion.Euler(pitch, yaw, 0f);
+        }
+    }
 }
