@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.InputSystem;
 using Unity.Netcode;
 using CapsuleArena.Core.Networking.Runtime;
 using Gameplay.Match.Hazards;
@@ -116,16 +115,6 @@ public sealed class BallController : MonoBehaviour
         {
             UnlockBallRotation();
         }
-    }
-
-    /// <summary>
-    /// Permite el disparo de impactos de prueba locales con la tecla 'H' durante sesiones en el Editor.
-    /// </summary>
-    private void Update()
-    {
-        if (!_simulatePhysics) return;
-        if (Keyboard.current != null && Keyboard.current.hKey.wasPressedThisFrame)
-            ApplyHit(Vector3.forward, 12f, 10f);
     }
 
     /// <summary>
