@@ -1116,8 +1116,7 @@ namespace CapsuleArena.Core.Networking.Runtime
                     prefabGO = fallbackPrefab;
                 }
 
-                Quaternion facing = Gameplay.Match.PlayerRespawnManager.ResolveSpawnFacing(
-                    spawn, team, matchMode);
+                Quaternion facing = Gameplay.Match.PlayerRespawnManager.ResolveSpawnFacing(spawn);
                 GameObject go = Instantiate(prefabGO, spawn.position, facing);
 
                 foreach (var pi in go.GetComponentsInChildren<UnityEngine.InputSystem.PlayerInput>(true))

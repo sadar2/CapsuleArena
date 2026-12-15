@@ -156,14 +156,14 @@ namespace Gameplay.Match
             var playerA = SpawnInactive(
                 prefabA,
                 spawnA.position,
-                PlayerRespawnManager.ResolveSpawnFacing(spawnA, Team.TeamA, MatchMode.OneVsOne));
+                PlayerRespawnManager.ResolveSpawnFacing(spawnA));
             ConfigurePlayer(playerA, Team.TeamA, 0);
             ConfigureLocalPhysicsRoot(playerA);
 
             var playerB = SpawnInactive(
                 prefabB,
                 spawnB.position,
-                PlayerRespawnManager.ResolveSpawnFacing(spawnB, Team.TeamB, MatchMode.OneVsOne));
+                PlayerRespawnManager.ResolveSpawnFacing(spawnB));
             ConfigurePlayer(playerB, Team.TeamB, 1);
             ConfigureLocalPhysicsRoot(playerB);
 

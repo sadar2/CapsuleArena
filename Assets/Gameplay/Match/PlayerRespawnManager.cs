@@ -125,21 +125,13 @@ namespace Gameplay.Match
         }
 
         /// <summary>
-        /// Calcula la rotación adecuada para que el jugador mire hacia la portería rival al reaparecer.
+        /// Devuelve la rotación horizontal (yaw) del punto de aparición.
         /// </summary>
-        public static Quaternion ResolveSpawnFacing(Transform spawn, Team team, MatchMode mode)
+        public static Quaternion ResolveSpawnFacing(Transform spawn)
         {
-            if (spawn == null)
-                return Quaternion.identity;
-
-            Vector3 fwd = spawn.forward;
-            fwd.y = 0f;
-            if (fwd.sqrMagnitude > 0.001f)
-                return Quaternion.LookRotation(fwd.normalized, Vector3.up);
-
-            return team == Team.TeamA
-                ? Quaternion.Euler(0f, 90f, 0f)
-                : Quaternion.Euler(0f, -90f, 0f);
+            return spawn != null
+                ? Quaternion.Euler(0f, spawn.eulerAngles.y, 0f)
+                : Quaternion.identity;
         }
 
         /// <summary>
@@ -301,7 +293,7 @@ namespace Gameplay.Match
         private void TeleportPlayer(PlayerTeam playerTeam, Transform spawn)
         {
             Team team = ResolveTeam(playerTeam);
-            Quaternion rot = ResolveSpawnFacing(spawn, team, MatchRuntime.Mode);
+            Quaternion rot = ResolveSpawnFacing(spawn);
             Vector3 pos = spawn.position;
 
             var gate = playerTeam.GetComponentInParent<NetworkPlayerInputGate>();
