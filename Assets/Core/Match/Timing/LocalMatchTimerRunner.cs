@@ -35,6 +35,14 @@ namespace CapsuleArena.Core.Match.Timing
         /// </summary>
         private void Start()
         {
+            var nm = Unity.Netcode.NetworkManager.Singleton;
+            if (nm != null && nm.IsListening)
+            {
+                Debug.Log("[LocalMatchTimerRunner] Skip: sesión Netcode activa.", this);
+                enabled = false;
+                return;
+            }
+
             Debug.Log("[LocalMatchTimerRunner] Start() called", this);
 
             if (localClock == null && autoFindClockOnStart)

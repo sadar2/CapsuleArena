@@ -88,6 +88,7 @@ namespace CapsuleArena.UI.Networking
 
         private OnlineQueueMode currentMode = OnlineQueueMode.OneVsOne;
         private bool _isHostingRequested = false;
+        private bool _isOpening = false;
 
         // Cache de rooms para mapear dropdown index -> RoomDescriptor
         private readonly List<RoomDescriptor> cachedRooms = new();
@@ -151,10 +152,14 @@ namespace CapsuleArena.UI.Networking
 
             if (cancelButton) cancelButton.onClick.AddListener(ClosePanel);
 
+            if (statusText != null) statusText.raycastTarget = false;
+            if (errorText != null) errorText.raycastTarget = false;
+
             WireReturnButton();
 
-            // Estado inicial: cerrado
-            ForceClosedState();
+            // Estado inicial: cerrado (salvo que Awake se dispare dentro de Open)
+            if (!_isOpening)
+                ForceClosedState();
         }
 
         /// <summary>
@@ -266,13 +271,23 @@ namespace CapsuleArena.UI.Networking
             {
                 currentMode = mode;
 
+                _isOpening = true;
+                try
+                {
+                    if (panelOnlineRoom) panelOnlineRoom.SetActive(true);
+                    gameObject.SetActive(true);
+                }
+                finally
+                {
+                    _isOpening = false;
+                }
+
+                if (matchCreation == null)
+                    matchCreation = FindFirstObjectByType<MatchCreationController>(FindObjectsInactive.Include);
                 matchCreation?.HideCreationContent();
 
-                if (panelOnlineRoom) panelOnlineRoom.SetActive(true);
-                gameObject.SetActive(true);
-
                 SetError("");
-                SetStatus("");
+                SetStatus($"Mode: {ModeLabel()}");
 
                 hasRefreshedOnce = false;
                 ClearDropdownUI();
@@ -313,7 +328,7 @@ namespace CapsuleArena.UI.Networking
             hasRefreshedOnce = false;
 
             SetError("");
-            SetStatus("Host: configure match and create room.");
+            SetStatus($"Host ({ModeLabel()}): configure match and create room.");
 
             if (!_isHostingRequested)
             {
@@ -673,6 +688,8 @@ namespace CapsuleArena.UI.Networking
 
             createButton.gameObject.SetActive(show);
         }
+
+        private string ModeLabel() => currentMode == OnlineQueueMode.TwoVsTwo ? "2vs2" : "1vs1";
 
         /// <summary>
         /// Normaliza espacios redundantes en el nombre de la sala.

@@ -638,6 +638,11 @@ public class MatchCreationController : MonoBehaviour
 
         img.raycastTarget = true;
 
+        if (mode == MatchMode.Online_1v1 && img.raycastPadding == Vector4.zero)
+            img.raycastPadding = new Vector4(100f, 350f, 100f, 260f);
+        else if (mode == MatchMode.Online_2v2 && img.raycastPadding == Vector4.zero)
+            img.raycastPadding = new Vector4(100f, 500f, 100f, 250f);
+
         var opt = go.GetComponent<ModeOptionClick>();
         if (opt == null) opt = go.AddComponent<ModeOptionClick>();
 

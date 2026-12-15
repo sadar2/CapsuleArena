@@ -58,6 +58,14 @@ namespace CapsuleArena.Core.Match.Results.Runtime
         /// </summary>
         private IEnumerator Start()
         {
+            var nm = Unity.Netcode.NetworkManager.Singleton;
+            if (nm != null && nm.IsListening)
+            {
+                Debug.Log("[MatchEndCoordinator] Skip: sesión Netcode activa.", this);
+                enabled = false;
+                yield break;
+            }
+
             if (timerRunner == null)
                 timerRunner = FindFirstObjectByType<LocalMatchTimerRunner>();
 

@@ -440,6 +440,128 @@ public class PlayerInputHandler : MonoBehaviour
     }
 
     /// <summary>
+    /// Fuerza la revinculación de las acciones de <see cref="PlayerInput"/> tras clonar o reemparejar
+    /// dispositivos por jugador en modo 1vs1 local (<see cref="Gameplay.Match.PlayerInputBinder"/>).
+    /// </summary>
+    public void RebindActions()
+    {
+        Unsubscribe();
+        BindActionsAndSubscribe();
+    }
+
+    /// <summary>
+    /// Devuelve el propietario de entrada efectivo de esta cápsula.
+    /// En sesiones Online activas o sin <see cref="Gameplay.Match.PlayerInputBinder"/>, retorna siempre <c>Global</c>.
+    /// </summary>
+    private Gameplay.Match.PlayerInputBinder.InputOwner GetInputOwner()
+    {
+        var nm = Unity.Netcode.NetworkManager.Singleton;
+        if (nm != null && nm.IsListening)
+            return Gameplay.Match.PlayerInputBinder.InputOwner.Global;
+
+        var binder = GetComponent<Gameplay.Match.PlayerInputBinder>();
+        return binder != null ? binder.Owner : Gameplay.Match.PlayerInputBinder.InputOwner.Global;
+    }
+
+    /// <summary>
+    /// Resuelve el mando o joystick físico asignado por índice de conexión (0 = Gamepad1, 1 = Gamepad2).
+    /// </summary>
+    private static InputDevice ResolveAssignedGamepadDevice(int index)
+    {
+        if (index == 0)
+        {
+            if (Gamepad.all.Count > 0)
+                return Gamepad.all[0];
+            if (Gamepad.current != null)
+                return Gamepad.current;
+
+            var allDevices = InputSystem.devices;
+            for (int i = 0; i < allDevices.Count; i++)
+            {
+                var d = allDevices[i];
+                if (!(d is Keyboard) && !(d is Mouse) && !(d is Touchscreen))
+                    return d;
+            }
+            return null;
+        }
+
+        if (index == 1)
+        {
+            if (Gamepad.all.Count > 1)
+                return Gamepad.all[1];
+
+            int devCount = 0;
+            var allDevices = InputSystem.devices;
+            for (int i = 0; i < allDevices.Count; i++)
+            {
+                var d = allDevices[i];
+                if (d is Keyboard || d is Mouse || d is Touchscreen)
+                    continue;
+
+                if (devCount == 1)
+                    return d;
+                devCount++;
+            }
+            return null;
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Comprueba si un dispositivo físico de entrada pertenece al esquema exclusivo asignado a este jugador en modo local.
+    /// En modo Online (<c>Global</c>) permite todos los dispositivos físicos del jugador local.
+    /// </summary>
+    private bool IsDeviceAllowedForCurrentOwner(InputDevice device)
+    {
+        var owner = GetInputOwner();
+        if (owner == Gameplay.Match.PlayerInputBinder.InputOwner.Global)
+            return true;
+
+        if (device == null)
+            return false;
+
+        switch (owner)
+        {
+            case Gameplay.Match.PlayerInputBinder.InputOwner.KeyboardMouse:
+                return device is Keyboard || device is Mouse;
+
+            case Gameplay.Match.PlayerInputBinder.InputOwner.Gamepad1:
+                if (device is Keyboard || device is Mouse || device is Touchscreen)
+                    return false;
+                var gp1 = ResolveAssignedGamepadDevice(0);
+                return gp1 != null && device == gp1;
+
+            case Gameplay.Match.PlayerInputBinder.InputOwner.Gamepad2:
+                if (device is Keyboard || device is Mouse || device is Touchscreen)
+                    return false;
+                var gp2 = ResolveAssignedGamepadDevice(1);
+                return gp2 != null && device == gp2;
+
+            default:
+                return true;
+        }
+    }
+
+    /// <summary>
+    /// Verifica si la acción indicada fue disparada por un dispositivo permitido para el propietario actual.
+    /// </summary>
+    private bool IsActionTriggeredByAllowedDevice(InputAction action)
+    {
+        if (action == null)
+            return false;
+
+        if (GetInputOwner() == Gameplay.Match.PlayerInputBinder.InputOwner.Global)
+            return true;
+
+        var ctrl = action.activeControl;
+        if (ctrl == null)
+            return false;
+
+        return IsDeviceAllowedForCurrentOwner(ctrl.device);
+    }
+
+    /// <summary>
     /// Vincula las acciones del asset de Input Actions por nombre a los manejadores de eventos.
     /// Emplea mÃ©todos con nombre (en lugar de lambdas) para permitir desuscripciÃ³n segura en <see cref="Unsubscribe"/>.
     /// </summary>
@@ -587,12 +709,16 @@ public class PlayerInputHandler : MonoBehaviour
 
     private void OnMovePerformed(InputAction.CallbackContext ctx)
     {
+        if (ctx.control != null && !IsDeviceAllowedForCurrentOwner(ctx.control.device))
+            return;
         Move = ctx.ReadValue<Vector2>();
         DetectDashDoubleTap(Move.x);
     }
 
     private void OnMoveCanceled(InputAction.CallbackContext ctx)
     {
+        if (ctx.control != null && !IsDeviceAllowedForCurrentOwner(ctx.control.device))
+            return;
         Move = Vector2.zero;
         DetectDashDoubleTap(0f);
     }
@@ -601,13 +727,24 @@ public class PlayerInputHandler : MonoBehaviour
     {
         // Ignorar deltas táctiles globales para evitar que el joystick izquierdo (movimiento) 
         // arrastre la cámara. El joystick derecho ya inyecta su propio Look vía MobileTouchControls.
-        if (ctx.control.device is UnityEngine.InputSystem.Touchscreen) 
-            return;
+        if (ctx.control != null)
+        {
+            if (ctx.control.device is UnityEngine.InputSystem.Touchscreen)
+                return;
+            if (!IsDeviceAllowedForCurrentOwner(ctx.control.device))
+                return;
+        }
             
         Look = ctx.ReadValue<Vector2>();
-        IsLookFromStick = ctx.control.device is UnityEngine.InputSystem.Gamepad;
+        IsLookFromStick = ctx.control != null && ctx.control.device is UnityEngine.InputSystem.Gamepad;
     }
-    private void OnLookCanceled(InputAction.CallbackContext ctx) => Look = Vector2.zero;
+
+    private void OnLookCanceled(InputAction.CallbackContext ctx)
+    {
+        if (ctx.control != null && !IsDeviceAllowedForCurrentOwner(ctx.control.device))
+            return;
+        Look = Vector2.zero;
+    }
 
     public void ClearLook()
     {
@@ -726,6 +863,51 @@ public class PlayerInputHandler : MonoBehaviour
     /// </summary>
     public bool EvaluatePhysicalSprint()
     {
+        var owner = GetInputOwner();
+
+        // --- CASO 1: TECLADO Y RATÓN EXCLUSIVO (1v1 Local) ---
+        if (owner == Gameplay.Match.PlayerInputBinder.InputOwner.KeyboardMouse)
+        {
+            if (sprintAction != null)
+            {
+                try
+                {
+                    if ((sprintAction.IsPressed() || sprintAction.ReadValue<float>() > 0.5f) &&
+                        IsActionTriggeredByAllowedDevice(sprintAction))
+                        return true;
+                }
+                catch { }
+            }
+
+            var kb = Keyboard.current;
+            return kb != null && (kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed);
+        }
+
+        // --- CASO 2: GAMEPAD 1 O GAMEPAD 2 EXCLUSIVO (1v1 Local) ---
+        if (owner == Gameplay.Match.PlayerInputBinder.InputOwner.Gamepad1 ||
+            owner == Gameplay.Match.PlayerInputBinder.InputOwner.Gamepad2)
+        {
+            if (sprintAction != null)
+            {
+                try
+                {
+                    if ((sprintAction.IsPressed() || sprintAction.ReadValue<float>() > 0.5f) &&
+                        IsActionTriggeredByAllowedDevice(sprintAction))
+                        return true;
+                }
+                catch { }
+            }
+
+            int gpIndex = owner == Gameplay.Match.PlayerInputBinder.InputOwner.Gamepad1 ? 0 : 1;
+            var dev = ResolveAssignedGamepadDevice(gpIndex);
+            if (dev is Gamepad gp &&
+                (gp.leftStickButton.isPressed || gp.rightShoulder.isPressed || gp.leftShoulder.isPressed || gp.buttonEast.isPressed))
+                return true;
+
+            return false;
+        }
+
+        // --- CASO 3: MODO GLOBAL (Online / Entrenamiento individual) ---
         if (sprintAction != null)
         {
             try
@@ -773,6 +955,34 @@ public class PlayerInputHandler : MonoBehaviour
     /// </summary>
     private bool EvaluatePhysicalJumpPressed()
     {
+        var owner = GetInputOwner();
+
+        // --- CASO 1: TECLADO Y RATÓN EXCLUSIVO (1v1 Local) ---
+        if (owner == Gameplay.Match.PlayerInputBinder.InputOwner.KeyboardMouse)
+        {
+            if (jumpAction != null && jumpAction.WasPressedThisFrame() && IsActionTriggeredByAllowedDevice(jumpAction))
+                return true;
+
+            var kb = Keyboard.current;
+            return kb != null && kb.spaceKey.wasPressedThisFrame;
+        }
+
+        // --- CASO 2: GAMEPAD 1 O GAMEPAD 2 EXCLUSIVO (1v1 Local) ---
+        if (owner == Gameplay.Match.PlayerInputBinder.InputOwner.Gamepad1 ||
+            owner == Gameplay.Match.PlayerInputBinder.InputOwner.Gamepad2)
+        {
+            if (jumpAction != null && jumpAction.WasPressedThisFrame() && IsActionTriggeredByAllowedDevice(jumpAction))
+                return true;
+
+            int gpIndex = owner == Gameplay.Match.PlayerInputBinder.InputOwner.Gamepad1 ? 0 : 1;
+            var dev = ResolveAssignedGamepadDevice(gpIndex);
+            if (dev is Gamepad gp && gp.buttonSouth.wasPressedThisFrame)
+                return true;
+
+            return false;
+        }
+
+        // --- CASO 3: MODO GLOBAL (Online / Entrenamiento individual) ---
         if (jumpAction != null && jumpAction.WasPressedThisFrame())
             return true;
 
@@ -809,6 +1019,34 @@ public class PlayerInputHandler : MonoBehaviour
     /// </summary>
     private bool EvaluatePhysicalJumpHeld()
     {
+        var owner = GetInputOwner();
+
+        // --- CASO 1: TECLADO Y RATÓN EXCLUSIVO (1v1 Local) ---
+        if (owner == Gameplay.Match.PlayerInputBinder.InputOwner.KeyboardMouse)
+        {
+            if (jumpAction != null && jumpAction.IsPressed() && IsActionTriggeredByAllowedDevice(jumpAction))
+                return true;
+
+            var kb = Keyboard.current;
+            return kb != null && kb.spaceKey.isPressed;
+        }
+
+        // --- CASO 2: GAMEPAD 1 O GAMEPAD 2 EXCLUSIVO (1v1 Local) ---
+        if (owner == Gameplay.Match.PlayerInputBinder.InputOwner.Gamepad1 ||
+            owner == Gameplay.Match.PlayerInputBinder.InputOwner.Gamepad2)
+        {
+            if (jumpAction != null && jumpAction.IsPressed() && IsActionTriggeredByAllowedDevice(jumpAction))
+                return true;
+
+            int gpIndex = owner == Gameplay.Match.PlayerInputBinder.InputOwner.Gamepad1 ? 0 : 1;
+            var dev = ResolveAssignedGamepadDevice(gpIndex);
+            if (dev is Gamepad gp && gp.buttonSouth.isPressed)
+                return true;
+
+            return false;
+        }
+
+        // --- CASO 3: MODO GLOBAL (Online / Entrenamiento individual) ---
         if (jumpAction != null && jumpAction.IsPressed())
             return true;
 
@@ -1021,87 +1259,44 @@ public class PlayerInputHandler : MonoBehaviour
         // --- CASO 2: JUGADOR ASIGNADO EXCLUSIVAMENTE A GAMEPAD (GAMEPAD 1 O GAMEPAD 2) ---
         if (isExplicitGamepad1 || isExplicitGamepad2)
         {
-            // Debug Logs for Case 2
-            Debug.Log($"[InputDebug] Eval Case 2. isGamepad1:{isExplicitGamepad1} isGamepad2:{isExplicitGamepad2}");
-
-            // 1. Si la acción Look reporta valor en este jugador
-            if (lookAction != null && lookAction.enabled)
+            // 1. Si la acción Look reporta valor desde el mando asignado a este jugador
+            if (lookAction != null && lookAction.enabled && IsActionTriggeredByAllowedDevice(lookAction))
             {
                 Vector2 actionVal = lookAction.ReadValue<Vector2>();
                 if (actionVal.sqrMagnitude > 0.001f)
                 {
-                    Debug.Log($"[InputDebug] LookAction returned {actionVal}");
                     IsLookFromStick = true;
                     return ApplyStickDeadzone(actionVal, 0.05f);
                 }
-            }
-            else
-            {
-                Debug.Log($"[InputDebug] lookAction is null or disabled!");
             }
 
             // 2. Dispositivos emparejados a este jugador
             if (playerInput != null && playerInput.user.valid && playerInput.user.pairedDevices.Count > 0)
             {
                 var devices = playerInput.user.pairedDevices;
-                Debug.Log($"[InputDebug] User has {devices.Count} paired devices.");
                 for (int i = 0; i < devices.Count; i++)
                 {
+                    if (!IsDeviceAllowedForCurrentOwner(devices[i]))
+                        continue;
+
                     Vector2 stick = ReadRightStickFromDevice(devices[i]);
                     if (stick.sqrMagnitude > 0.001f)
                     {
-                        Debug.Log($"[InputDebug] Paired device {devices[i].name} returned stick {stick}");
                         IsLookFromStick = true;
                         return ApplyStickDeadzone(stick, 0.05f);
                     }
                 }
             }
 
-            // 3. Fallback directo según índice de Gamepad (evita fallo si el mando no se emparejó al User)
-            if (isExplicitGamepad1)
+            // 3. Fallback directo según índice exclusivo de Gamepad (0 para Gamepad1, 1 para Gamepad2)
+            var assignedDev = ResolveAssignedGamepadDevice(isExplicitGamepad1 ? 0 : 1);
+            if (assignedDev != null)
             {
-                Vector2 stick = ReadRightStickFromAnyGamepad();
+                Vector2 stick = ReadRightStickFromDevice(assignedDev);
                 if (stick.sqrMagnitude > 0.001f)
                 {
-                    Debug.Log($"[InputDebug] AnyGamepad fallback for GP1 returned stick {stick}");
                     IsLookFromStick = true;
                     return ApplyStickDeadzone(stick, 0.05f);
-                }
-            }
-            else if (isExplicitGamepad2)
-            {
-                if (Gamepad.all.Count > 1)
-                {
-                    Vector2 stick = ReadRightStickFromDevice(Gamepad.all[1]);
-                    if (stick.sqrMagnitude > 0.001f)
-                    {
-                        Debug.Log($"[InputDebug] Gamepad.all[1] fallback for GP2 returned stick {stick}");
-                        IsLookFromStick = true;
-                        return ApplyStickDeadzone(stick, 0.05f);
-                    }
-                }
-                else
-                {
-                    int devCount = 0;
-                    var allDevices = InputSystem.devices;
-                    for (int i = 0; i < allDevices.Count; i++)
-                    {
-                        var d = allDevices[i];
-                        if (d is Keyboard || d is Mouse || d is Touchscreen)
-                            continue;
-
-                        if (devCount == 1)
-                        {
-                            Vector2 stick = ReadRightStickFromDevice(d);
-                            if (stick.sqrMagnitude > 0.001f)
-                            {
-                                IsLookFromStick = true;
-                                return ApplyStickDeadzone(stick, 0.05f);
-                            }
-                            break;
-                        }
-                        devCount++;
-                    }
                 }
             }
 
@@ -1226,12 +1421,20 @@ public class PlayerInputHandler : MonoBehaviour
             }
             else if (moveAction != null && moveAction.enabled)
             {
-                Move = moveAction.ReadValue<Vector2>();
+                if (GetInputOwner() == Gameplay.Match.PlayerInputBinder.InputOwner.Global ||
+                    (moveAction.activeControl != null && IsDeviceAllowedForCurrentOwner(moveAction.activeControl.device)))
+                {
+                    Move = moveAction.ReadValue<Vector2>();
+                }
+                else
+                {
+                    Move = Vector2.zero;
+                }
             }
         }
 
-        HitLightHeld = _touchHitLightHeld || (!IsDrivenByMobile && hitLightAction != null && hitLightAction.IsPressed());
-        HitStrongHeld = _touchHitStrongHeld || (!IsDrivenByMobile && hitStrongAction != null && hitStrongAction.IsPressed());
+        HitLightHeld = _touchHitLightHeld || (!IsDrivenByMobile && hitLightAction != null && hitLightAction.IsPressed() && IsActionTriggeredByAllowedDevice(hitLightAction));
+        HitStrongHeld = _touchHitStrongHeld || (!IsDrivenByMobile && hitStrongAction != null && hitStrongAction.IsPressed() && IsActionTriggeredByAllowedDevice(hitStrongAction));
 
         SprintHeld = _touchSprintHeld || (!IsDrivenByMobile && EvaluatePhysicalSprint());
         JumpHeld = _touchJumpHeld || (!IsDrivenByMobile && EvaluatePhysicalJumpHeld());
@@ -1243,13 +1446,13 @@ public class PlayerInputHandler : MonoBehaviour
             _touchJumpPressed = false; // Consumido
         }
 
-        if (_touchHitLightPressed || (!IsDrivenByMobile && hitLightAction != null && hitLightAction.WasPressedThisFrame()))
+        if (_touchHitLightPressed || (!IsDrivenByMobile && hitLightAction != null && hitLightAction.WasPressedThisFrame() && IsActionTriggeredByAllowedDevice(hitLightAction)))
         {
             HitLightPressed = true;
             _touchHitLightPressed = false; // Consumido
         }
 
-        if (_touchHitStrongPressed || (!IsDrivenByMobile && hitStrongAction != null && hitStrongAction.WasPressedThisFrame()))
+        if (_touchHitStrongPressed || (!IsDrivenByMobile && hitStrongAction != null && hitStrongAction.WasPressedThisFrame() && IsActionTriggeredByAllowedDevice(hitStrongAction)))
         {
             HitStrongPressed = true;
             _touchHitStrongPressed = false; // Consumido
@@ -1258,38 +1461,75 @@ public class PlayerInputHandler : MonoBehaviour
 
     private void OnSprintPerformed(InputAction.CallbackContext ctx)
     {
+        if (ctx.control != null && !IsDeviceAllowedForCurrentOwner(ctx.control.device))
+            return;
         _actionSprintHeld = ctx.ReadValueAsButton();
         SprintHeld = _touchSprintHeld || _actionSprintHeld || EvaluatePhysicalSprint();
     }
 
     private void OnSprintCanceled(InputAction.CallbackContext ctx)
     {
+        if (ctx.control != null && !IsDeviceAllowedForCurrentOwner(ctx.control.device))
+            return;
         _actionSprintHeld = false;
         SprintHeld = _touchSprintHeld || EvaluatePhysicalSprint();
     }
 
     private void OnJumpPerformed(InputAction.CallbackContext ctx)
     {
+        if (ctx.control != null && !IsDeviceAllowedForCurrentOwner(ctx.control.device))
+            return;
         if (ctx.ReadValueAsButton())
             JumpPressed = true;
     }
 
     private void OnHitLightPerformed(InputAction.CallbackContext ctx)
     {
+        if (ctx.control != null && !IsDeviceAllowedForCurrentOwner(ctx.control.device))
+            return;
         if (ctx.ReadValueAsButton())
             HitLightPressed = true;
     }
 
     private void OnHitStrongPerformed(InputAction.CallbackContext ctx)
     {
+        if (ctx.control != null && !IsDeviceAllowedForCurrentOwner(ctx.control.device))
+            return;
         if (ctx.ReadValueAsButton())
             HitStrongPressed = true;
     }
 
-    private void OnCamFirstPerformed(InputAction.CallbackContext ctx) { if (ctx.ReadValueAsButton()) CamFirstPressed = true; }
-    private void OnCamShoulderPerformed(InputAction.CallbackContext ctx) { if (ctx.ReadValueAsButton()) CamShoulderPressed = true; }
-    private void OnCamThirdPerformed(InputAction.CallbackContext ctx) { if (ctx.ReadValueAsButton()) CamThirdPressed = true; }
-    private void OnCamCyclePerformed(InputAction.CallbackContext ctx) { if (ctx.ReadValueAsButton()) CamCyclePressed = true; }
+    private void OnCamFirstPerformed(InputAction.CallbackContext ctx)
+    {
+        if (ctx.control != null && !IsDeviceAllowedForCurrentOwner(ctx.control.device))
+            return;
+        if (ctx.ReadValueAsButton())
+            CamFirstPressed = true;
+    }
+
+    private void OnCamShoulderPerformed(InputAction.CallbackContext ctx)
+    {
+        if (ctx.control != null && !IsDeviceAllowedForCurrentOwner(ctx.control.device))
+            return;
+        if (ctx.ReadValueAsButton())
+            CamShoulderPressed = true;
+    }
+
+    private void OnCamThirdPerformed(InputAction.CallbackContext ctx)
+    {
+        if (ctx.control != null && !IsDeviceAllowedForCurrentOwner(ctx.control.device))
+            return;
+        if (ctx.ReadValueAsButton())
+            CamThirdPressed = true;
+    }
+
+    private void OnCamCyclePerformed(InputAction.CallbackContext ctx)
+    {
+        if (ctx.control != null && !IsDeviceAllowedForCurrentOwner(ctx.control.device))
+            return;
+        if (ctx.ReadValueAsButton())
+            CamCyclePressed = true;
+    }
 
     /// <summary>
     /// Limpieza de pulsos mono-frame en la fase tardÃ­a del frame (LateUpdate).

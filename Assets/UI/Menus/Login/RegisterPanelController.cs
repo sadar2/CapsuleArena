@@ -495,6 +495,11 @@ namespace CapsuleArena.UI.Menus.Login
                 errorText = FindTmp(root, "ErrorText") ?? FindCanvasTmp("ErrorText");
             if (errorLabel == null)
                 errorLabel = FindTmp(root, "ErrorLabel") ?? FindCanvasTmp("ErrorLabel");
+
+            if (errorText != null)
+                errorText.raycastTarget = false;
+            if (errorLabel != null)
+                errorLabel.raycastTarget = false;
         }
 
         /// <summary>Vincula los eventos de clic a los botones Accept y Quit.</summary>

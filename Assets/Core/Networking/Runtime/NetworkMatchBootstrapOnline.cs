@@ -371,25 +371,44 @@ namespace CapsuleArena.Core.Networking.Runtime
                     splits[i].enabled = false;
             }
 
-            var pauses = root.GetComponentsInChildren<LocalPauseController>(true);
-            for (int i = 0; i < pauses.Length; i++)
+            DisableAndDestroyComponents<LocalPauseController>(root);
+            DisableAndDestroyComponents<CapsuleArena.Core.Input.Session.SessionPauseInputHandler>(root);
+            DisableAndDestroyComponents<global::ExitToMenuHandler>(root);
+
+            var runners = root.GetComponentsInChildren<LocalMatchTimerRunner>(true);
+            for (int i = 0; i < runners.Length; i++)
             {
-                if (pauses[i] != null)
-                    UnityEngine.Object.Destroy(pauses[i]);
+                var runner = runners[i];
+                if (runner == null)
+                    continue;
+                runner.enabled = false;
+                var go = runner.gameObject;
+                if (go.GetComponentInChildren<GameStateManager>(true) == null &&
+                    go.GetComponentInChildren<global::GoalDetector>(true) == null &&
+                    go.GetComponentInChildren<ScoreManager>(true) == null)
+                {
+                    go.SetActive(false);
+                }
+                UnityEngine.Object.Destroy(runner);
             }
 
-            var pauseInputs = root.GetComponentsInChildren<CapsuleArena.Core.Input.Session.SessionPauseInputHandler>(true);
-            for (int i = 0; i < pauseInputs.Length; i++)
-            {
-                if (pauseInputs[i] != null)
-                    UnityEngine.Object.Destroy(pauseInputs[i]);
-            }
+            DisableAndDestroyComponents<CapsuleArena.Core.GameLoop.Adapters.LocalMatchTimerGameStateAdapter>(root);
+            DisableAndDestroyComponents<CapsuleArena.Core.Match.Results.Runtime.MatchEndCoordinator>(root);
+            DisableAndDestroyComponents<CapsuleArena.Core.Match.Results.Runtime.LocalMatchReportBridge>(root);
+            DisableAndDestroyComponents<CapsuleArena.Core.Match.Timing.Debugging.MatchTimerDebugView>(root);
+            DisableAndDestroyComponents<LocalMatchClock>(root);
+        }
 
-            var exits = root.GetComponentsInChildren<global::ExitToMenuHandler>(true);
-            for (int i = 0; i < exits.Length; i++)
+        private static void DisableAndDestroyComponents<T>(GameObject root) where T : Behaviour
+        {
+            var components = root.GetComponentsInChildren<T>(true);
+            for (int i = 0; i < components.Length; i++)
             {
-                if (exits[i] != null)
-                    UnityEngine.Object.Destroy(exits[i]);
+                var comp = components[i];
+                if (comp == null)
+                    continue;
+                comp.enabled = false;
+                UnityEngine.Object.Destroy(comp);
             }
         }
 
@@ -576,7 +595,7 @@ namespace CapsuleArena.Core.Networking.Runtime
                 gsm = FindFirstObjectByType<GameStateManager>();
                 if (gsm != null && gsm.CurrentState == MatchState.Playing)
                     break;
-                timeout -= Time.unscaledDeltaTime;
+                timeout -= Mathf.Min(Time.unscaledDeltaTime, 0.1f);
                 yield return null;
             }
 
@@ -597,6 +616,8 @@ namespace CapsuleArena.Core.Networking.Runtime
             GameStateManager.OnGameplayPauseChanged += HandleGameplayPauseForTimer;
 
             _matchTimer.Start();
+            if (gsm != null && gsm.IsGameplayFrozen)
+                _matchTimer.Pause();
             _syncedRemainingSeconds.Value = _matchTimer.RemainingSeconds;
             Debug.Log(
                 $"[NetworkMatchBootstrapOnline] Timer HOST arrancado. duration={durationSeconds:0}s " +
@@ -667,8 +688,8 @@ namespace CapsuleArena.Core.Networking.Runtime
                 $"[NetworkMatchBootstrapOnline] Tiempo agotado en HOST. Marcador A={teamA} B={teamB}. " +
                 "Aplico local + NamedMessage a guests.");
 
-            ApplyMatchEndedLocal(teamA, teamB, _durationMinutes);
             BroadcastMatchEndedToGuests(teamA, teamB, _durationMinutes);
+            ApplyMatchEndedLocal(teamA, teamB, _durationMinutes);
         }
 
         private void BroadcastMatchEndedToGuests(int teamAScore, int teamBScore, int durationMinutes)
@@ -722,8 +743,15 @@ namespace CapsuleArena.Core.Networking.Runtime
             if (gsm != null)
                 gsm.EndMatch();
 
-            OnlineMatchReportBridge.EnsureInstance()
-                .ApplyNetworkTimeExpired(teamAScore, teamBScore, durationMinutes);
+            try
+            {
+                OnlineMatchReportBridge.EnsureInstance()
+                    .ApplyNetworkTimeExpired(teamAScore, teamBScore, durationMinutes);
+            }
+            catch (Exception ex)
+            {
+                Debug.LogError($"[NetworkMatchBootstrapOnline] Error reportando fin de partida online: {ex}");
+            }
 
             OnlineMatchReportEndPanelController.EnsureInstance()
                 .Show(teamAScore, teamBScore, durationMinutes);

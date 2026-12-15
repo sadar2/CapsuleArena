@@ -77,7 +77,17 @@ namespace CapsuleArena.UI.Menus.Login
         private void Awake()
         {
             if (errorText != null)
+            {
                 errorText.text = "";
+                errorText.raycastTarget = false;
+            }
+
+            if (registerButton == null)
+            {
+                Transform reg = transform.Find("RegisterButton");
+                if (reg != null)
+                    registerButton = reg.GetComponent<Button>();
+            }
 
             HideButtonOverlayTexts();
             RegisterPanelController.EnsureInstance();

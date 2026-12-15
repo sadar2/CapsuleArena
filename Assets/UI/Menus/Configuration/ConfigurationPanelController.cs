@@ -531,8 +531,8 @@ namespace CapsuleArena.UI.Menus.Configuration
                 return;
 
             var go = graphic.gameObject;
-            if (go.GetComponent<UIArcadeButtonFX>() == null)
-                go.AddComponent<UIArcadeButtonFX>();
+            if (go.GetComponent<UIArcadeButtonFX>() != null)
+                return;
             if (go.GetComponent<UIHoverScaleAndPressTintLegacy>() == null)
                 go.AddComponent<UIHoverScaleAndPressTintLegacy>();
         }

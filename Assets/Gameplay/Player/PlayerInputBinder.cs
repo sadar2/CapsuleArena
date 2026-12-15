@@ -48,6 +48,7 @@ namespace Gameplay.Match
         public InputOwner Owner => inputOwner;
 
         private PlayerInput playerInput;
+        private bool hasClonedActions;
 
         /// <summary>
         /// Obtiene el componente PlayerInput y desactiva el cambio automático de esquemas de control.
@@ -107,8 +108,19 @@ namespace Gameplay.Match
         /// </summary>
         public void BindDevices()
         {
+            if (playerInput == null)
+                playerInput = GetComponent<PlayerInput>();
+
             if (playerInput == null || !gameObject.activeInHierarchy)
                 return;
+
+            // En partidas locales (no Global), clonar el InputActionAsset por jugador para que dos cápsulas
+            // locales nunca compartan la misma instancia de acciones en memoria.
+            if (inputOwner != InputOwner.Global && !hasClonedActions && playerInput.actions != null)
+            {
+                playerInput.actions = Instantiate(playerInput.actions);
+                hasClonedActions = true;
+            }
 
             playerInput.enabled = true;
             playerInput.DeactivateInput();
@@ -132,6 +144,10 @@ namespace Gameplay.Match
             }
 
             playerInput.ActivateInput();
+
+            var inputHandler = GetComponent<PlayerInputHandler>();
+            if (inputHandler != null)
+                inputHandler.RebindActions();
         }
 
         /// <summary>
@@ -163,10 +179,10 @@ namespace Gameplay.Match
             InputDevice targetDevice = null;
             if (index == 0)
             {
-                if (Gamepad.current != null)
-                    targetDevice = Gamepad.current;
-                else if (Gamepad.all.Count > 0)
+                if (Gamepad.all.Count > 0)
                     targetDevice = Gamepad.all[0];
+                else if (Gamepad.current != null)
+                    targetDevice = Gamepad.current;
                 else
                 {
                     for (int i = 0; i < InputSystem.devices.Count; i++)

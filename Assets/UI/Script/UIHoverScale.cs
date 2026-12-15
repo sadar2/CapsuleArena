@@ -6,8 +6,9 @@ using UnityEngine.UI;
 /// PROPÃ“SITO:
 /// Proporciona retroalimentaciÃ³n visual interactiva (hover y presiÃ³n) para elementos UI
 /// que posean un componente Graphic (Image o RawImage). Al pasar el cursor por encima (hover),
-/// interpola la escala suavemente hacia un factor ampliado. Al mantener pulsado (press),
-/// aplica un tinte oscuro, restableciendo los valores originales al liberar o retirar el cursor.
+/// interpola la escala suavemente hacia un factor ampliado. Al retirar el cursor, vuelve al
+/// tamaño original. Al mantener pulsado (press), aplica un tinte oscuro y lo retira al soltar,
+/// sin pisar el color de selección que otros paneles cambian en runtime.
 /// 
 /// DÃ“NDE SE COLOCA (UNITY):
 /// Se adjunta directamente a cualquier elemento grÃ¡fico interactivo de la interfaz (botones,
@@ -38,7 +39,9 @@ public class UIHoverScaleAndPressTintLegacy : MonoBehaviour,
     private Graphic graphic;
     private Vector3 originalScale;
     private Vector3 targetScale;
-    private Color originalColor;
+    private Color colorBeforePress;
+    private bool pressed;
+    private bool ready;
 
     /// <summary>
     /// Cachea el componente grÃ¡fico y almacena la escala y color iniciales.
@@ -58,52 +61,74 @@ public class UIHoverScaleAndPressTintLegacy : MonoBehaviour,
 
         originalScale = transform.localScale;
         targetScale = originalScale;
-        originalColor = graphic.color;
+        colorBeforePress = graphic.color;
+        ready = true;
     }
 
     /// <summary>
     /// Interpola la escala local de manera continua hacia targetScale.
+    /// Usa tiempo no escalado para que el feedback siga visible con la partida en pausa.
     /// </summary>
     private void Update()
     {
-        transform.localScale = Vector3.Lerp(transform.localScale, targetScale, Time.deltaTime * scaleSpeed);
+        transform.localScale = Vector3.Lerp(transform.localScale, targetScale, Time.unscaledDeltaTime * scaleSpeed);
     }
 
     /// <summary>
-    /// Al entrar el puntero, amplÃ­a la escala objetivo manteniendo el color original.
+    /// Si el control se desactiva a media animación, devuelve tamaño y color de antes de pulsar.
+    /// </summary>
+    private void OnDisable()
+    {
+        if (!ready) return;
+        targetScale = originalScale;
+        transform.localScale = originalScale;
+        if (pressed && graphic != null)
+        {
+            graphic.color = colorBeforePress;
+            pressed = false;
+        }
+    }
+
+    /// <summary>
+    /// Al entrar el puntero, amplía la escala objetivo. No pisa el color de selección del botón.
     /// </summary>
     public void OnPointerEnter(PointerEventData eventData)
     {
         if (graphic == null) return;
         targetScale = originalScale * scaleMultiplier;
-        graphic.color = originalColor;
     }
 
     /// <summary>
-    /// Al salir el puntero, restaura la escala y el color originales.
+    /// Al salir el puntero, restaura la escala. El color solo vuelve si la pulsación sigue activa.
     /// </summary>
     public void OnPointerExit(PointerEventData eventData)
     {
         if (graphic == null) return;
         targetScale = originalScale;
-        graphic.color = originalColor;
+        if (!pressed) return;
+        graphic.color = colorBeforePress;
+        pressed = false;
     }
 
     /// <summary>
-    /// Al presionar, aplica el tinte oscuro de presiÃ³n.
+    /// Al presionar, aplica el tinte oscuro de presión guardando el color previo.
     /// </summary>
     public void OnPointerDown(PointerEventData eventData)
     {
         if (graphic == null) return;
+        colorBeforePress = graphic.color;
+        pressed = true;
         graphic.color = pressedTint;
     }
 
     /// <summary>
-    /// Al soltar la pulsaciÃ³n, restaura el color base del elemento grÃ¡fico.
+    /// Al soltar la pulsación, restaura el color que tenía el gráfico justo antes de pulsar.
     /// </summary>
     public void OnPointerUp(PointerEventData eventData)
     {
         if (graphic == null) return;
-        graphic.color = originalColor;
+        if (!pressed) return;
+        graphic.color = colorBeforePress;
+        pressed = false;
     }
 }

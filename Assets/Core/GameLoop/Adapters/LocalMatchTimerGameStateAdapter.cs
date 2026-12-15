@@ -40,6 +40,14 @@ namespace CapsuleArena.Core.GameLoop.Adapters
         /// </summary>
         private System.Collections.IEnumerator Start()
         {
+            var nm = Unity.Netcode.NetworkManager.Singleton;
+            if (nm != null && nm.IsListening)
+            {
+                Debug.Log("[LocalMatchTimerGameStateAdapter] Skip: sesión Netcode activa.", this);
+                enabled = false;
+                yield break;
+            }
+
             if (timerRunner == null)
                 timerRunner = FindFirstObjectByType<LocalMatchTimerRunner>();
 

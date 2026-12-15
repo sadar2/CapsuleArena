@@ -241,18 +241,32 @@ namespace CapsuleArena.Core.Networking.Runtime
             }
 
             var filtered = new List<RoomDescriptor>();
+            var allOpen = new List<RoomDescriptor>();
             var rooms = result.data != null ? result.data.rooms : null;
             if (rooms != null)
             {
                 for (int i = 0; i < rooms.Length; i++)
                 {
                     var descriptor = ToDescriptor(rooms[i]);
-                    if (descriptor != null && descriptor.mode == modeFilter)
+                    if (descriptor == null)
+                        continue;
+
+                    allOpen.Add(descriptor);
+                    if (descriptor.mode == modeFilter)
                         filtered.Add(descriptor);
                 }
             }
 
-            Debug.Log($"[OnlineLobbyService2] RefreshRooms modeFilter={modeFilter} rooms={filtered.Count}");
+            if (filtered.Count == 0 && allOpen.Count > 0)
+            {
+                Debug.Log($"[OnlineLobbyService2] RefreshRooms modeFilter={modeFilter} -> 0 exactas, mostrando {allOpen.Count} salas abiertas de cualquier modo.");
+                filtered.AddRange(allOpen);
+            }
+            else
+            {
+                Debug.Log($"[OnlineLobbyService2] RefreshRooms modeFilter={modeFilter} rooms={filtered.Count}");
+            }
+
             OnRoomListChanged?.Invoke(filtered);
         }
 

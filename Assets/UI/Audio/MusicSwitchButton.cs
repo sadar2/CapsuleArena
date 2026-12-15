@@ -30,13 +30,19 @@ namespace CapsuleArena.UI.Audio
     /// </summary>
     public sealed class MusicSwitchButton : MonoBehaviour, IPointerClickHandler
     {
-        [Tooltip("Componente Graphic (Image, RawImage) que cambiarÃ¡ de color segÃºn el estado.")]
+        [Tooltip("Componente Graphic (Image, RawImage) que cambiará de aspecto según el estado.")]
         [SerializeField] private Graphic targetGraphic;
 
-        [Tooltip("Color aplicado al grÃ¡fico cuando la mÃºsica estÃ¡ encendida.")]
+        [Tooltip("Textura mostrada cuando la música está encendida (si targetGraphic es RawImage).")]
+        [SerializeField] private Texture enabledTexture;
+
+        [Tooltip("Textura mostrada cuando la música está apagada (si targetGraphic es RawImage).")]
+        [SerializeField] private Texture disabledTexture;
+
+        [Tooltip("Color aplicado al gráfico cuando la música está encendida.")]
         [SerializeField] private Color enabledColor = Color.white;
 
-        [Tooltip("Color aplicado al grÃ¡fico cuando la mÃºsica estÃ¡ silenciada.")]
+        [Tooltip("Color aplicado al gráfico cuando la música está silenciada (usado si no hay disabledTexture).")]
         [SerializeField] private Color disabledColor = new Color(0.45f, 0.45f, 0.45f, 1f);
 
         /// <summary>
@@ -90,7 +96,7 @@ namespace CapsuleArena.UI.Audio
         }
 
         /// <summary>
-        /// Aplica enabledColor o disabledColor sobre targetGraphic segÃºn IsMusicEnabled.
+        /// Aplica la textura correspondiente (pngegg / SinMusica) y color sobre targetGraphic según IsMusicEnabled.
         /// </summary>
         private void RefreshVisual()
         {
@@ -98,6 +104,21 @@ namespace CapsuleArena.UI.Audio
                 return;
 
             bool on = MusicService.Instance == null || MusicService.Instance.IsMusicEnabled;
+
+            if (targetGraphic is RawImage rawImage)
+            {
+                if (enabledTexture == null && rawImage.texture != null)
+                    enabledTexture = rawImage.texture;
+
+                if (on && enabledTexture != null)
+                    rawImage.texture = enabledTexture;
+                else if (!on && disabledTexture != null)
+                    rawImage.texture = disabledTexture;
+
+                targetGraphic.color = (on || disabledTexture != null) ? enabledColor : disabledColor;
+                return;
+            }
+
             targetGraphic.color = on ? enabledColor : disabledColor;
         }
     }

@@ -60,6 +60,7 @@ namespace Gameplay.Match
             SuppressMatchModeSelector(root);
             SuppressForeignArenaScripts(root);
             SuppressPrefabMatchSystems(root);
+            EnsureLocalPauseSystems();
             ApplyArenaGeometry(root);
             BindBall(root);
             WireMatchGameplay(root);
@@ -125,7 +126,48 @@ namespace Gameplay.Match
             go.AddComponent<ArenaHazardDirector>();
             go.AddComponent<ArenaHazardPresentation>();
             go.AddComponent<MatchAtmosphere>();
+            EnsureLocalPauseSystems();
             Debug.Log("[LocalArenaBootstrap] MatchSystems creado (timer + fin de partida local + hazards).");
+        }
+
+        /// <summary>
+        /// Garantiza que existan instancias activas de <see cref="CapsuleArena.Core.GameLoop.Pause.LocalPauseController"/>,
+        /// <see cref="CapsuleArena.Core.Input.Session.SessionPauseInputHandler"/> y <see cref="ExitToMenuHandler"/>
+        /// independientes del prefab del tema de arena (cuyo MatchSystems embebido se desactiva y destruye),
+        /// y revincula el <see cref="CapsuleArena.UI.Menus.Pause.PauseMenuPresenter"/> de la escena para que la tecla Escape
+        /// y el botón Start del mando desplieguen el menú de pausa correctamente.
+        /// </summary>
+        private static void EnsureLocalPauseSystems()
+        {
+            var pause = Object.FindFirstObjectByType<CapsuleArena.Core.GameLoop.Pause.LocalPauseController>();
+            var pauseInput = Object.FindFirstObjectByType<CapsuleArena.Core.Input.Session.SessionPauseInputHandler>();
+            var exit = Object.FindFirstObjectByType<ExitToMenuHandler>();
+
+            GameObject pauseRoot = null;
+            if (pause != null)
+                pauseRoot = pause.gameObject;
+            else if (pauseInput != null)
+                pauseRoot = pauseInput.gameObject;
+            else if (exit != null)
+                pauseRoot = exit.gameObject;
+
+            if (pauseRoot == null)
+                pauseRoot = new GameObject("LocalPauseSystems");
+
+            if (pause == null)
+                pause = pauseRoot.AddComponent<CapsuleArena.Core.GameLoop.Pause.LocalPauseController>();
+
+            if (pauseInput == null)
+                pauseInput = pauseRoot.AddComponent<CapsuleArena.Core.Input.Session.SessionPauseInputHandler>();
+
+            if (exit == null)
+                exit = pauseRoot.AddComponent<ExitToMenuHandler>();
+
+            var presenter = Object.FindFirstObjectByType<CapsuleArena.UI.Menus.Pause.PauseMenuPresenter>(FindObjectsInactive.Include);
+            if (presenter != null)
+            {
+                presenter.BindControllers(pause, exit);
+            }
         }
 
         /// <summary>

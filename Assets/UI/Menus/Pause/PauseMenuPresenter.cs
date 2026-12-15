@@ -49,14 +49,26 @@ namespace CapsuleArena.UI.Menus.Pause
 
         private void Awake()
         {
-            if (pauseController == null)
+            if (pauseController == null || !pauseController.gameObject.activeInHierarchy)
                 pauseController = FindFirstObjectByType<LocalPauseController>();
 
             if (rootCanvas != null)
                 rootCanvas.SetActive(false);
 
-            if (exitHandler == null)
+            if (exitHandler == null || !exitHandler.gameObject.activeInHierarchy)
                 exitHandler = FindFirstObjectByType<ExitToMenuHandler>();
+        }
+
+        /// <summary>
+        /// Reasigna en tiempo de ejecución el controlador de pausa y el manejador de salida activos
+        /// (utilizado por LocalArenaBootstrap tras desactivar los MatchSystems embebidos en los prefabs de arena).
+        /// </summary>
+        public void BindControllers(LocalPauseController pause, ExitToMenuHandler exit)
+        {
+            Unsubscribe();
+            pauseController = pause;
+            exitHandler = exit;
+            Subscribe();
         }
 
         /// <summary>
