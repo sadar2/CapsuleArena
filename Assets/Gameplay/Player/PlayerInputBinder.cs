@@ -73,7 +73,6 @@ namespace Gameplay.Match
                 {
                     playerInput.user.UnpairDevices();
                 }
-                playerInput.ActivateInput();
             }
             else
             {

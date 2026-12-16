@@ -115,13 +115,14 @@ public sealed class NetworkPlayerInputGate : NetworkBehaviour
             }
             else if (isMine)
             {
-                if (!pi.inputIsActive)
-                    pi.ActivateInput();
-
                 var binder = pi.GetComponent<Gameplay.Match.PlayerInputBinder>();
                 if (binder != null)
                 {
                     binder.BindDevices();
+                }
+                else if (!pi.inputIsActive)
+                {
+                    pi.ActivateInput();
                 }
             }
         }
