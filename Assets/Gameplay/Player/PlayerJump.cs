@@ -73,7 +73,6 @@ public sealed class PlayerJump : MonoBehaviour
     private float lastJumpPressedTime;
     private float lastDoJumpTime = -999f;
     private bool jumpQueued;
-    private bool _usedHeldAirJump;
 
     /// <summary>
     /// Contacto físico bruto instantáneo reportado por la comprobación geométrica en este frame.
@@ -115,7 +114,6 @@ public sealed class PlayerJump : MonoBehaviour
         groundedStableUntil = -999f;
         lastJumpPressedTime = -999f;
         jumpQueued = false;
-        _usedHeldAirJump = false;
     }
 
     /// <summary>
@@ -141,18 +139,8 @@ public sealed class PlayerJump : MonoBehaviour
                     if (debugLogs)
                         Debug.Log($"[Jump] Input queued @ {lastJumpPressedTime:F3}");
                 }
-                else if (input.JumpHeld && !_usedHeldAirJump && jumpsRemaining > 0 && jumpsRemaining < maxJumps && !IsGroundedStable && (Time.time - lastDoJumpTime) >= 0.18f)
-                {
-                    lastJumpPressedTime = Time.time;
-                    jumpQueued = true;
-                    _usedHeldAirJump = true;
-                    if (debugLogs)
-                        Debug.Log($"[Jump] Auto air jump queued via JumpHeld @ {lastJumpPressedTime:F3}");
-                }
             }
         }
-
-        UpdateGroundState();
     }
 
     /// <summary>
@@ -222,16 +210,15 @@ public sealed class PlayerJump : MonoBehaviour
         {
             lastGroundedTime = Time.time;
             groundedStableUntil = Time.time + groundedStableHold;
-            _usedHeldAirJump = false;
+
+            if (rb == null || rb.linearVelocity.y <= 0.2f)
+                jumpsRemaining = maxJumps;
         }
 
         // Detección de flanco de aterrizaje físico: solo cuenta como aterrizaje si NO estamos en pleno despegue
         // y la velocidad vertical es descendente o neutra
         if (isGroundedRaw && !wasGroundedRaw && !isTakingOff && (rb == null || rb.linearVelocity.y <= 0.2f))
         {
-            jumpsRemaining = maxJumps;
-            _usedHeldAirJump = false;
-
             var rocks = GetComponent<ArenaHazardPlayerDriver>();
             if (rocks != null)
                 rocks.TryTripOnLanding();
