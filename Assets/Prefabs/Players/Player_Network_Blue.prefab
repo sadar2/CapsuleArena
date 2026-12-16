@@ -84,7 +84,6 @@ GameObject:
   - component: {fileID: 7982507654821776549}
   - component: {fileID: 6034005166099915877}
   - component: {fileID: 5767144064071681283}
-  - component: {fileID: 6556660876335789615}
   m_Layer: 0
   m_Name: PlayerBody
   m_TagString: Untagged
@@ -350,25 +349,6 @@ MonoBehaviour:
   strongWindow: 0.08
   inputBuffer: 0.1
   debugLogs: 0
---- !u!114 &6556660876335789615
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1131412769255465080}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d181f6103d1ebe84da74b6d366f250ee, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::CinemachineInputBridge
-  cameraTargets: {fileID: 0}
-  mouseSensitivity: 2
-  pitchMin: -60
-  pitchMax: 80
-  smoothing: 8
-  invertY: 0
-  maxMouseDelta: 80
 --- !u!1 &1486405552882588100
 GameObject:
   m_ObjectHideFlags: 0
@@ -611,7 +591,6 @@ GameObject:
   - component: {fileID: 306717812031017148}
   - component: {fileID: 2722549072109095813}
   - component: {fileID: 6852375331023052129}
-  - component: {fileID: 510658773286856694}
   - component: {fileID: 2184173908872446452}
   m_Layer: 0
   m_Name: CM_ThirdPerson
@@ -750,25 +729,6 @@ MonoBehaviour:
   references:
     version: 2
     RefIds: []
---- !u!114 &510658773286856694
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1684259960345476393}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 89875cdc57c54474a8a74efd9b2a3b5d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Unity.Cinemachine::Unity.Cinemachine.CinemachineInputAxisController
-  ScanRecursively: 1
-  SuppressInputWhileBlending: 1
-  IgnoreTimeScale: 0
-  m_ControllerManager:
-    Controllers: []
-  PlayerIndex: -1
-  AutoEnableInputs: 1
 --- !u!114 &2184173908872446452
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -817,8 +777,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6230255909650318140}
-  - component: {fileID: 5659644247988363777}
-  - component: {fileID: 8717467534266163977}
   - component: {fileID: 2211719116295704300}
   - component: {fileID: 4664690384632843013}
   m_Layer: 0
@@ -847,52 +805,6 @@ Transform:
   - {fileID: 67616544997441546}
   m_Father: {fileID: 2877524965116627010}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &5659644247988363777
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2177563417232758754}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0268448330a52784a891a762c14ec79a, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::CameraModeController
-  input: {fileID: 0}
-  rig: {fileID: 6230255909650318140}
-  firstTarget: {fileID: 0}
-  shoulderTarget: {fileID: 0}
-  thirdTarget: {fileID: 0}
-  positionSmooth: 12
-  obstacleMask:
-    serializedVersion: 2
-    m_Bits: 9
-  collisionRadius: 0.22
-  collisionOffset: 0.12
-  currentMode: 2
---- !u!114 &8717467534266163977
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2177563417232758754}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a68b88583f129fc43980cd412b9bdd30, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::CameraController
-  cameraTransform: {fileID: 1618857663945279263}
-  mouseSensitivity: 2
-  pitchMin: -60
-  pitchMax: 80
-  smoothing: 8
-  invertY: 0
-  earthquakeShakeIntensity: 0.045
-  earthquakeShakeFrequency: 32
-  maxMouseDelta: 80
-  lookDeadzone: 0.001
 --- !u!114 &2211719116295704300
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1110,7 +1022,6 @@ GameObject:
   - component: {fileID: 6218851774726866222}
   - component: {fileID: 5023819504346896343}
   - component: {fileID: 8419060341201155847}
-  - component: {fileID: 3993129043152777376}
   - component: {fileID: 1110923704877134428}
   m_Layer: 0
   m_Name: CM_FirstPerson
@@ -1220,25 +1131,6 @@ MonoBehaviour:
   references:
     version: 2
     RefIds: []
---- !u!114 &3993129043152777376
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2693499256818231582}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 89875cdc57c54474a8a74efd9b2a3b5d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Unity.Cinemachine::Unity.Cinemachine.CinemachineInputAxisController
-  ScanRecursively: 1
-  SuppressInputWhileBlending: 1
-  IgnoreTimeScale: 1
-  m_ControllerManager:
-    Controllers: []
-  PlayerIndex: -1
-  AutoEnableInputs: 1
 --- !u!114 &1110923704877134428
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1902,7 +1794,6 @@ GameObject:
   - component: {fileID: 123148601280589622}
   - component: {fileID: 2381410567232427391}
   - component: {fileID: 126169458763461285}
-  - component: {fileID: 690622688759288333}
   m_Layer: 0
   m_Name: CM_ShoulderPerson
   m_TagString: Untagged
@@ -2040,25 +1931,6 @@ MonoBehaviour:
   references:
     version: 2
     RefIds: []
---- !u!114 &690622688759288333
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4938456380055951948}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 89875cdc57c54474a8a74efd9b2a3b5d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Unity.Cinemachine::Unity.Cinemachine.CinemachineInputAxisController
-  ScanRecursively: 1
-  SuppressInputWhileBlending: 1
-  IgnoreTimeScale: 0
-  m_ControllerManager:
-    Controllers: []
-  PlayerIndex: -1
-  AutoEnableInputs: 1
 --- !u!1 &5426897104504031738
 GameObject:
   m_ObjectHideFlags: 0

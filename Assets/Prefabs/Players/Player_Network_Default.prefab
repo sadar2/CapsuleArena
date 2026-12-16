@@ -932,7 +932,6 @@ GameObject:
   - component: {fileID: 8215589545629047636}
   - component: {fileID: 605672246998556737}
   - component: {fileID: 8312679635855772754}
-  - component: {fileID: 3216285810707811418}
   - component: {fileID: 7661180335702159002}
   m_Layer: 0
   m_Name: CM_ThirdPerson
@@ -1071,25 +1070,6 @@ MonoBehaviour:
   references:
     version: 2
     RefIds: []
---- !u!114 &3216285810707811418
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2716702346151866749}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 89875cdc57c54474a8a74efd9b2a3b5d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Unity.Cinemachine::Unity.Cinemachine.CinemachineInputAxisController
-  ScanRecursively: 1
-  SuppressInputWhileBlending: 1
-  IgnoreTimeScale: 0
-  m_ControllerManager:
-    Controllers: []
-  PlayerIndex: -1
-  AutoEnableInputs: 1
 --- !u!114 &7661180335702159002
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1471,8 +1451,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6547587969817402926}
-  - component: {fileID: 5232099926617587703}
-  - component: {fileID: 2642812772791641507}
   - component: {fileID: 6597968782021685732}
   - component: {fileID: 2172299874799042592}
   m_Layer: 0
@@ -1501,52 +1479,6 @@ Transform:
   - {fileID: 6587447652036219431}
   m_Father: {fileID: 2877524965116627010}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &5232099926617587703
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5457486739168666920}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0268448330a52784a891a762c14ec79a, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::CameraModeController
-  input: {fileID: 0}
-  rig: {fileID: 6547587969817402926}
-  firstTarget: {fileID: 0}
-  shoulderTarget: {fileID: 0}
-  thirdTarget: {fileID: 0}
-  positionSmooth: 12
-  obstacleMask:
-    serializedVersion: 2
-    m_Bits: 9
-  collisionRadius: 0.22
-  collisionOffset: 0.12
-  currentMode: 2
---- !u!114 &2642812772791641507
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5457486739168666920}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a68b88583f129fc43980cd412b9bdd30, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::CameraController
-  cameraTransform: {fileID: 1681964959882431538}
-  mouseSensitivity: 2
-  pitchMin: -60
-  pitchMax: 80
-  smoothing: 8
-  invertY: 0
-  earthquakeShakeIntensity: 0.045
-  earthquakeShakeFrequency: 32
-  maxMouseDelta: 80
-  lookDeadzone: 0.001
 --- !u!114 &6597968782021685732
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1980,7 +1912,6 @@ GameObject:
   - component: {fileID: 9011494773631447020}
   - component: {fileID: 1132585212210919434}
   - component: {fileID: 8408077559779132552}
-  - component: {fileID: 1375303080322340317}
   - component: {fileID: 7409219139766171675}
   m_Layer: 0
   m_Name: CM_FirstPerson
@@ -2090,25 +2021,6 @@ MonoBehaviour:
   references:
     version: 2
     RefIds: []
---- !u!114 &1375303080322340317
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7172483725026448107}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 89875cdc57c54474a8a74efd9b2a3b5d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Unity.Cinemachine::Unity.Cinemachine.CinemachineInputAxisController
-  ScanRecursively: 1
-  SuppressInputWhileBlending: 1
-  IgnoreTimeScale: 1
-  m_ControllerManager:
-    Controllers: []
-  PlayerIndex: -1
-  AutoEnableInputs: 1
 --- !u!114 &7409219139766171675
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2204,7 +2116,6 @@ GameObject:
   - component: {fileID: 2320712099770466932}
   - component: {fileID: 166007993834820091}
   - component: {fileID: 634714423673258152}
-  - component: {fileID: 2325555810070129866}
   m_Layer: 0
   m_Name: CM_ShoulderPerson
   m_TagString: Untagged
@@ -2342,25 +2253,6 @@ MonoBehaviour:
   references:
     version: 2
     RefIds: []
---- !u!114 &2325555810070129866
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7819846565023387867}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 89875cdc57c54474a8a74efd9b2a3b5d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Unity.Cinemachine::Unity.Cinemachine.CinemachineInputAxisController
-  ScanRecursively: 1
-  SuppressInputWhileBlending: 1
-  IgnoreTimeScale: 0
-  m_ControllerManager:
-    Controllers: []
-  PlayerIndex: -1
-  AutoEnableInputs: 1
 --- !u!1 &7821220147718316358
 GameObject:
   m_ObjectHideFlags: 0
