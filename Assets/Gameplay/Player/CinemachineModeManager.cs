@@ -17,6 +17,8 @@ public class CinemachineModeManager : MonoBehaviour
     [SerializeField] private GameObject thirdPersonCam;
 
     private PlayerInputHandler input;
+    private Gameplay.Match.PlayerInputBinder inputBinder;
+    private Unity.Netcode.NetworkObject netObj;
     
     // Empezamos en Tercera Persona por defecto (modo 2)
     private int currentMode = 2; // 0 = First, 1 = Shoulder, 2 = Third
@@ -24,38 +26,66 @@ public class CinemachineModeManager : MonoBehaviour
     private void Start()
     {
         input = GetComponentInParent<PlayerInputHandler>();
+        inputBinder = GetComponentInParent<Gameplay.Match.PlayerInputBinder>();
+        netObj = GetComponentInParent<Unity.Netcode.NetworkObject>();
         ApplyMode();
+    }
+
+    private bool AllowsKeyboardMouse()
+    {
+        if (input != null && input.IsDrivenByMobile)
+            return false;
+
+        var nm = Unity.Netcode.NetworkManager.Singleton;
+        if (nm != null && nm.IsListening)
+            return netObj == null || netObj.IsOwner;
+
+        if (inputBinder == null)
+            return true;
+
+        return inputBinder.Owner == Gameplay.Match.PlayerInputBinder.InputOwner.KeyboardMouse
+            || inputBinder.Owner == Gameplay.Match.PlayerInputBinder.InputOwner.Global;
     }
 
     private void Update()
     {
-        // 1. Teclas del teclado numérico (1, 2, 3)
-        var kb = UnityEngine.InputSystem.Keyboard.current;
-        if (kb != null)
-        {
-            if (kb.digit1Key.wasPressedThisFrame && currentMode != 0) { currentMode = 0; ApplyMode(); }
-            else if (kb.digit2Key.wasPressedThisFrame && currentMode != 1) { currentMode = 1; ApplyMode(); }
-            else if (kb.digit3Key.wasPressedThisFrame && currentMode != 2) { currentMode = 2; ApplyMode(); }
-        }
+        // En online, impedir que un proxy remoto procese entradas de cámara
+        if (netObj != null && netObj.IsSpawned && !netObj.IsOwner)
+            return;
 
-        // 2. Rueda del ratón (scroll)
-        var mouse = UnityEngine.InputSystem.Mouse.current;
-        if (mouse != null)
-        {
-            float scroll = mouse.scroll.ReadValue().y;
-            if (scroll > 0f || scroll < 0f)
-            {
-                CycleMode();
-            }
-        }
-
-        // 3. Fallbacks del antiguo PlayerInputHandler (útil para gamepads si estaban en las InputActions)
+        // 1. Entradas filtradas por propietario desde PlayerInputHandler (1, 2, 3, Tab, botón Y del mando)
         if (input != null)
         {
             if (input.CamCyclePressed) CycleMode();
             else if (input.CamFirstPressed && currentMode != 0) { currentMode = 0; ApplyMode(); }
             else if (input.CamShoulderPressed && currentMode != 1) { currentMode = 1; ApplyMode(); }
             else if (input.CamThirdPressed && currentMode != 2) { currentMode = 2; ApplyMode(); }
+        }
+
+        // 2. Rueda del ratón (y respaldo de teclas 1/2/3 solo si no hay PlayerInputHandler),
+        //    restringido exclusivamente al propietario con teclado y ratón
+        if (AllowsKeyboardMouse())
+        {
+            var mouse = UnityEngine.InputSystem.Mouse.current;
+            if (mouse != null)
+            {
+                float scroll = mouse.scroll.ReadValue().y;
+                if (scroll > 0f || scroll < 0f)
+                {
+                    CycleMode();
+                }
+            }
+
+            if (input == null)
+            {
+                var kb = UnityEngine.InputSystem.Keyboard.current;
+                if (kb != null)
+                {
+                    if (kb.digit1Key.wasPressedThisFrame && currentMode != 0) { currentMode = 0; ApplyMode(); }
+                    else if (kb.digit2Key.wasPressedThisFrame && currentMode != 1) { currentMode = 1; ApplyMode(); }
+                    else if (kb.digit3Key.wasPressedThisFrame && currentMode != 2) { currentMode = 2; ApplyMode(); }
+                }
+            }
         }
     }
 

@@ -140,7 +140,7 @@ public class PlayerMotor : MonoBehaviour
         if (cameraTransform == null)
         {
             // Primero buscar el nuevo CameraTargets
-            Transform targets = transform.Find("PlayerBody/CameraTargets");
+            Transform targets = transform.Find("CameraTargets");
             if (targets != null)
             {
                 cameraTransform = targets;
