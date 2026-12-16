@@ -3084,6 +3084,7 @@ MonoBehaviour:
   maxHeight: 10
   minHeight: -4
   outOfBoundsCooldown: 0.6
+  respawnVfxPrefab: {fileID: 464435684435183306, guid: 6c22e582a06353c4db160466af1f076d, type: 3}
 --- !u!114 &3207357020763567702
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3126,6 +3127,7 @@ MonoBehaviour:
   resetRigidbodyVelocities: 1
   boundsCheckInterval: 3
   debugLogs: 0
+  respawnVfxPrefab: {fileID: 1032637796485014104, guid: 841397bb3d95a8c45ba081749d261400, type: 3}
 --- !u!114 &3401663192509310051
 MonoBehaviour:
   m_ObjectHideFlags: 0

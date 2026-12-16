@@ -27,6 +27,10 @@ namespace Gameplay.Match
         [SerializeField] private float boundsCheckInterval = 3.0f;
         [SerializeField] private bool debugLogs = false;
 
+        [Header("VFX")]
+        [Tooltip("Prefab de Particle System nativo instanciado al aparecer o reaparecer un jugador (Stop Action = Destroy).")]
+        [SerializeField] private GameObject respawnVfxPrefab;
+
         private readonly List<PlayerTeam> teamAPlayers = new();
         private readonly List<PlayerTeam> teamBPlayers = new();
 
@@ -320,19 +324,24 @@ namespace Gameplay.Match
                 CapsuleArena.UI.Mobile.MobileTouchControls.ResetTouchTracking();
             }
 
-            PlayPlayerRespawnSfx();
+            if (!IsOnlineSession())
+                PlayRespawnFx(pos);
+            else
+                CapsuleArena.Core.Audio.SfxService.EnsureInstance()?.PlayMorphing();
 
             Debug.Log(
                 $"[PlayerRespawnManager] Teleport -> {playerTeam.name} team={team} spawn={spawn.name} clampedPos={pos}",
                 playerTeam);
         }
 
-        private static float _lastPlayerRespawnSfxTime;
-        private static void PlayPlayerRespawnSfx()
+        /// <summary>
+        /// Instancia el efecto visual de respawn del jugador en la posición indicada y reproduce Morphing.
+        /// </summary>
+        public void PlayRespawnFx(Vector3 position)
         {
-            if (Time.time - _lastPlayerRespawnSfxTime < 0.25f)
-                return;
-            _lastPlayerRespawnSfxTime = Time.time;
+            if (respawnVfxPrefab != null)
+                Instantiate(respawnVfxPrefab, position, Quaternion.identity);
+
             CapsuleArena.Core.Audio.SfxService.EnsureInstance()?.PlayMorphing();
         }
 

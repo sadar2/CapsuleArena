@@ -136,8 +136,16 @@ namespace CapsuleArena.Core.Audio
         /// <summary>Reproduce la fanfarria/efecto sonoro de celebración de gol (Goal).</summary>
         public void PlayGoal() => Play(catalog != null ? catalog.goal : null, 1f);
 
-        /// <summary>Reproduce el efecto de transformación de pelota o respawn (Morphing).</summary>
-        public void PlayMorphing(float volume = 0.9f) => Play(catalog != null ? catalog.morphing : null, volume);
+        private float _lastMorphingTime = -10f;
+
+        /// <summary>Reproduce el efecto de transformación de pelota o respawn (Morphing) con cooldown anti-duplicado.</summary>
+        public void PlayMorphing(float volume = 0.9f)
+        {
+            if (Time.unscaledTime - _lastMorphingTime < 0.25f)
+                return;
+            _lastMorphingTime = Time.unscaledTime;
+            Play(catalog != null ? catalog.morphing : null, volume);
+        }
 
         /// <summary>Reproduce el efecto de caÃ­da por terremoto (Fall).</summary>
         public void PlayFall() => Play(catalog != null ? catalog.fall : null, 1f);

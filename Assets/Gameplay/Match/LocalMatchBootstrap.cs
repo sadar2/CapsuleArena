@@ -188,6 +188,13 @@ namespace Gameplay.Match
             if (binderB != null)
                 binderB.SetOwner(ResolveOwnerForPlayer(1), rebindNow: true);
 
+            var respawn = Object.FindFirstObjectByType<PlayerRespawnManager>();
+            if (respawn != null)
+            {
+                respawn.PlayRespawnFx(spawnA.position);
+                respawn.PlayRespawnFx(spawnB.position);
+            }
+
             var camA = playerA.GetComponentInChildren<Camera>(true);
             var camB = playerB.GetComponentInChildren<Camera>(true);
 

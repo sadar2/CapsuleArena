@@ -46,6 +46,10 @@ namespace Gameplay.Match
         [Tooltip("Intervalo mÃ­nimo de tiempo en segundos entre chequeos de fuera de lÃ­mites.")]
         [SerializeField] private float outOfBoundsCooldown = 0.6f;
 
+        [Header("VFX")]
+        [Tooltip("Prefab de Particle System nativo instanciado al aparecer o reaparecer la pelota (Stop Action = Destroy).")]
+        [SerializeField] private GameObject respawnVfxPrefab;
+
         private Transform[] spawns;
         private int lastIndex = -1;
         private float _nextBoundsCheck;
@@ -224,10 +228,21 @@ namespace Gameplay.Match
                 ballRb.angularVelocity = Vector3.zero;
             }
 
-            ballRb.position = spawns[index].position;
+            Vector3 spawnPos = spawns[index].position;
+            ballRb.position = spawnPos;
             ballRb.rotation = spawns[index].rotation;
 
-            if (_initialSpawnDone)
+            var nm = NetworkManager.Singleton;
+            bool isOnline = nm != null && nm.IsListening;
+
+            if (!isOnline)
+            {
+                if (respawnVfxPrefab != null)
+                    Instantiate(respawnVfxPrefab, spawnPos, Quaternion.identity);
+
+                CapsuleArena.Core.Audio.SfxService.EnsureInstance()?.PlayMorphing();
+            }
+            else if (_initialSpawnDone)
             {
                 CapsuleArena.Core.Audio.SfxService.EnsureInstance()?.PlayMorphing();
             }
