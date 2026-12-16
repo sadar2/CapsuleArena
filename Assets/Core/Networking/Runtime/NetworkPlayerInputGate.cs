@@ -131,6 +131,7 @@ public sealed class NetworkPlayerInputGate : NetworkBehaviour
             {
                 rb.linearVelocity = Vector3.zero;
                 rb.angularVelocity = Vector3.zero;
+                rb.collisionDetectionMode = CollisionDetectionMode.Discrete;
                 rb.isKinematic = true;
                 rb.interpolation = RigidbodyInterpolation.Interpolate;
                 rb.detectCollisions = true;

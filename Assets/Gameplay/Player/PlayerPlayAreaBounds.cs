@@ -98,7 +98,7 @@ public sealed class PlayerPlayAreaBounds : MonoBehaviour
             return;
 
         Vector3 p = transform.position;
-        const float boundaryMargin = 3.5f;
+        const float boundaryMargin = 1.0f;
         bool outXz = p.x < (minX - boundaryMargin) || p.x > (maxX + boundaryMargin) || p.z < (minZ - boundaryMargin) || p.z > (maxZ + boundaryMargin);
         bool fell = p.y < fallY;
         if (!outXz && !fell)

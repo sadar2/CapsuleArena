@@ -79,7 +79,7 @@ namespace Gameplay.Match
         private void CheckTeamBounds(List<PlayerTeam> teamList, float minX, float maxX, float minZ, float maxZ)
         {
             const float fallThresholdY = -4.0f;
-            const float tolerance = 3.5f;
+            const float tolerance = 1.0f;
             for (int i = 0; i < teamList.Count; i++)
             {
                 var pt = teamList[i];
