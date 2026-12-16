@@ -3141,8 +3141,8 @@ MonoBehaviour:
   scoreManager: {fileID: 3207357020763567702}
   ballRespawnManager: {fileID: 5051869881010846822}
   playerRespawnManager: {fileID: 1619738612609361456}
-  goalPauseSeconds: 2
-  kickoffSeconds: 2
+  goalPauseSeconds: 0.75
+  kickoffSeconds: 0.5
   introReadySeconds: 2
   introGoSeconds: 1
   state: 0
