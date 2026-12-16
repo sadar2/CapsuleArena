@@ -2511,7 +2511,7 @@ GameObject:
   - component: {fileID: 5195714391636665805}
   - component: {fileID: 2575957735568919056}
   - component: {fileID: 473164744804320454}
-  m_Layer: 8
+  m_Layer: 3
   m_Name: Ground
   m_TagString: Untagged
   m_Icon: {fileID: 0}
