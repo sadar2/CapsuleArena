@@ -1078,6 +1078,45 @@ public class PlayerInputHandler : MonoBehaviour
     }
 
     /// <summary>
+    /// Evalúa de forma resiliente si un botón de golpe (débil o fuerte) se mantiene pulsado,
+    /// respetando el aislamiento de dispositivos en partidas locales y la habilitación del mapa de entrada.
+    /// </summary>
+    private bool EvaluatePhysicalHitHeld(InputAction action, bool isStrong)
+    {
+        if (action == null || !action.enabled)
+            return false;
+
+        if (playerInput != null && (!playerInput.enabled || !playerInput.inputIsActive))
+            return false;
+
+        var owner = GetInputOwner();
+
+        if (owner == Gameplay.Match.PlayerInputBinder.InputOwner.Global)
+            return action.IsPressed();
+
+        if (action.IsPressed() && IsActionTriggeredByAllowedDevice(action))
+            return true;
+
+        if (owner == Gameplay.Match.PlayerInputBinder.InputOwner.KeyboardMouse)
+        {
+            var mouse = Mouse.current;
+            if (mouse == null)
+                return false;
+            return isStrong ? mouse.rightButton.isPressed : mouse.leftButton.isPressed;
+        }
+
+        if (owner == Gameplay.Match.PlayerInputBinder.InputOwner.Gamepad1 ||
+            owner == Gameplay.Match.PlayerInputBinder.InputOwner.Gamepad2)
+        {
+            int gpIndex = owner == Gameplay.Match.PlayerInputBinder.InputOwner.Gamepad1 ? 0 : 1;
+            if (ResolveAssignedGamepadDevice(gpIndex) is Gamepad gp)
+                return isStrong ? gp.leftTrigger.isPressed : gp.rightTrigger.isPressed;
+        }
+
+        return false;
+    }
+
+    /// <summary>
     /// Aplica una zona muerta radial suave a la entrada de un stick analógico para eliminar derivas residuales.
     /// </summary>
     private static Vector2 ApplyStickDeadzone(Vector2 stick, float deadzone = 0.05f)
@@ -1433,8 +1472,8 @@ public class PlayerInputHandler : MonoBehaviour
             }
         }
 
-        HitLightHeld = _touchHitLightHeld || (!IsDrivenByMobile && hitLightAction != null && hitLightAction.IsPressed() && IsActionTriggeredByAllowedDevice(hitLightAction));
-        HitStrongHeld = _touchHitStrongHeld || (!IsDrivenByMobile && hitStrongAction != null && hitStrongAction.IsPressed() && IsActionTriggeredByAllowedDevice(hitStrongAction));
+        HitLightHeld = _touchHitLightHeld || (!IsDrivenByMobile && EvaluatePhysicalHitHeld(hitLightAction, isStrong: false));
+        HitStrongHeld = _touchHitStrongHeld || (!IsDrivenByMobile && EvaluatePhysicalHitHeld(hitStrongAction, isStrong: true));
 
         SprintHeld = _touchSprintHeld || (!IsDrivenByMobile && EvaluatePhysicalSprint());
         JumpHeld = _touchJumpHeld || (!IsDrivenByMobile && EvaluatePhysicalJumpHeld());
