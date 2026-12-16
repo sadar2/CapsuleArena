@@ -972,6 +972,26 @@ namespace CapsuleArena.Core.Networking.Runtime
         }
 
         /// <summary>
+        /// Difunde a todos los participantes el efecto audiovisual de aparición/respawn de la pelota.
+        /// </summary>
+        public void NotifyBallRespawnFx(Vector3 pos)
+        {
+            if (!IsServer)
+                return;
+            PlayBallRespawnFxClientRpc(pos);
+        }
+
+        [ClientRpc]
+        private void PlayBallRespawnFxClientRpc(Vector3 pos)
+        {
+            var ballRespawn = BallRespawnManager.Instance != null
+                ? BallRespawnManager.Instance
+                : FindFirstObjectByType<BallRespawnManager>();
+            if (ballRespawn != null)
+                ballRespawn.PlayRespawnFx(pos);
+        }
+
+        /// <summary>
         /// Difunde el sonido de voz de quejido o daÃ±o del jugador a todos los clientes.
         /// </summary>
         public void NotifyPlayerHitVoice(bool woman)
@@ -1164,6 +1184,9 @@ namespace CapsuleArena.Core.Networking.Runtime
                         $"[NetworkMatchBootstrapOnline] Respawn 1v1 registrado A={spawnA.name}@{spawnA.position} B={spawnB.name}@{spawnB.position}");
                 }
             }
+
+            if (_ballRb != null)
+                NotifyBallRespawnFx(_ballRb.position);
 
             Debug.Log("[NetworkMatchBootstrapOnline] Server ready.");
         }

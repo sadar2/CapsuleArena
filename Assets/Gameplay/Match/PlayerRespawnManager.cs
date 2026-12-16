@@ -20,6 +20,8 @@ namespace Gameplay.Match
     /// </summary>
     public class PlayerRespawnManager : MonoBehaviour
     {
+        public static PlayerRespawnManager Instance { get; private set; }
+
         [Header("Settings")]
         [Tooltip("Si es verdadero, anula velocidades residuales en el Rigidbody al teletransportar.")]
         [SerializeField] private bool resetRigidbodyVelocities = true;
@@ -40,8 +42,33 @@ namespace Gameplay.Match
 
         private void Awake()
         {
+            Instance = this;
             _nextPeriodicBoundsCheck = Time.time + boundsCheckInterval;
             RefreshPlayers();
+        }
+
+        private void OnDestroy()
+        {
+            if (Instance == this)
+                Instance = null;
+        }
+
+        /// <summary>
+        /// Resuelve el PlayerRespawnManager activo de la arena actual evitando referencias obsoletas.
+        /// </summary>
+        public static PlayerRespawnManager ResolveActive()
+        {
+            if (Instance != null && Instance.isActiveAndEnabled)
+                return Instance;
+
+            if (Arenas.ArenaThemeRuntime.ActiveThemeRoot != null)
+            {
+                var fromTheme = Arenas.ArenaThemeRuntime.ActiveThemeRoot.GetComponentInChildren<PlayerRespawnManager>(true);
+                if (fromTheme != null)
+                    return fromTheme;
+            }
+
+            return FindFirstObjectByType<PlayerRespawnManager>();
         }
 
         private void Update()
@@ -193,22 +220,43 @@ namespace Gameplay.Match
         /// </summary>
         public void RespawnPlayer(PlayerTeam pt)
         {
-            if (pt == null) return;
+            Transform spawn = FindSpawnForPlayer(pt);
+            if (spawn == null) return;
+
+            TeleportPlayer(pt, spawn, notifyOwnerRecoveryFx: true);
+        }
+
+        /// <summary>
+        /// Obtiene la posición de respawn autoritativa esperada para el jugador indicado.
+        /// </summary>
+        public bool TryGetExpectedSpawnPosition(PlayerTeam pt, out Vector3 position)
+        {
+            Transform spawn = FindSpawnForPlayer(pt);
+            if (spawn == null)
+            {
+                position = Vector3.zero;
+                return false;
+            }
+
+            position = spawn.position;
+            return true;
+        }
+
+        private Transform FindSpawnForPlayer(PlayerTeam pt)
+        {
+            if (pt == null) return null;
 
             MatchMode mode = MatchRuntime.Mode;
             var arena = FindFirstObjectByType<ArenaConfigurator>();
-            if (arena == null) return;
+            if (arena == null) return null;
 
             string containerName = (mode == MatchMode.TwoVsTwo) ? "PlayerSpawns_2v2" : "PlayerSpawns_1v1";
             Transform root = arena.transform.Find(containerName) ?? arena.transform.Find($"Spawns/{containerName}");
-            if (root == null) return;
+            if (root == null) return null;
 
             Team team = ResolveTeam(pt);
             int slot = ResolveSlot(pt);
-            Transform spawn = FindSpawn(root, team, slot, mode);
-            if (spawn == null) return;
-
-            TeleportPlayer(pt, spawn);
+            return FindSpawn(root, team, slot, mode);
         }
 
         private int RespawnTeam(List<PlayerTeam> teamList, Transform root, MatchMode mode)
@@ -232,7 +280,7 @@ namespace Gameplay.Match
                 Transform spawn = FindSpawn(root, team, slot, mode);
                 if (spawn == null) continue;
 
-                TeleportPlayer(pt, spawn);
+                TeleportPlayer(pt, spawn, notifyOwnerRecoveryFx: false);
                 moved++;
             }
 
@@ -294,7 +342,7 @@ namespace Gameplay.Match
             return root.Find(path);
         }
 
-        private void TeleportPlayer(PlayerTeam playerTeam, Transform spawn)
+        private void TeleportPlayer(PlayerTeam playerTeam, Transform spawn, bool notifyOwnerRecoveryFx)
         {
             Team team = ResolveTeam(playerTeam);
             Quaternion rot = ResolveSpawnFacing(spawn);
@@ -307,12 +355,15 @@ namespace Gameplay.Match
 
             if (isServer && gate != null && no != null)
             {
+                gate.MarkServerTeleportEmitted();
                 gate.TeleportOwnerClientRpc(pos, rot);
                 gate.ExecuteLocalTeleport(pos, rot);
             }
             else if (gate != null)
             {
                 gate.ExecuteLocalTeleport(pos, rot);
+                if (notifyOwnerRecoveryFx && IsOnlineSession() && no != null && no.IsOwner)
+                    gate.NotifyOwnerRespawnFxServerRpc(pos);
             }
             else
             {
@@ -326,8 +377,6 @@ namespace Gameplay.Match
 
             if (!IsOnlineSession())
                 PlayRespawnFx(pos);
-            else
-                CapsuleArena.Core.Audio.SfxService.EnsureInstance()?.PlayMorphing();
 
             Debug.Log(
                 $"[PlayerRespawnManager] Teleport -> {playerTeam.name} team={team} spawn={spawn.name} clampedPos={pos}",

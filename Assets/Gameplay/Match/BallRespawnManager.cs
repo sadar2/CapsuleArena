@@ -237,18 +237,26 @@ namespace Gameplay.Match
 
             if (!isOnline)
             {
-                if (respawnVfxPrefab != null)
-                    Instantiate(respawnVfxPrefab, spawnPos, Quaternion.identity);
-
-                CapsuleArena.Core.Audio.SfxService.EnsureInstance()?.PlayMorphing();
+                PlayRespawnFx(spawnPos);
             }
-            else if (_initialSpawnDone)
+            else if (CapsuleArena.Core.Networking.Runtime.NetworkMatchBootstrapOnline.Instance != null)
             {
-                CapsuleArena.Core.Audio.SfxService.EnsureInstance()?.PlayMorphing();
+                CapsuleArena.Core.Networking.Runtime.NetworkMatchBootstrapOnline.Instance.NotifyBallRespawnFx(spawnPos);
             }
 
             if (CapsuleArena.Core.Networking.Runtime.NetworkMatchBootstrapOnline.Instance != null)
                 CapsuleArena.Core.Networking.Runtime.NetworkMatchBootstrapOnline.Instance.ForcePublishBallState();
+        }
+
+        /// <summary>
+        /// Instancia el efecto visual de respawn de la pelota de forma independiente y reproduce Morphing.
+        /// </summary>
+        public void PlayRespawnFx(Vector3 position)
+        {
+            if (respawnVfxPrefab != null)
+                Instantiate(respawnVfxPrefab, position, Quaternion.identity);
+
+            CapsuleArena.Core.Audio.SfxService.EnsureInstance()?.PlayMorphing();
         }
     }
 }

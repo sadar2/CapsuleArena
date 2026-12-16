@@ -49,6 +49,8 @@ public sealed class NetworkPlayerInputGate : NetworkBehaviour
     private Rigidbody _syncBody;
     private float _sendTimer;
     private bool _hasNetworkPose;
+    private float _serverLastHostTeleportTime = -10f;
+    private float _serverLastRecoveryFxTime = -10f;
 
     private void Awake()
     {
@@ -168,6 +170,8 @@ public sealed class NetworkPlayerInputGate : NetworkBehaviour
 
         ResolveSyncTarget();
 
+        PlayRespawnFxLocal(transform.position);
+
         if (_syncTransform != null && isMine)
         {
             PublishPose();
@@ -245,15 +249,66 @@ public sealed class NetworkPlayerInputGate : NetworkBehaviour
     }
 
     /// <summary>
-    /// RPC emitido desde el servidor hacia el cliente propietario para forzar un teletransporte autoritativo.
-    /// Garantiza que el cliente reubique su Rigidbody, anule inercias residuales, despierte físicas y reoriente la cámara.
+    /// Registra en el servidor el instante en que se emite un teletransporte autoritativo
+    /// para evitar duplicar el VFX si coincide con una recuperación iniciada por el cliente.
+    /// </summary>
+    public void MarkServerTeleportEmitted()
+    {
+        if (IsServer)
+            _serverLastHostTeleportTime = Time.unscaledTime;
+    }
+
+    /// <summary>
+    /// RPC emitido desde el servidor hacia todos los participantes para el teletransporte autoritativo.
+    /// Todos reproducen el efecto audiovisual de respawn y únicamente el propietario aplica el teletransporte local.
     /// </summary>
     [ClientRpc]
     public void TeleportOwnerClientRpc(Vector3 pos, Quaternion rot)
     {
+        PlayRespawnFxLocal(pos);
+
         if (!IsOwner) return;
 
         ExecuteLocalTeleport(pos, rot);
+    }
+
+    /// <summary>
+    /// Solicita al servidor difundir el efecto audiovisual tras una recuperación individual por límites del cliente propietario.
+    /// </summary>
+    [ServerRpc]
+    public void NotifyOwnerRespawnFxServerRpc(Vector3 pos, ServerRpcParams rpcParams = default)
+    {
+        if (rpcParams.Receive.SenderClientId != OwnerClientId)
+            return;
+
+        if (!float.IsFinite(pos.x) || !float.IsFinite(pos.y) || !float.IsFinite(pos.z))
+            return;
+
+        float now = Time.unscaledTime;
+        if (now - _serverLastHostTeleportTime < 1.0f || now - _serverLastRecoveryFxTime < 1.0f)
+            return;
+
+        var mgr = Gameplay.Match.PlayerRespawnManager.ResolveActive();
+        var pt = GetComponentInChildren<Gameplay.Match.PlayerTeam>(true);
+        if (mgr == null || pt == null || !mgr.TryGetExpectedSpawnPosition(pt, out Vector3 expectedPos))
+            return;
+
+        if ((pos - expectedPos).sqrMagnitude > 0.25f)
+            return;
+
+        _serverLastRecoveryFxTime = now;
+        PlayRespawnFxClientRpc(expectedPos);
+    }
+
+    [ClientRpc]
+    private void PlayRespawnFxClientRpc(Vector3 pos)
+    {
+        PlayRespawnFxLocal(pos);
+    }
+
+    private static void PlayRespawnFxLocal(Vector3 pos)
+    {
+        Gameplay.Match.PlayerRespawnManager.ResolveActive()?.PlayRespawnFx(pos);
     }
 
     /// <summary>
