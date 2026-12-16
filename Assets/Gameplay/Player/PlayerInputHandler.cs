@@ -1343,27 +1343,23 @@ public class PlayerInputHandler : MonoBehaviour
         }
 
         // --- CASO 3: MODO GLOBAL / SIN BINDER (ENTRENAMIENTO, SINGLEPLAYER O MODO ONLINE) ---
-        // 1. Probar acción Look del Input System
-        if (lookAction != null && lookAction.enabled)
+        // 1. Probar acción Look del Input System identificando el dispositivo físico de origen
+        if (lookAction != null && lookAction.enabled && lookAction.activeControl != null)
         {
-            bool ignoreAction = false;
-            if (lookAction.activeControl != null && lookAction.activeControl.device is UnityEngine.InputSystem.Touchscreen)
-                ignoreAction = true;
-                
-            if (!ignoreAction)
+            var dev = lookAction.activeControl.device;
+            if (!(dev is UnityEngine.InputSystem.Touchscreen))
             {
                 Vector2 actionVal = lookAction.ReadValue<Vector2>();
                 if (actionVal.sqrMagnitude > 0.001f)
                 {
-                    // Si la magnitud es unitaria (<= 1.05), es un stick analógico de gamepad
-                    if (actionVal.magnitude <= 1.05f)
+                    if (dev is Mouse)
                     {
-                        IsLookFromStick = true;
-                        return ApplyStickDeadzone(actionVal, 0.05f);
+                        IsLookFromStick = false;
+                        return actionVal;
                     }
-                    // Si es mayor a 1.05, es delta de píxeles de ratón
-                    IsLookFromStick = false;
-                    return actionVal;
+
+                    IsLookFromStick = true;
+                    return ApplyStickDeadzone(actionVal, 0.05f);
                 }
             }
         }

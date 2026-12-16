@@ -19,10 +19,15 @@ public class CinemachineInputBridge : MonoBehaviour
     [SerializeField] private bool invertY = false;
     [SerializeField] private float maxMouseDelta = 80f;
 
+    private const float MouseDeltaScale = 0.02f;
+    private const float StickReferenceFps = 60f;
+    private const float StickPitchMultiplier = 0.75f;
+
     private PlayerInputHandler inputHandler;
     private float yaw;
     private float pitch;
-    private Vector2 smoothDelta = Vector2.zero;
+    private float targetYaw;
+    private float targetPitch;
 
     private void Start()
     {
@@ -35,6 +40,8 @@ public class CinemachineInputBridge : MonoBehaviour
             yaw = angles.y;
             pitch = angles.x;
             if (pitch > 180f) pitch -= 360f;
+            targetYaw = yaw;
+            targetPitch = pitch;
         }
 
         // Si es nuestro jugador (local) o no estamos en red, bloqueamos el ratón para jugar
@@ -52,45 +59,39 @@ public class CinemachineInputBridge : MonoBehaviour
         // Leemos el input que viene de PlayerInputHandler (PC o Móvil)
         Vector2 raw = inputHandler.Look;
         bool isStick = inputHandler.IsLookFromStick;
-        bool isMouseDelta = !isStick && (Mathf.Abs(raw.x) > 1f || Mathf.Abs(raw.y) > 1f);
+        bool isMouse = !isStick;
 
-        // Clampeo de seguridad para evitar saltos locos de ratón
-        if (isMouseDelta)
+        // Clampeo de seguridad para evitar saltos bruscos de ratón (lock/alt-tab)
+        if (isMouse)
         {
             raw.x = Mathf.Clamp(raw.x, -maxMouseDelta, maxMouseDelta);
             raw.y = Mathf.Clamp(raw.y, -maxMouseDelta, maxMouseDelta);
         }
 
-        float pitchMultiplier = isStick ? 0.75f : 1f;
+        float pitchMultiplier = isStick ? StickPitchMultiplier : 1f;
         float my = (invertY ? -raw.y : raw.y) * pitchMultiplier;
-
         float speedMultiplier = CameraSettingsStore.SensitivityMultiplier;
-        float deltaScale = isMouseDelta ? 0.02f : 1f;
-        
-        Vector2 targetDelta = new Vector2(raw.x, my) * (mouseSensitivity * speedMultiplier) * deltaScale;
 
-        if (Time.frameCount % 30 == 0 && (raw.sqrMagnitude > 0.01f || targetDelta.sqrMagnitude > 0.01f))
-        {
-            Debug.Log($"[CinemachineInputBridge] raw={raw} isStick={isStick} isMouseDelta={isMouseDelta} targetDelta={targetDelta} pitch={pitch} yaw={yaw}");
-        }
+        // Ratón: desplazamiento ya es delta por frame (sin Time.deltaTime).
+        // Stick / táctil: velocidad normalizada escalada por Time.deltaTime con 60 FPS de referencia.
+        float scale = isMouse
+            ? mouseSensitivity * speedMultiplier * MouseDeltaScale
+            : mouseSensitivity * speedMultiplier * (Time.deltaTime * StickReferenceFps);
 
-        // Suavizado (Smoothing)
-        if (targetDelta.sqrMagnitude < 1e-8f)
+        targetYaw += raw.x * scale;
+        targetPitch = Mathf.Clamp(targetPitch - my * scale, pitchMin, pitchMax);
+
+        // Suavizado exponencial sobre el ángulo objetivo (conserva el desplazamiento total sin depender de FPS)
+        if (smoothing > 0f)
         {
-            smoothDelta = Vector2.MoveTowards(smoothDelta, Vector2.zero, 40f * Time.deltaTime);
-            if (smoothDelta.sqrMagnitude < 1e-6f) smoothDelta = Vector2.zero;
+            float t = 1f - Mathf.Exp(-smoothing * Time.deltaTime);
+            yaw = Mathf.Lerp(yaw, targetYaw, t);
+            pitch = Mathf.Lerp(pitch, targetPitch, t);
         }
         else
         {
-            smoothDelta = Vector2.Lerp(smoothDelta, targetDelta, 1f - Mathf.Exp(-smoothing * Time.deltaTime));
-        }
-
-        // Acumular rotación
-        if (smoothDelta.sqrMagnitude > 1e-8f)
-        {
-            yaw += smoothDelta.x;
-            pitch -= smoothDelta.y;
-            pitch = Mathf.Clamp(pitch, pitchMin, pitchMax);
+            yaw = targetYaw;
+            pitch = targetPitch;
         }
 
         // Aplicamos la rotación matemática pura al CameraTargets.
@@ -107,7 +108,8 @@ public class CinemachineInputBridge : MonoBehaviour
     {
         yaw = spawnFacing.eulerAngles.y;
         pitch = 0f;
-        smoothDelta = Vector2.zero;
+        targetYaw = yaw;
+        targetPitch = pitch;
 
         if (cameraTargets != null)
         {
