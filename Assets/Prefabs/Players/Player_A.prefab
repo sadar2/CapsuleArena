@@ -292,7 +292,7 @@ MonoBehaviour:
   sprintMultiplier: 1.5
   turnSpeed: 10
   acceleration: 30
-  cameraTransform: {fileID: 8779572569296750144}
+  cameraTransform: {fileID: 1584021027183218650}
   dashSpeed: 12
   dashDuration: 0.35
   dashCooldown: 0.6
@@ -341,7 +341,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerCombatAvanzado
   input: {fileID: 8830026438612265765}
-  cameraTransform: {fileID: 8669173546210377490}
+  cameraTransform: {fileID: 1584021027183218650}
   hitboxLight: {fileID: 3625555054526746173}
   hitboxStrong: {fileID: 8549442243025247877}
   lightWindow: 0.14
@@ -471,7 +471,7 @@ Transform:
   m_GameObject: {fileID: 2981982578194429798}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0.2756825, z: -0, w: 0.96124876}
-  m_LocalPosition: {x: 0.5, y: 1.5, z: -0.8000002}
+  m_LocalPosition: {x: 1.0899999, y: 2.01, z: -2.3100004}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -497,7 +497,7 @@ MonoBehaviour:
   m_StreamingVersion: 20241001
   m_LegacyPriority: 0
   Target:
-    TrackingTarget: {fileID: 1584021027183218650}
+    TrackingTarget: {fileID: 8458911848339582677}
     LookAtTarget: {fileID: 0}
     CustomLookAtTarget: 0
   Lens:
@@ -621,7 +621,7 @@ Transform:
   m_GameObject: {fileID: 3719886664377213660}
   serializedVersion: 2
   m_LocalRotation: {x: 0.000000028647449, y: -0.27568245, z: 0.000000008215978, w: 0.96124876}
-  m_LocalPosition: {x: 0.5, y: 1.5, z: -0.8000002}
+  m_LocalPosition: {x: 1.0899999, y: 2.01, z: -2.3100004}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -967,6 +967,7 @@ GameObject:
   - component: {fileID: 7535737080175189874}
   - component: {fileID: 462446048866432961}
   - component: {fileID: 6143955770002582037}
+  - component: {fileID: 7573423651002243656}
   m_Layer: 0
   m_Name: CM_ThirdPerson
   m_TagString: Untagged
@@ -983,7 +984,7 @@ Transform:
   m_GameObject: {fileID: 6472306324801443424}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0.06213744, z: -0, w: 0.9980676}
-  m_LocalPosition: {x: 0.5, y: 1.5, z: -4}
+  m_LocalPosition: {x: 0.5, y: 2.49, z: -7.6000004}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1009,7 +1010,7 @@ MonoBehaviour:
   m_StreamingVersion: 20241001
   m_LegacyPriority: 0
   Target:
-    TrackingTarget: {fileID: 1584021027183218650}
+    TrackingTarget: {fileID: 3963952921096499997}
     LookAtTarget: {fileID: 0}
     CustomLookAtTarget: 0
   Lens:
@@ -1104,6 +1105,45 @@ MonoBehaviour:
   references:
     version: 2
     RefIds: []
+--- !u!114 &7573423651002243656
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6472306324801443424}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dbe43d662878a7c43bcd44d43c9e2094, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Cinemachine::Unity.Cinemachine.CinemachineDeoccluder
+  CollideAgainst:
+    serializedVersion: 2
+    m_Bits: 265
+  IgnoreTag: 
+  TransparentLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  MinimumDistanceFromTarget: 0.3
+  AvoidObstacles:
+    Enabled: 1
+    DistanceLimit: 0
+    MinimumOcclusionTime: 0
+    CameraRadius: 0.4
+    UseFollowTarget:
+      Enabled: 0
+      YOffset: 0
+    Strategy: 0
+    MaximumEffort: 4
+    SmoothingTime: 0
+    Damping: 0.4
+    DampingWhenOccluded: 0.2
+  ShotQualityEvaluation:
+    Enabled: 0
+    OptimalDistance: 10
+    NearLimit: 5
+    FarLimit: 30
+    MaxQualityBoost: 0.2
 --- !u!1 &6510538237023041270
 GameObject:
   m_ObjectHideFlags: 0
@@ -1269,7 +1309,7 @@ Transform:
   m_GameObject: {fileID: 7236009264463802014}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.5, z: 0}
+  m_LocalPosition: {x: 0, y: 1.9300002, z: 0.6499996}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1295,7 +1335,7 @@ MonoBehaviour:
   m_StreamingVersion: 20241001
   m_LegacyPriority: 0
   Target:
-    TrackingTarget: {fileID: 1584021027183218650}
+    TrackingTarget: {fileID: 7797848905157213056}
     LookAtTarget: {fileID: 0}
     CustomLookAtTarget: 0
   Lens:

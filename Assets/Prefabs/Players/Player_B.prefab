@@ -572,7 +572,7 @@ MonoBehaviour:
   sprintMultiplier: 1.5
   turnSpeed: 10
   acceleration: 30
-  cameraTransform: {fileID: 0}
+  cameraTransform: {fileID: 7466947322677090533}
   dashSpeed: 12
   dashDuration: 0.35
   dashCooldown: 0.6
@@ -595,7 +595,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerCombatAvanzado
   input: {fileID: 1323175485500862195}
-  cameraTransform: {fileID: 0}
+  cameraTransform: {fileID: 7466947322677090533}
   hitboxLight: {fileID: 5122384778138310468}
   hitboxStrong: {fileID: 5682492253880799027}
   lightWindow: 0.14
@@ -1168,6 +1168,7 @@ GameObject:
   - component: {fileID: 5861561333861356903}
   - component: {fileID: 65251195445938862}
   - component: {fileID: 5180543929923013495}
+  - component: {fileID: 3873485239622959759}
   m_Layer: 0
   m_Name: CM_ThirdPerson
   m_TagString: Untagged
@@ -1305,6 +1306,45 @@ MonoBehaviour:
   references:
     version: 2
     RefIds: []
+--- !u!114 &3873485239622959759
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6393688439137209705}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dbe43d662878a7c43bcd44d43c9e2094, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Cinemachine::Unity.Cinemachine.CinemachineDeoccluder
+  CollideAgainst:
+    serializedVersion: 2
+    m_Bits: 265
+  IgnoreTag: 
+  TransparentLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  MinimumDistanceFromTarget: 0.3
+  AvoidObstacles:
+    Enabled: 1
+    DistanceLimit: 0
+    MinimumOcclusionTime: 0
+    CameraRadius: 0.4
+    UseFollowTarget:
+      Enabled: 0
+      YOffset: 0
+    Strategy: 0
+    MaximumEffort: 4
+    SmoothingTime: 0
+    Damping: 0.4
+    DampingWhenOccluded: 0.2
+  ShotQualityEvaluation:
+    Enabled: 0
+    OptimalDistance: 10
+    NearLimit: 5
+    FarLimit: 30
+    MaxQualityBoost: 0.2
 --- !u!1 &7606758744999528752
 GameObject:
   m_ObjectHideFlags: 0

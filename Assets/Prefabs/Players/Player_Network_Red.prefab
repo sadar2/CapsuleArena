@@ -405,7 +405,7 @@ MonoBehaviour:
   sprintMultiplier: 1.5
   turnSpeed: 10
   acceleration: 30
-  cameraTransform: {fileID: 0}
+  cameraTransform: {fileID: 1584021027183218650}
   dashSpeed: 12
   dashDuration: 0.35
   dashCooldown: 0.6
@@ -454,7 +454,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerCombatAvanzado
   input: {fileID: 8830026438612265765}
-  cameraTransform: {fileID: 0}
+  cameraTransform: {fileID: 1584021027183218650}
   hitboxLight: {fileID: 3625555054526746173}
   hitboxStrong: {fileID: 8549442243025247877}
   lightWindow: 0.14
@@ -750,7 +750,7 @@ MonoBehaviour:
   - {fileID: 8830026438612265765}
   - {fileID: 2628835920691370335}
   - {fileID: 121934279159712627}
-  - {fileID: 0}
+  - {fileID: 7506617026479787132}
   - {fileID: 0}
   interpolateSpeed: 18
   sendInterval: 0.05
