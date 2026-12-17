@@ -73,6 +73,15 @@ public sealed class BallController : MonoBehaviour
     [Tooltip("Altura máxima segura objetivo en metros para el cálculo balístico del golpe fuerte terrestre.")]
     [SerializeField] private float strongSafeMaxApexHeight = 9f;
 
+    [Header("Vertical Reception (DJ05)")]
+    [Tooltip("Altura absoluta objetivo en metros para la recepción vertical mediante golpe débil.")]
+    [SerializeField] private float receptionTargetHeight = 9f;
+
+    [Tooltip("Velocidad mínima entrante de la pelota en m/s para activar la recepción vertical.")]
+    [SerializeField] private float receptionMinIncomingSpeed = 3f;
+
+    private const float ReceptionMaxApexMargin = 0.1f;
+
     [Header("Runtime (read-only)")]
     [Tooltip("Magnitud del daÃ±o o fuerza del Ãºltimo impacto recibido.")]
     [SerializeField] private float currentDamage;
@@ -82,6 +91,7 @@ public sealed class BallController : MonoBehaviour
 
     private bool _simulatePhysics = true;
     private int _lastHitterId = int.MinValue;
+    private int _receptionReceiverId = int.MinValue;
     private int _strongPowerLevel;
     private bool _groundDecay;
     private float _lastGroundContactTime = -999f;
@@ -291,6 +301,7 @@ public sealed class BallController : MonoBehaviour
         currentDamage = damage;
 
         bool isIron = ArenaHazardRuntime.Ball == BallHazard.Iron && !ArenaHazardRuntime.BallWarning;
+        bool isExplosive = ArenaHazardRuntime.Ball == BallHazard.Explosive && !ArenaHazardRuntime.BallWarning;
         if (ballHazard != null)
             speed = ballHazard.OnKicked(speed, hitter, hitType);
 
@@ -307,22 +318,35 @@ public sealed class BallController : MonoBehaviour
             return;
         }
 
+        bool aerialAllowed = CanPreserveAerialTrajectory(preserveTrajectory, hitType, hitter);
+        if (preserveTrajectory && !aerialAllowed && hitType == HitType.Light)
+        {
+            direction.y = 0f;
+            if (direction.sqrMagnitude < 0.0001f)
+            {
+                direction = transform.forward;
+                direction.y = 0f;
+                if (direction.sqrMagnitude < 0.0001f)
+                    direction = Vector3.forward;
+            }
+            direction.Normalize();
+        }
+
+        if (ShouldTriggerVerticalReception(hitType, hitter, isIron, isExplosive, aerialAllowed))
+        {
+            ExecuteVerticalReception(hitter);
+            return;
+        }
+
         if (!isIron)
             speed = ResolvePowerProgressionSpeed(hitType, hitter, speed);
         _groundDecay = false;
 
-        bool isStrongGroundLaunch = hitType == HitType.Strong
-            && !CanPreserveAerialTrajectory(preserveTrajectory, hitType, hitter);
+        bool isStrongGroundLaunch = hitType == HitType.Strong && !aerialAllowed;
         if (isStrongGroundLaunch)
             direction = ResolveStrongParabolicDirection(direction, speed);
 
-        if (hitter != null)
-        {
-            if (_selfCollider == null)
-                _selfCollider = GetComponent<Collider>();
-            Collider hitterCol = PlayerHitboxAvanzado.FindSolidPlayerCollider(hitter);
-            PlayerHitboxAvanzado.BeginTemporaryHitIgnore(this, hitterCol, _selfCollider, 0.25f);
-        }
+        ApplyTemporaryHitIgnore(hitter);
 
         Launch(direction, speed, overwriteVerticalVelocity: isStrongGroundLaunch);
         timeBelowStopThreshold = 0f;
@@ -355,6 +379,7 @@ public sealed class BallController : MonoBehaviour
         _carrier = null;
         _strongPowerLevel = 0;
         _lastHitterId = (throwBall && hitter != null) ? hitter.GetInstanceID() : int.MinValue;
+        _receptionReceiverId = int.MinValue;
         _groundDecay = false;
         if (rb == null)
             return;
@@ -457,7 +482,7 @@ public sealed class BallController : MonoBehaviour
 
     private bool CanPreserveAerialTrajectory(bool preserveTrajectory, HitType hitType, PlayerMotor hitter)
     {
-        if (!preserveTrajectory || hitType != HitType.Strong || hitter == null)
+        if (!preserveTrajectory || (hitType != HitType.Strong && hitType != HitType.Light) || hitter == null)
             return false;
 
         var team = hitter.GetComponent<PlayerTeam>() ?? hitter.GetComponentInParent<PlayerTeam>();
@@ -472,6 +497,74 @@ public sealed class BallController : MonoBehaviour
             return !jump.IsGroundedForServerCheck() || (rb != null && rb.position.y > 1.15f);
 
         return false;
+    }
+
+    private void ApplyTemporaryHitIgnore(PlayerMotor hitter)
+    {
+        if (hitter == null)
+            return;
+
+        if (_selfCollider == null)
+            _selfCollider = GetComponent<Collider>();
+        Collider hitterCol = PlayerHitboxAvanzado.FindSolidPlayerCollider(hitter);
+        PlayerHitboxAvanzado.BeginTemporaryHitIgnore(this, hitterCol, _selfCollider, 0.25f);
+    }
+
+    private bool ShouldTriggerVerticalReception(
+        HitType hitType,
+        PlayerMotor hitter,
+        bool isIron,
+        bool isExplosive,
+        bool aerialAllowed)
+    {
+        if (hitType != HitType.Light || isIron || isExplosive || aerialAllowed || hitter == null || rb == null)
+            return false;
+
+        int hitterId = hitter.GetInstanceID();
+        if (_lastHitterId == int.MinValue || hitterId == _lastHitterId)
+            return false;
+
+        Vector3 incomingVel = rb.linearVelocity;
+        float minSpeed = Mathf.Max(0f, receptionMinIncomingSpeed);
+        if (incomingVel.sqrMagnitude < minSpeed * minSpeed)
+            return false;
+
+        Vector3 toPlayerXZ = hitter.transform.position - rb.position;
+        toPlayerXZ.y = 0f;
+        Vector3 vXZ = new Vector3(incomingVel.x, 0f, incomingVel.z);
+
+        return incomingVel.y <= -1.5f
+            || vXZ.sqrMagnitude < 6.25f
+            || toPlayerXZ.sqrMagnitude <= 1.0f
+            || Vector3.Dot(toPlayerXZ.normalized, vXZ.normalized) > -0.15f;
+    }
+
+    /// <summary>
+    /// Ejecuta la recepción vertical defensiva (DJ05): neutraliza el desplazamiento horizontal,
+    /// eleva el balón hasta la altura objetivo sin superar el techo seguro y concede crédito único de remate.
+    /// </summary>
+    private void ExecuteVerticalReception(PlayerMotor hitter)
+    {
+        int hitterId = hitter.GetInstanceID();
+        _lastHitterId = hitterId;
+        _receptionReceiverId = hitterId;
+        _groundDecay = false;
+
+        ApplyTemporaryHitIgnore(hitter);
+
+        float deltaY = receptionTargetHeight - rb.position.y;
+        float verticalSpeed = 0f;
+        if (deltaY > ReceptionMaxApexMargin)
+        {
+            float gravity = Mathf.Abs(Physics.gravity.y);
+            if (gravity > 0.0001f)
+                verticalSpeed = Mathf.Sqrt(2f * gravity * deltaY);
+        }
+
+        UnlockBallRotation();
+        rb.linearVelocity = Vector3.up * verticalSpeed;
+        rb.angularVelocity = Vector3.zero;
+        timeBelowStopThreshold = 0f;
     }
 
     /// <summary>
@@ -528,6 +621,7 @@ public sealed class BallController : MonoBehaviour
     {
         _strongPowerLevel = 0;
         _lastHitterId = int.MinValue;
+        _receptionReceiverId = int.MinValue;
     }
 
     private int MaxPowerSteps()
@@ -549,6 +643,8 @@ public sealed class BallController : MonoBehaviour
     private float ResolvePowerProgressionSpeed(HitType hitType, PlayerMotor hitter, float baseSpeed)
     {
         int id = hitter != null ? hitter.GetInstanceID() : int.MinValue;
+        int receptionReceiverId = _receptionReceiverId;
+        _receptionReceiverId = int.MinValue;
 
         if (hitType != HitType.Strong)
         {
@@ -557,7 +653,11 @@ public sealed class BallController : MonoBehaviour
             return baseSpeed;
         }
 
-        if (_lastHitterId != int.MinValue && id != int.MinValue && id != _lastHitterId)
+        bool validReturn = _lastHitterId != int.MinValue
+            && id != int.MinValue
+            && (id != _lastHitterId || id == receptionReceiverId);
+
+        if (validReturn)
             _strongPowerLevel = Mathf.Min(MaxPowerSteps(), _strongPowerLevel + 1);
         else if (_lastHitterId == int.MinValue)
             _strongPowerLevel = 0;
