@@ -1000,16 +1000,16 @@ namespace CapsuleArena.Core.Networking.Runtime
         }
 
         /// <summary>
-        /// Solicita la liberaciÃ³n o lanzamiento del balÃ³n retenido.
+        /// Solicita la liberaciÃ³n o lanzamiento del balÃ³n retenido en la dirección de apuntado del propietario.
         /// </summary>
-        public void RequestBallCarryRelease()
+        public void RequestBallCarryRelease(Vector3 aimDirection)
         {
             if (!IsSpawned) return;
 
             if (IsServer)
-                ApplyBallCarryRelease(NetworkManager.LocalClientId);
+                ApplyBallCarryRelease(NetworkManager.LocalClientId, aimDirection);
             else
-                SubmitBallCarryReleaseServerRpc();
+                SubmitBallCarryReleaseServerRpc(aimDirection);
         }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
@@ -1035,16 +1035,19 @@ namespace CapsuleArena.Core.Networking.Runtime
         }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
-        private void SubmitBallCarryReleaseServerRpc(RpcParams rpcParams = default)
+        private void SubmitBallCarryReleaseServerRpc(Vector3 aimDirection, RpcParams rpcParams = default)
         {
-            ApplyBallCarryRelease(rpcParams.Receive.SenderClientId);
+            ApplyBallCarryRelease(rpcParams.Receive.SenderClientId, aimDirection);
         }
 
-        private void ApplyBallCarryRelease(ulong senderClientId)
+        private void ApplyBallCarryRelease(ulong senderClientId, Vector3 aimDirection)
         {
             PlayerMotor hitter = FindPlayerMotor(senderClientId);
             var carry = hitter != null ? hitter.GetComponent<PlayerBallCarry>() : null;
-            carry?.NetworkReleaseThrow();
+            if (carry == null || !carry.IsHolding)
+                return;
+
+            carry.NetworkReleaseThrow(aimDirection);
             PublishBallState(force: true);
         }
 

@@ -220,7 +220,7 @@ public sealed class PlayerBallCarry : MonoBehaviour
                 if (!stillHolding)
                 {
                     _watchRemoteRelease = false;
-                    NetworkMatchBootstrapOnline.Instance?.RequestBallCarryRelease();
+                    NetworkMatchBootstrapOnline.Instance?.RequestBallCarryRelease(GetCurrentThrowDirection());
                 }
                 else
                 {
@@ -352,14 +352,30 @@ public sealed class PlayerBallCarry : MonoBehaviour
     }
 
     /// <summary>
-    /// Ejecuta el lanzamiento de la pelota ordenado a través de RPC de red en clientes sincronizados.
+    /// Ejecuta el lanzamiento de la pelota ordenado a través de RPC de red en clientes sincronizados,
+    /// validando la dirección de apuntado recibida del propietario y manteniendo la autoridad del Host.
     /// </summary>
-    public void NetworkReleaseThrow()
+    public void NetworkReleaseThrow(Vector3 aimDirection)
     {
         if (_held == null)
             return;
-        Vector3 throwDir = GetCurrentThrowDirection();
+
+        Vector3 throwDir = ResolveValidatedThrowDirection(aimDirection);
         EndCarry(true, throwDir, _throwSpeed);
+    }
+
+    private Vector3 ResolveValidatedThrowDirection(Vector3 aimDirection)
+    {
+        if (float.IsFinite(aimDirection.x)
+            && float.IsFinite(aimDirection.y)
+            && float.IsFinite(aimDirection.z))
+        {
+            Vector3 flat = new Vector3(aimDirection.x, 0f, aimDirection.z);
+            if (flat.sqrMagnitude >= 0.0001f)
+                return flat.normalized;
+        }
+
+        return GetCurrentThrowDirection();
     }
 
     /// <summary>
@@ -440,7 +456,7 @@ public sealed class PlayerBallCarry : MonoBehaviour
             {
                 _watchRemoteRelease = false;
                 if (NetworkMatchBootstrapOnline.Instance != null)
-                    NetworkMatchBootstrapOnline.Instance.RequestBallCarryRelease();
+                    NetworkMatchBootstrapOnline.Instance.RequestBallCarryRelease(GetCurrentThrowDirection());
             }
             return;
         }
