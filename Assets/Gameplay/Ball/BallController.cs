@@ -46,6 +46,19 @@ public sealed class BallController : MonoBehaviour
     [Tooltip("Tiempo continuo en segundos por debajo del umbral de detenciÃ³n para considerar el balÃ³n en reposo.")]
     [SerializeField] private float stopTimeToConsiderResting = 1.0f;
 
+    [Header("Power Progression (DJ06)")]
+    [Tooltip("Velocidad inicial del primer golpe fuerte en una jugada (m/s).")]
+    [SerializeField] private float strongBaseSpeed = 18f;
+
+    [Tooltip("Incremento de velocidad por cada devolución fuerte válida de otro jugador (m/s).")]
+    [SerializeField] private float strongSpeedStep = 6f;
+
+    [Tooltip("Velocidad máxima permitida para el golpe fuerte en pelota normal (m/s).")]
+    [SerializeField] private float strongMaxSpeed = 30f;
+
+    [Tooltip("Umbral de velocidad total en contacto con el suelo por debajo del cual se reinicia el nivel de potencia (m/s).")]
+    [SerializeField] private float powerResetSpeedThreshold = 2.5f;
+
     [Header("Runtime (read-only)")]
     [Tooltip("Magnitud del daÃ±o o fuerza del Ãºltimo impacto recibido.")]
     [SerializeField] private float currentDamage;
@@ -55,8 +68,9 @@ public sealed class BallController : MonoBehaviour
 
     private bool _simulatePhysics = true;
     private int _lastHitterId = int.MinValue;
-    private float _rallyMultiplier = 1f;
+    private int _strongPowerLevel;
     private bool _groundDecay;
+    private float _lastGroundContactTime = -999f;
     private PlayerBallCarry _carrier;
     private bool _carried;
     private Vector3 _preCollisionVelocity;
@@ -139,7 +153,7 @@ public sealed class BallController : MonoBehaviour
         if (_carried) return;
 
         ClampVelocity();
-        ApplyGroundRallyDecay(Time.fixedDeltaTime);
+        ApplyGroundFriction(Time.fixedDeltaTime);
         SyncSpinToSpeed();
         UpdateRestState(Time.fixedDeltaTime);
         _preCollisionVelocity = rb.linearVelocity;
@@ -257,14 +271,15 @@ public sealed class BallController : MonoBehaviour
         direction.Normalize();
         currentDamage = damage;
 
+        bool isIron = ArenaHazardRuntime.Ball == BallHazard.Iron && !ArenaHazardRuntime.BallWarning;
         if (ballHazard != null)
             speed = ballHazard.OnKicked(speed, hitter, hitType);
 
-        speed *= NextRallyMultiplier(hitter);
-        _groundDecay = false;
-
         if (grab)
         {
+            if (!isIron && hitType == HitType.Strong)
+                speed = strongBaseSpeed;
+
             if (grabCarry.BeginCarry(this, hitType, direction, speed))
             {
                 BeginCarry(grabCarry);
@@ -272,6 +287,10 @@ public sealed class BallController : MonoBehaviour
             }
             return;
         }
+
+        if (!isIron)
+            speed = ResolvePowerProgressionSpeed(hitType, hitter, speed);
+        _groundDecay = false;
 
         if (hitter != null)
         {
@@ -310,6 +329,9 @@ public sealed class BallController : MonoBehaviour
     {
         _carried = false;
         _carrier = null;
+        _strongPowerLevel = 0;
+        _lastHitterId = (throwBall && hitter != null) ? hitter.GetInstanceID() : int.MinValue;
+        _groundDecay = false;
         if (rb == null)
             return;
 
@@ -333,6 +355,8 @@ public sealed class BallController : MonoBehaviour
     {
         _carrier = carry;
         _carried = true;
+        ResetPowerProgression();
+        _groundDecay = false;
         if (rb != null)
         {
             rb.linearVelocity = Vector3.zero;
@@ -342,17 +366,18 @@ public sealed class BallController : MonoBehaviour
     }
 
     /// <summary>
-    /// Notifica que el balÃ³n ha hecho contacto con el suelo de la arena, activando el desgaste progresivo del rally.
+    /// Notifica que el balón ha hecho contacto con el suelo de la arena para amortiguación de rodadura y reinicio en baja velocidad.
     /// </summary>
     public void NotifyGroundHit()
     {
         if (_carried)
             return;
         _groundDecay = true;
+        _lastGroundContactTime = Time.time;
     }
 
     /// <summary>
-    /// Restablece el estado del balÃ³n tras la anotaciÃ³n de un gol o reinicio de saque neutral.
+    /// Restablece el estado del balón tras la anotación de un gol o reinicio de saque neutral.
     /// </summary>
     public void ResetMatchState()
     {
@@ -360,9 +385,9 @@ public sealed class BallController : MonoBehaviour
             _carrier.ReleaseWithoutThrow();
         _carried = false;
         _carrier = null;
-        _lastHitterId = int.MinValue;
-        _rallyMultiplier = 1f;
+        ResetPowerProgression();
         _groundDecay = false;
+        _lastGroundContactTime = -999f;
         if (rb != null)
             rb.isKinematic = false;
 
@@ -400,44 +425,62 @@ public sealed class BallController : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Calcula el nuevo multiplicador de peloteo continuo (Rally Multiplier).
-    /// Premia los intercambios entre distintos jugadores incrementando la velocidad hasta un tope de 1.8x.
-    /// </summary>
-    /// <param name="hitter">Jugador que propinÃ³ el impacto.</param>
-    /// <returns>Multiplicador acumulado resultante.</returns>
-    private float NextRallyMultiplier(PlayerMotor hitter)
+    private void ResetPowerProgression()
     {
-        int id = hitter != null ? hitter.GetInstanceID() : int.MinValue;
-        if (_lastHitterId != int.MinValue && id != int.MinValue && id != _lastHitterId)
-            _rallyMultiplier = Mathf.Min(1.8f, _rallyMultiplier + 0.2f);
-        else if (_lastHitterId == int.MinValue)
-            _rallyMultiplier = 1f;
+        _strongPowerLevel = 0;
+        _lastHitterId = int.MinValue;
+    }
 
-        _lastHitterId = id;
-        return _rallyMultiplier;
+    private int MaxPowerSteps()
+    {
+        if (strongSpeedStep <= 0.0001f || strongMaxSpeed <= strongBaseSpeed)
+            return 0;
+        return Mathf.Max(0, Mathf.FloorToInt((strongMaxSpeed - strongBaseSpeed + 0.0001f) / strongSpeedStep));
+    }
+
+    private float GetCurrentStrongSpeed()
+    {
+        return Mathf.Min(strongMaxSpeed, strongBaseSpeed + strongSpeedStep * _strongPowerLevel);
     }
 
     /// <summary>
-    /// Disminuye progresivamente el multiplicador de peloteo y amortigua la velocidad cuando el balÃ³n rueda en el suelo.
+    /// Resuelve la velocidad de lanzamiento según los niveles de potencia del golpe fuerte (DJ06).
+    /// Los golpes débiles conservan su velocidad base y habilitan devolución fuerte del rival sin escalar por sí mismos.
     /// </summary>
-    private void ApplyGroundRallyDecay(float dt)
+    private float ResolvePowerProgressionSpeed(HitType hitType, PlayerMotor hitter, float baseSpeed)
+    {
+        int id = hitter != null ? hitter.GetInstanceID() : int.MinValue;
+
+        if (hitType != HitType.Strong)
+        {
+            if (id != int.MinValue)
+                _lastHitterId = id;
+            return baseSpeed;
+        }
+
+        if (_lastHitterId != int.MinValue && id != int.MinValue && id != _lastHitterId)
+            _strongPowerLevel = Mathf.Min(MaxPowerSteps(), _strongPowerLevel + 1);
+        else if (_lastHitterId == int.MinValue)
+            _strongPowerLevel = 0;
+
+        _lastHitterId = id;
+        return GetCurrentStrongSpeed();
+    }
+
+    /// <summary>
+    /// Amortigua progresivamente la velocidad horizontal cuando el balón rueda sobre el suelo sin reducir el nivel de potencia.
+    /// </summary>
+    private void ApplyGroundFriction(float dt)
     {
         if (!_groundDecay || rb == null)
             return;
 
-        float before = _rallyMultiplier;
-        _rallyMultiplier = Mathf.MoveTowards(_rallyMultiplier, 1f, 0.45f * dt);
-
         Vector3 v = rb.linearVelocity;
         Vector3 xz = new Vector3(v.x, 0f, v.z);
-        float mag = xz.magnitude;
-        if (mag < 0.05f)
+        if (xz.sqrMagnitude < 0.0025f)
             return;
 
-        float scale = before > 0.01f ? _rallyMultiplier / before : 1f;
-        scale *= Mathf.Max(0.2f, 1f - 0.18f * dt);
-        xz *= scale;
+        xz *= Mathf.Max(0.2f, 1f - 0.18f * dt);
         rb.linearVelocity = new Vector3(xz.x, v.y, xz.z);
     }
 
@@ -530,7 +573,7 @@ public sealed class BallController : MonoBehaviour
 
         Vector3 v = rb.linearVelocity;
 
-        float cap = Mathf.Max(maxSpeed, 18f * _rallyMultiplier + 4f);
+        float cap = Mathf.Max(maxSpeed, GetCurrentStrongSpeed() + 4f);
         if (ArenaHazardRuntime.Ball == BallHazard.Iron && !ArenaHazardRuntime.BallWarning)
         {
             var t = ArenaHazardDirector.Instance != null ? ArenaHazardDirector.Instance.Settings : null;
@@ -568,6 +611,13 @@ public sealed class BallController : MonoBehaviour
             timeBelowStopThreshold += dt;
         else
             timeBelowStopThreshold = 0f;
+
+        if ((_strongPowerLevel > 0 || _lastHitterId != int.MinValue)
+            && (Time.time - _lastGroundContactTime) <= 0.15f
+            && speed < powerResetSpeedThreshold)
+        {
+            ResetPowerProgression();
+        }
     }
 
     /// <summary>

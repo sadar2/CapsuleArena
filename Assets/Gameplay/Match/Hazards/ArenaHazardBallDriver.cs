@@ -44,6 +44,7 @@ namespace Gameplay.Match.Hazards
         private float _nextDustTime;
 
         private Rigidbody _rb;
+        private BallController _ball;
         private Material _standardMat;
         private Material _metallicMat;
         private Material _bombMat;
@@ -70,6 +71,7 @@ namespace Gameplay.Match.Hazards
         private void Awake()
         {
             _rb = GetComponent<Rigidbody>();
+            _ball = GetComponent<BallController>();
             if (ballRenderer == null)
                 ballRenderer = GetComponentInChildren<Renderer>();
 
@@ -317,7 +319,7 @@ namespace Gameplay.Match.Hazards
         /// </summary>
         private void OnCollisionEnter(Collision collision)
         {
-            var ball = GetComponent<BallController>();
+            var ball = _ball != null ? _ball : GetComponent<BallController>();
             if (ball != null && ball.IsCarried)
                 return;
 
@@ -334,12 +336,8 @@ namespace Gameplay.Match.Hazards
                 PlayerHitVoice.TryPlay(motor, impact);
             }
 
-            if (environment && collision.contactCount > 0)
-            {
-                Vector3 n = collision.GetContact(0).normal;
-                if (n.y > 0.45f && ball != null)
-                    ball.NotifyGroundHit();
-            }
+            if (environment)
+                NotifyBallGroundContact(collision, ball);
 
             if (ArenaHazardRuntime.BallWarning || ArenaHazardRuntime.Ball == BallHazard.None)
                 return;
@@ -366,6 +364,27 @@ namespace Gameplay.Match.Hazards
 
             if (ArenaHazardRuntime.Ball == BallHazard.Explosive)
                 TryExplodeAfterKick(collision, t);
+        }
+
+        private void OnCollisionStay(Collision collision)
+        {
+            var ball = _ball != null ? _ball : GetComponent<BallController>();
+            if (ball == null || ball.IsCarried || collision.contactCount <= 0)
+                return;
+            if (collision.GetContact(0).normal.y <= 0.45f)
+                return;
+            if (collision.collider.GetComponentInParent<PlayerMotor>() != null)
+                return;
+
+            ball.NotifyGroundHit();
+        }
+
+        private static void NotifyBallGroundContact(Collision collision, BallController ball)
+        {
+            if (ball == null || collision.contactCount <= 0)
+                return;
+            if (collision.GetContact(0).normal.y > 0.45f)
+                ball.NotifyGroundHit();
         }
 
         /// <summary>
