@@ -47,7 +47,7 @@ namespace CapsuleArena.Core.Auth.Editor
             Debug.Log("[Backend] PlayerSettings.insecureHttpOption = AlwaysAllowed");
             EditorUtility.DisplayDialog(
                 "HTTP (desarrollo)",
-                "Unity ya permite http:// hacia la API de la VM.\nTras la Fase 8 se podrÃ¡ pasar a HTTPS.",
+                "Unity ya permite http:// hacia la API de la VM.\nTras la Fase 8 se podrá pasar a HTTPS.",
                 "OK");
         }
     }

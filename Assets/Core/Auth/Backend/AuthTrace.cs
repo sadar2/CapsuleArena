@@ -56,10 +56,10 @@ namespace CapsuleArena.Core.Auth
         public static string MaskToken(string token)
         {
             if (string.IsNullOrEmpty(token))
-                return "(vacÃ­o)";
+                return "(vacío)";
             if (token.Length <= 8)
                 return $"{token.Length} chars";
-            return $"{token.Substring(0, 6)}â€¦{token.Substring(token.Length - 4)} ({token.Length} chars)";
+            return $"{token.Substring(0, 6)}…{token.Substring(token.Length - 4)} ({token.Length} chars)";
         }
 
         /// <summary>

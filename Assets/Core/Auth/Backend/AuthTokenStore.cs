@@ -96,7 +96,7 @@ namespace CapsuleArena.Core.Auth
                     return false;
                 }
 
-                AuthTrace.Info($"Token leÃ­do de disco expiresAt={stored.expiresAt} token={AuthTrace.MaskToken(stored.token)}");
+                AuthTrace.Info($"Token leído de disco expiresAt={stored.expiresAt} token={AuthTrace.MaskToken(stored.token)}");
                 return true;
             }
             catch (Exception ex)

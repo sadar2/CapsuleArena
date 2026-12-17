@@ -125,12 +125,12 @@ namespace Gameplay.Match.Hazards
             else if (ArenaHazardRuntime.Ball != BallHazard.None)
                 parts.Add(Label(ArenaHazardRuntime.Ball));
 
-            return string.Join("  Â·  ", parts);
+            return string.Join("  ·  ", parts);
         }
 
-        private static string Prefix(UniqueScenarioHazard h) => "Â¡CUIDADO! " + Label(h);
-        private static string Prefix(ActivatableHazard h) => "Â¡CUIDADO! " + Label(h);
-        private static string Prefix(BallHazard h) => "Â¡CUIDADO! " + Label(h);
+        private static string Prefix(UniqueScenarioHazard h) => "¡CUIDADO! " + Label(h);
+        private static string Prefix(ActivatableHazard h) => "¡CUIDADO! " + Label(h);
+        private static string Prefix(BallHazard h) => "¡CUIDADO! " + Label(h);
 
         private static string Label(UniqueScenarioHazard h)
         {
@@ -138,7 +138,7 @@ namespace Gameplay.Match.Hazards
             {
                 case UniqueScenarioHazard.Rocks: return "El suelo se agrieta";
                 case UniqueScenarioHazard.Ice: return "El suelo se hiela";
-                case UniqueScenarioHazard.Flood: return "InundaciÃ³n";
+                case UniqueScenarioHazard.Flood: return "Inundación";
                 default: return string.Empty;
             }
         }
@@ -148,8 +148,8 @@ namespace Gameplay.Match.Hazards
             if (h == ActivatableHazard.Wind) return "Viento lateral";
             if (h == ActivatableHazard.LowGravity) return "Gravedad baja";
             if (h == ActivatableHazard.Fatigue) return "Cansancio";
-            if (h == ActivatableHazard.EnergyDrink) return "Bebida energÃ©tica";
-            if (h == ActivatableHazard.Nausea) return "NÃ¡useas";
+            if (h == ActivatableHazard.EnergyDrink) return "Bebida energética";
+            if (h == ActivatableHazard.Nausea) return "Náuseas";
             return string.Empty;
         }
 

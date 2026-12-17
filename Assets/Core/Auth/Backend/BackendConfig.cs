@@ -175,7 +175,7 @@ namespace CapsuleArena.Core.Auth
             _cached = Resources.Load<BackendConfig>(ResourcesPath);
             if (_cached == null)
             {
-                AuthTrace.Error("No se encontrÃ³ Resources/BackendConfig.asset");
+                AuthTrace.Error("No se encontró Resources/BackendConfig.asset");
                 return null;
             }
 

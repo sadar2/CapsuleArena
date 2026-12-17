@@ -134,7 +134,7 @@ namespace Gameplay.Match.Arenas
             catch (System.Exception ex)
             {
                 Debug.LogError(
-                    $"[ArenaThemeRuntime] FallÃ³ Instantiate arenaId='{arenaId}' prefab='{wantedName}': {ex.Message}");
+                    $"[ArenaThemeRuntime] Falló Instantiate arenaId='{arenaId}' prefab='{wantedName}': {ex.Message}");
                 ActiveThemeRoot = existing;
                 AppliedArenaId = null;
                 return existing;

@@ -515,35 +515,35 @@ namespace CapsuleArena.Core.Auth
             switch (errorCode)
             {
                 case "VALIDATION_ERROR":
-                    return "Los datos no son vÃ¡lidos. Revisa el formulario (nombre de sala, contraseÃ±a, etc.).";
+                    return "Los datos no son válidos. Revisa el formulario (nombre de sala, contraseña, etc.).";
                 case "EMAIL_ALREADY_EXISTS":
-                    return "Ese correo ya estÃ¡ registrado.";
+                    return "Ese correo ya está registrado.";
                 case "DISPLAY_NAME_ALREADY_EXISTS":
                     return "try another Public Name";
                 case "INVALID_CREDENTIALS":
-                    return "Email o contraseÃ±a incorrectos.";
+                    return "Email o contraseña incorrectos.";
                 case "INVALID_RESET_CODE":
-                    return "CÃ³digo o email incorrectos.";
+                    return "Código o email incorrectos.";
                 case "UNAUTHORIZED":
-                    return "La sesiÃ³n no es vÃ¡lida o ha caducado.";
+                    return "La sesión no es válida o ha caducado.";
                 case "SESSION_CONNECTING":
-                    return "Esta cuenta se estÃ¡ conectando. Espera unos segundos e intÃ©ntalo de nuevo.";
+                    return "Esta cuenta se está conectando. Espera unos segundos e inténtalo de nuevo.";
                 case "SESSION_REPLACEMENT_DENIED":
-                    return "El otro dispositivo rechazÃ³ el acceso.";
+                    return "El otro dispositivo rechazó el acceso.";
                 case "SESSION_REPLACEMENT_TIMEOUT":
-                    return "El otro dispositivo no respondiÃ³ a tiempo.";
+                    return "El otro dispositivo no respondió a tiempo.";
                 case "SESSION_REPLACEMENT_IN_PROGRESS":
                     return "Ya hay otra solicitud de acceso en curso.";
                 case "ROOM_NOT_FOUND":
                     return "Esa sala ya no existe.";
                 case "ROOM_FULL":
-                    return "La sala estÃ¡ llena.";
+                    return "La sala está llena.";
                 case "ROOM_CLOSED":
                     return "La sala ya no admite jugadores.";
                 case "ROOM_PASSWORD_REQUIRED":
-                    return "Esta sala requiere contraseÃ±a.";
+                    return "Esta sala requiere contraseña.";
                 case "ROOM_PASSWORD_INVALID":
-                    return "ContraseÃ±a de sala incorrecta.";
+                    return "Contraseña de sala incorrecta.";
                 case "ROOM_FORBIDDEN":
                     return "No puedes modificar esta sala.";
                 case "MATCH_ALREADY_REPORTED":
@@ -551,13 +551,13 @@ namespace CapsuleArena.Core.Auth
                 case Network:
                     return "No se pudo conectar con el servidor. Comprueba Docker en la VM y que Unity permite HTTP (Player Settings).";
                 case Timeout:
-                    return "El servidor tardÃ³ demasiado en responder.";
+                    return "El servidor tardó demasiado en responder.";
                 case Parse:
                     return "La respuesta del servidor no se pudo leer.";
                 case Config:
-                    return "Falta la configuraciÃ³n del backend (BackendConfig).";
+                    return "Falta la configuración del backend (BackendConfig).";
                 default:
-                    return "No se pudo completar la operaciÃ³n.";
+                    return "No se pudo completar la operación.";
             }
         }
     }

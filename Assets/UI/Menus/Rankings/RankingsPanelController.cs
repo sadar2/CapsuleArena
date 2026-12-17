@@ -246,7 +246,7 @@ namespace CapsuleArena.UI.Menus.Rankings
             if (_regional)
             {
                 string continent = ContinentLabelOf(result.data.continent);
-                SetStatus($"Regional â€” {continent}");
+                SetStatus($"Regional — {continent}");
             }
             else
             {
@@ -271,7 +271,7 @@ namespace CapsuleArena.UI.Menus.Rankings
                 if (e == null)
                     continue;
 
-                string name = Truncate(string.IsNullOrWhiteSpace(e.displayName) ? "â€”" : e.displayName.Trim(), 18);
+                string name = Truncate(string.IsNullOrWhiteSpace(e.displayName) ? "—" : e.displayName.Trim(), 18);
                 string line =
                     $"{e.rank,2}  {name,-18}  {e.points,4}  {e.wins,3}  {e.draws,3}  {e.losses,3}";
 
@@ -476,7 +476,7 @@ namespace CapsuleArena.UI.Menus.Rankings
                 return value;
             if (max <= 1)
                 return value.Substring(0, max);
-            return value.Substring(0, max - 1) + "â€¦";
+            return value.Substring(0, max - 1) + "…";
         }
 
         private static GameObject FindNamed(string exactName)

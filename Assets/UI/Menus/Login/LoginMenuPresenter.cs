@@ -141,7 +141,7 @@ namespace CapsuleArena.UI.Menus.Login
                 return;
 
             SetBusy(true);
-            errorText.text = "Restaurando sesiÃ³n...";
+            errorText.text = "Restaurando sesión...";
             AuthTrace.Info("UI restore â†’ GET /me");
 
             AccountApiClient.EnsureInstance().GetMe(stored.token, result =>
@@ -156,13 +156,13 @@ namespace CapsuleArena.UI.Menus.Login
                     if (network)
                     {
                         errorText.text = result.userMessage;
-                        AuthTrace.Warn("Restore: red caÃ­da. Se conserva el token local.");
+                        AuthTrace.Warn("Restore: red caída. Se conserva el token local.");
                         return;
                     }
 
                     AuthTokenStore.Clear();
-                    errorText.text = "La sesiÃ³n guardada ya no es vÃ¡lida. Inicia sesiÃ³n.";
-                    AuthTrace.Warn("Restore: token invÃ¡lido â†’ " + (result != null ? result.errorCode : "null"));
+                    errorText.text = "La sesión guardada ya no es válida. Inicia sesión.";
+                    AuthTrace.Warn("Restore: token inválido â†’ " + (result != null ? result.errorCode : "null"));
                     return;
                 }
 
@@ -213,18 +213,18 @@ namespace CapsuleArena.UI.Menus.Login
 
             if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
             {
-                errorText.text = "Email y contraseÃ±a son obligatorios.";
+                errorText.text = "Email y contraseña son obligatorios.";
                 return;
             }
 
             if (password.Length < 8)
             {
-                errorText.text = "La contraseÃ±a debe tener al menos 8 caracteres.";
+                errorText.text = "La contraseña debe tener al menos 8 caracteres.";
                 return;
             }
 
             SetBusy(true);
-            errorText.text = "Iniciando sesiÃ³n...";
+            errorText.text = "Iniciando sesión...";
             AuthTrace.Info($"UI LOGIN email={email} â†’ POST /auth/login y luego /ws");
 
             AccountApiClient.EnsureInstance().Login(email, password, result =>
@@ -234,8 +234,8 @@ namespace CapsuleArena.UI.Menus.Login
                     SetBusy(false);
                     errorText.text = result != null
                         ? result.userMessage
-                        : "No se pudo iniciar sesiÃ³n.";
-                    AuthTrace.Warn("UI LOGIN HTTP fallÃ³ â†’ " + (result != null ? result.errorCode + " " + result.userMessage : "sin resultado"));
+                        : "No se pudo iniciar sesión.";
+                    AuthTrace.Warn("UI LOGIN HTTP falló â†’ " + (result != null ? result.errorCode + " " + result.userMessage : "sin resultado"));
                     return;
                 }
 
@@ -246,7 +246,7 @@ namespace CapsuleArena.UI.Menus.Login
                     return;
                 }
 
-                errorText.text = "Conectando sesiÃ³n...";
+                errorText.text = "Conectando sesión...";
                 AuthTrace.Info("UI LOGIN HTTP OK â†’ abriendo WebSocket");
                 _pendingCapsules = result.data.capsules;
                 ConnectWebSocketThenEnter(keepStoredTokenOnWsFail: false);
@@ -267,9 +267,9 @@ namespace CapsuleArena.UI.Menus.Login
                     {
                         AuthSession.Instance.SignOut(clearStoredToken: !keepStoredTokenOnWsFail);
                         SetBusy(false);
-                        AuthTrace.Warn("UI WS fallÃ³ â†’ " + wsError);
+                        AuthTrace.Warn("UI WS falló â†’ " + wsError);
                         errorText.text = string.IsNullOrEmpty(wsError)
-                            ? "No se pudo abrir la sesiÃ³n en tiempo real."
+                            ? "No se pudo abrir la sesión en tiempo real."
                             : wsError;
                         return;
                     }
@@ -298,7 +298,7 @@ namespace CapsuleArena.UI.Menus.Login
             var register = RegisterPanelController.EnsureInstance();
             if (register == null)
             {
-                errorText.text = "No estÃ¡ disponible el panel de registro.";
+                errorText.text = "No está disponible el panel de registro.";
                 return;
             }
 
@@ -351,7 +351,7 @@ namespace CapsuleArena.UI.Menus.Login
             var recovery = PasswordRecoveryPanelController.EnsureInstance();
             if (recovery == null)
             {
-                errorText.text = "No estÃ¡ disponible el panel de recuperaciÃ³n.";
+                errorText.text = "No está disponible el panel de recuperación.";
                 return;
             }
 

@@ -123,7 +123,7 @@ namespace CapsuleArena.Core.Auth
             Instance = this;
             DontDestroyOnLoad(gameObject);
             ClearLegacyMockPrefs();
-            AuthTrace.Info("AuthSession listo. RestauraciÃ³n de token: LoginMenuPresenter en Start.");
+            AuthTrace.Info("AuthSession listo. Restauración de token: LoginMenuPresenter en Start.");
         }
 
         /// <summary>
@@ -139,7 +139,7 @@ namespace CapsuleArena.Core.Auth
 
             if (response == null || response.user == null || string.IsNullOrWhiteSpace(response.token))
             {
-                error = "La respuesta de login no es vÃ¡lida.";
+                error = "La respuesta de login no es válida.";
                 return false;
             }
 
@@ -152,7 +152,7 @@ namespace CapsuleArena.Core.Auth
             SetState(AuthState.Authenticated);
             AuthTokenStore.Save(_token, expiresAt);
             AuthTrace.Info(
-                $"SesiÃ³n en memoria â†’ userId={userId} email={email} displayName='{displayName}' " +
+                $"Sesión en memoria â†’ userId={userId} email={email} displayName='{displayName}' " +
                 $"expiresAt={expiresAt} token={AuthTrace.MaskToken(_token)}");
             return true;
         }
@@ -170,7 +170,7 @@ namespace CapsuleArena.Core.Auth
             error = null;
             if (user == null || string.IsNullOrWhiteSpace(token))
             {
-                error = "No se pudo restaurar la sesiÃ³n.";
+                error = "No se pudo restaurar la sesión.";
                 return false;
             }
 

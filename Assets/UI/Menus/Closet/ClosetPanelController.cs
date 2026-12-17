@@ -90,7 +90,7 @@ namespace CapsuleArena.UI.Menus.Closet
             {
                 Debug.LogError(
                     "[ClosetPanelController] panelRoot no asignado. " +
-                    "Arrastra PanelCloset aquÃ­. Sin eso, Open/Close no pueden mostrar/ocultar el panel.");
+                    "Arrastra PanelCloset aquí. Sin eso, Open/Close no pueden mostrar/ocultar el panel.");
             }
 
             _catalog = CapsuleModelCatalog.LoadDefault();

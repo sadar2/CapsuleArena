@@ -173,7 +173,7 @@ namespace CapsuleArena.UI.Networking
             {
                 Debug.LogWarning(
                     "[OnlineMatchReportEndPanel] PanelReportEndGame no encontrado al preservar " +
-                    "(incluye inactivos). El reporte no se podrÃ¡ mostrar al final.");
+                    "(incluye inactivos). El reporte no se podrá mostrar al final.");
                 return;
             }
 
@@ -448,11 +448,11 @@ namespace CapsuleArena.UI.Networking
                 Debug.LogError(
                     "[OnlineMatchReportEndPanel] panelRoot null al Show - uso overlay de fallback.");
                 string detail = draw
-                    ? $"Empate {teamAScore}-{teamBScore} Â· {durationMinutes} min"
+                    ? $"Empate {teamAScore}-{teamBScore} · {durationMinutes} min"
                     : teamAWins
-                        ? $"Gana Team A {teamAScore}-{teamBScore} Â· {durationMinutes} min"
-                        : $"Gana Team B {teamBScore}-{teamAScore} Â· {durationMinutes} min";
-                OnlineMatchEndOverlay.Show("Â¡Fin del Juego!", detail);
+                        ? $"Gana Team A {teamAScore}-{teamBScore} · {durationMinutes} min"
+                        : $"Gana Team B {teamBScore}-{teamAScore} · {durationMinutes} min";
+                OnlineMatchEndOverlay.Show("¡Fin del Juego!", detail);
                 CapsuleArena.Core.Audio.MusicService.EnsureInstance().PlayEndMatch();
                 _open = false;
                 return;

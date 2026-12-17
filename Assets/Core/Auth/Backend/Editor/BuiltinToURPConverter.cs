@@ -73,7 +73,7 @@ public static class BuiltinToURPConverter
         {
             EditorUtility.DisplayDialog(
                 "Converter",
-                "No se encontrÃ³ 'Universal Render Pipeline/Lit'. Â¿URP instalado?",
+                "No se encontró 'Universal Render Pipeline/Lit'. ¿URP instalado?",
                 "OK");
             return;
         }

@@ -167,7 +167,7 @@ namespace CapsuleArena.UI.Menus.Login
             {
                 Cursor.lockState = CursorLockMode.None;
                 Cursor.visible = true;
-                AuthTrace.Info("Logout UI visible (Escape en menÃº)");
+                AuthTrace.Info("Logout UI visible (Escape en menú)");
             }
         }
 
@@ -186,7 +186,7 @@ namespace CapsuleArena.UI.Menus.Login
         {
             _busy = true;
             string token = AuthSession.Instance != null ? AuthSession.Instance.Token : null;
-            AuthTrace.Info("Logout UI â†’ POST /auth/logout (mÃ¡x. " + logoutHttpWaitSeconds + "s)");
+            AuthTrace.Info("Logout UI â†’ POST /auth/logout (máx. " + logoutHttpWaitSeconds + "s)");
 
             bool httpDone = false;
             if (!string.IsNullOrEmpty(token))
@@ -195,7 +195,7 @@ namespace CapsuleArena.UI.Menus.Login
                 {
                     httpDone = true;
                     if (result != null && result.ok)
-                        AuthTrace.Info("Logout HTTP OK (sesiÃ³n revocada en servidor)");
+                        AuthTrace.Info("Logout HTTP OK (sesión revocada en servidor)");
                     else
                         AuthTrace.Warn("Logout HTTP: " + (result != null ? result.errorCode : "sin respuesta"));
                 });
@@ -213,9 +213,9 @@ namespace CapsuleArena.UI.Menus.Login
             }
 
             if (!httpDone)
-                AuthTrace.Warn("Logout: el servidor no respondiÃ³ a tiempo; se cierra igual en el cliente.");
+                AuthTrace.Warn("Logout: el servidor no respondió a tiempo; se cierra igual en el cliente.");
 
-            AuthFeedback.Set("Has cerrado sesiÃ³n.");
+            AuthFeedback.Set("Has cerrado sesión.");
             if (AuthSession.Instance != null)
                 AuthSession.Instance.SignOut();
 
@@ -263,7 +263,7 @@ namespace CapsuleArena.UI.Menus.Login
             trt.offsetMin = Vector2.zero;
             trt.offsetMax = Vector2.zero;
             var tmp = textGo.AddComponent<TextMeshProUGUI>();
-            tmp.text = "Cerrar sesiÃ³n";
+            tmp.text = "Cerrar sesión";
             tmp.alignment = TextAlignmentOptions.Center;
             tmp.fontSize = 22;
             tmp.color = Color.white;

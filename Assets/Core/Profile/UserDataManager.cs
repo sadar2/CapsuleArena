@@ -241,7 +241,7 @@ namespace CapsuleArena.Core.Profile
 
             if (!HasValidCapsules(capsules))
             {
-                AuthTrace.Warn("Perfil: la API no enviÃ³ cÃ¡psulas. Se usa JSON local / catÃ¡logo.");
+                AuthTrace.Warn("Perfil: la API no envió cápsulas. Se usa JSON local / catálogo.");
                 LoadOrCreate(userId, displayName);
                 return;
             }
@@ -290,7 +290,7 @@ namespace CapsuleArena.Core.Profile
 
             if (AuthSession.Instance == null || !AuthSession.Instance.IsAuthenticated)
             {
-                onDone?.Invoke(false, "No hay sesiÃ³n.");
+                onDone?.Invoke(false, "No hay sesión.");
                 return;
             }
 
@@ -314,7 +314,7 @@ namespace CapsuleArena.Core.Profile
                     if (result == null || !result.ok)
                     {
                         string message = result != null ? result.userMessage : "No se pudo guardar el perfil.";
-                        AuthTrace.Warn("Perfil PUT fallÃ³ -> " + (result != null ? result.errorCode : "null"));
+                        AuthTrace.Warn("Perfil PUT falló -> " + (result != null ? result.errorCode : "null"));
                         onDone?.Invoke(false, message);
                         return;
                     }
@@ -428,7 +428,7 @@ namespace CapsuleArena.Core.Profile
             // MÃ¡s adelante, con backend real, se validarÃ¡ en servidor.
             if (!IsDisplayNameAvailableLocally(trimmed, currentProfile.userId))
             {
-                error = "Ese nombre ya estÃ¡ en uso.";
+                error = "Ese nombre ya está en uso.";
                 return false;
             }
 
@@ -477,7 +477,7 @@ namespace CapsuleArena.Core.Profile
 
             if (string.IsNullOrWhiteSpace(name))
             {
-                error = "El nombre no puede estar vacÃ­o.";
+                error = "El nombre no puede estar vacío.";
                 return false;
             }
 
@@ -498,7 +498,7 @@ namespace CapsuleArena.Core.Profile
             {
                 if (!(char.IsLetterOrDigit(c) || c == ' ' || c == '_' || c == '-'))
                 {
-                    error = "Solo letras, nÃºmeros, espacios, _ y -.";
+                    error = "Solo letras, números, espacios, _ y -.";
                     return false;
                 }
             }

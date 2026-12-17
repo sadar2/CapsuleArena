@@ -79,12 +79,12 @@ namespace CapsuleArena.Core.Networking.Runtime
             img.color = new Color(0f, 0f, 0f, 0.72f);
             img.raycastTarget = false;
 
-            CreateTmp(panel.transform, "Headline", "Â¡Fin del Juego!", 56, new Vector2(0.5f, 0.62f));
+            CreateTmp(panel.transform, "Headline", "¡Fin del Juego!", 56, new Vector2(0.5f, 0.62f));
             CreateTmp(panel.transform, "Detail", "", 36, new Vector2(0.5f, 0.48f));
             CreateTmp(
                 panel.transform,
                 "Hint",
-                "Click â€¢ Espacio â€¢ Intro para volver al menÃº",
+                "Click • Espacio • Intro para volver al menú",
                 24,
                 new Vector2(0.5f, 0.28f));
         }

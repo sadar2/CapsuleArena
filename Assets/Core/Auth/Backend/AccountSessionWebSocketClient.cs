@@ -164,7 +164,7 @@ namespace CapsuleArena.Core.Auth
             if (string.IsNullOrWhiteSpace(token))
             {
                 AuthTrace.Error("WS: no hay token.");
-                onDone?.Invoke(false, "No hay token de sesiÃ³n.");
+                onDone?.Invoke(false, "No hay token de sesión.");
                 yield break;
             }
 
@@ -185,7 +185,7 @@ namespace CapsuleArena.Core.Auth
             {
                 AuthTrace.Warn("WS handshake TIMEOUT");
                 DisconnectInternal();
-                onDone?.Invoke(false, "Tiempo agotado al abrir la sesiÃ³n WebSocket.");
+                onDone?.Invoke(false, "Tiempo agotado al abrir la sesión WebSocket.");
                 yield break;
             }
 
@@ -196,7 +196,7 @@ namespace CapsuleArena.Core.Auth
                     : "Error WebSocket.";
                 AuthTrace.Warn("WS Connect fault: " + err);
                 DisconnectInternal();
-                onDone?.Invoke(false, "No se pudo abrir el WebSocket. Â¿EstÃ¡ la API en marcha?");
+                onDone?.Invoke(false, "No se pudo abrir el WebSocket. ¿Está la API en marcha?");
                 yield break;
             }
 
@@ -227,7 +227,7 @@ namespace CapsuleArena.Core.Auth
             if (hello == null || hello.type != AccountWsTypes.Connected)
             {
                 _handshakeOk = false;
-                _handshakeError = "El servidor WebSocket no enviÃ³ connected.";
+                _handshakeError = "El servidor WebSocket no envió connected.";
                 AuthTrace.Warn("WS primer mensaje inesperado: " + first);
                 return;
             }

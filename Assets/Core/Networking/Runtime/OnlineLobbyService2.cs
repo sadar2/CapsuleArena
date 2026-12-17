@@ -564,7 +564,7 @@ namespace CapsuleArena.Core.Networking.Runtime
                     $"No se pudo conectar al host en {endpoint}. " +
                     (useRelay
                         ? "Comprueba Unity Relay (dashboard), el join code y que el host sigue en lobby."
-                        : "Comprueba que el host sigue en lobby, misma LAN, contraseÃ±a Netcode y firewall UDP."));
+                        : "Comprueba que el host sigue en lobby, misma LAN, contraseña Netcode y firewall UDP."));
                 yield break;
             }
 
@@ -722,7 +722,7 @@ namespace CapsuleArena.Core.Networking.Runtime
                 string name = ResolveDisplayName(clientId);
                 string msg = string.IsNullOrWhiteSpace(name) || name.StartsWith("Player ", StringComparison.Ordinal)
                     ? "Rival desconectado"
-                    : $"{name} abandonÃ³ la partida";
+                    : $"{name} abandonó la partida";
 
                 TeardownAsHost(notifyClients: false, feedbackMessage: msg);
             }
@@ -805,8 +805,8 @@ namespace CapsuleArena.Core.Networking.Runtime
 
             string name = ReadString(reader);
             string msg = string.IsNullOrWhiteSpace(name)
-                ? "Un jugador abandonÃ³ la partida"
-                : $"{name} abandonÃ³ la partida";
+                ? "Un jugador abandonó la partida"
+                : $"{name} abandonó la partida";
 
             Debug.Log($"[OnlineLobbyService2] Guest abandon from {senderId}: {msg}");
             TeardownAsHost(notifyClients: false, feedbackMessage: msg);
@@ -934,7 +934,7 @@ namespace CapsuleArena.Core.Networking.Runtime
             error = null;
             if (AuthSession.Instance == null || !AuthSession.Instance.IsAuthenticated)
             {
-                error = "Inicia sesiÃ³n para jugar online.";
+                error = "Inicia sesión para jugar online.";
                 return false;
             }
 

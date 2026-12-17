@@ -239,7 +239,7 @@ namespace CapsuleArena.Core.Networking.Runtime.MatchReports
             var auth = AuthSession.Instance;
             if (auth == null || !auth.IsAuthenticated)
             {
-                AuthTrace.Warn("No se pudo reportar partida: sin sesiÃ³n.");
+                AuthTrace.Warn("No se pudo reportar partida: sin sesión.");
                 return;
             }
 
@@ -248,7 +248,7 @@ namespace CapsuleArena.Core.Networking.Runtime.MatchReports
             {
                 if (r == null || !r.ok)
                 {
-                    AuthTrace.Warn($"Report match fallÃ³: {(r != null ? r.userMessage : "null")}");
+                    AuthTrace.Warn($"Report match falló: {(r != null ? r.userMessage : "null")}");
                     return;
                 }
 

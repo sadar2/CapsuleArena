@@ -68,7 +68,7 @@ namespace CapsuleArena.Core.Auth.Editor
             var config = BackendConfig.LoadDefault();
             if (config == null)
             {
-                EditorUtility.DisplayDialog("BackendConfig", "No se encontrÃ³ Resources/BackendConfig.asset", "OK");
+                EditorUtility.DisplayDialog("BackendConfig", "No se encontró Resources/BackendConfig.asset", "OK");
                 return;
             }
 

@@ -121,7 +121,7 @@ namespace CapsuleArena.UI.Menus.Login
             ClearMessages();
             panelRoot.SetActive(true);
             panelRoot.transform.SetAsLastSibling();
-            SetStatus("Introduce tu email y pulsa enviar cÃ³digo.");
+            SetStatus("Introduce tu email y pulsa enviar código.");
         }
 
         /// <summary>Cierra el panel y restaura la vista del login.</summary>
@@ -173,11 +173,11 @@ namespace CapsuleArena.UI.Menus.Login
                 _busy = false;
                 if (result == null || !result.ok)
                 {
-                    SetError(result != null ? result.userMessage : "No se pudo pedir el cÃ³digo.");
+                    SetError(result != null ? result.userMessage : "No se pudo pedir el código.");
                     return;
                 }
 
-                SetStatus($"CÃ³digo temporal (sin email): {MockResetCode}");
+                SetStatus($"Código temporal (sin email): {MockResetCode}");
             });
         }
 
@@ -197,19 +197,19 @@ namespace CapsuleArena.UI.Menus.Login
 
             if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(code))
             {
-                SetError("Email y cÃ³digo son obligatorios.");
+                SetError("Email y código son obligatorios.");
                 return;
             }
 
             if (string.IsNullOrEmpty(password) || password.Length < 8)
             {
-                SetError("La contraseÃ±a debe tener al menos 8 caracteres.");
+                SetError("La contraseña debe tener al menos 8 caracteres.");
                 return;
             }
 
             if (password != confirm)
             {
-                SetError("Las contraseÃ±as no coinciden.");
+                SetError("Las contraseñas no coinciden.");
                 return;
             }
 
@@ -223,11 +223,11 @@ namespace CapsuleArena.UI.Menus.Login
                 _busy = false;
                 if (result == null || !result.ok)
                 {
-                    SetError(result != null ? result.userMessage : "No se pudo cambiar la contraseÃ±a.");
+                    SetError(result != null ? result.userMessage : "No se pudo cambiar la contraseña.");
                     return;
                 }
 
-                AuthFeedback.Set("ContraseÃ±a actualizada. Inicia sesiÃ³n.");
+                AuthFeedback.Set("Contraseña actualizada. Inicia sesión.");
                 Close();
             });
         }

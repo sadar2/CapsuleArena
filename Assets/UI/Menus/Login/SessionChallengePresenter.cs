@@ -160,8 +160,8 @@ namespace CapsuleArena.UI.Menus.Login
 
             int sec = Mathf.Max(0, Mathf.CeilToInt((float)remainSeconds));
             _message.text =
-                "Alguien estÃ¡ intentando iniciar sesiÃ³n con tu cuenta.\n" +
-                "Si aceptas, se te desconectarÃ¡.\n\n" +
+                "Alguien está intentando iniciar sesión con tu cuenta.\n" +
+                "Si aceptas, se te desconectará.\n\n" +
                 $"Tiempo para decidir: {sec}s";
         }
 

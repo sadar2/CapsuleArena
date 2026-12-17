@@ -110,7 +110,7 @@ namespace CapsuleArena.Core.Networking.Runtime.Relay
                 ApplyRelayData(allocation);
                 string joinCode = await RelayService.Instance.GetJoinCodeAsync(allocation.AllocationId);
                 if (string.IsNullOrWhiteSpace(joinCode))
-                    return (false, null, "Relay no devolviÃ³ join code.");
+                    return (false, null, "Relay no devolvió join code.");
 
                 Debug.Log($"[UnityRelaySession] Host allocation OK. joinCode={joinCode} extraPeers={extraPeers}");
                 return (true, joinCode.Trim(), null);
@@ -130,7 +130,7 @@ namespace CapsuleArena.Core.Networking.Runtime.Relay
             try
             {
                 if (string.IsNullOrWhiteSpace(joinCode))
-                    return (false, null, "Join code vacÃ­o.");
+                    return (false, null, "Join code vacío.");
 
                 await EnsureReadyAsync();
                 var allocation = await RelayService.Instance.JoinAllocationAsync(joinCode.Trim());
