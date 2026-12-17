@@ -96,6 +96,8 @@ namespace Gameplay.Match.Hazards
             public float floodMoveMultiplier = 0.55f;
 
             [Header("Activables")]
+            [Tooltip("Incluye el evento de baja gravedad en la rotación aleatoria de activables.")]
+            public bool enableLowGravity = false;
             [Tooltip("Empuje extra (pelota). Jugadores usan windDriftSpeed.")]
             public float windAcceleration = 12f;
             [Tooltip("Multiplicador del empuje de viento sobre la pelota.")]
@@ -391,12 +393,24 @@ namespace Gameplay.Match.Hazards
         /// <summary>
         /// Selecciona aleatoriamente un peligro activable del grupo disponible.
         /// </summary>
-        private static ActivatableHazard RollActivatable()
+        private ActivatableHazard RollActivatable()
         {
+            if (tuning != null && tuning.enableLowGravity)
+            {
+                ActivatableHazard[] fullPool =
+                {
+                    ActivatableHazard.Wind,
+                    ActivatableHazard.LowGravity,
+                    ActivatableHazard.Fatigue,
+                    ActivatableHazard.EnergyDrink,
+                    ActivatableHazard.Nausea
+                };
+                return fullPool[UnityEngine.Random.Range(0, fullPool.Length)];
+            }
+
             ActivatableHazard[] pool =
             {
                 ActivatableHazard.Wind,
-                ActivatableHazard.LowGravity,
                 ActivatableHazard.Fatigue,
                 ActivatableHazard.EnergyDrink,
                 ActivatableHazard.Nausea
