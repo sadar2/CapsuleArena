@@ -95,6 +95,16 @@ public sealed class PlayerHitboxAvanzado : MonoBehaviour
     }
 
     /// <summary>
+    /// Cierra inmediatamente la ventana activa del hitbox para garantizar exclusión mutua entre ataques.
+    /// </summary>
+    public void CloseWindow()
+    {
+        active = false;
+        if (col != null)
+            col.enabled = false;
+    }
+
+    /// <summary>
     /// Bucle físico para evaluar solapamientos con el balón durante cada tick de FixedUpdate
     /// mientras la ventana permanezca activa. Se desactiva al expirar endTime o al cesar el hold.
     /// </summary>

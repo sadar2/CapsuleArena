@@ -43,6 +43,9 @@ public sealed class PlayerCombatAvanzado : MonoBehaviour
     [Tooltip("Duración activa de la ventana de detección del golpe fuerte en segundos (ej. 0.08s).")]
     [SerializeField] private float strongWindow = 0.08f;
 
+    [Tooltip("Intervalo mínimo compartido en segundos entre ataques débiles y fuertes.")]
+    [SerializeField] private float attackCooldown = 0.25f;
+
     [Header("Input buffer (anti \"auto-hit\")")]
     [Tooltip("Margen de tolerancia temporal durante el cual la pulsación se considera válida antes de consumirse.")]
     [SerializeField] private float inputBuffer = 0.10f;
@@ -53,6 +56,9 @@ public sealed class PlayerCombatAvanzado : MonoBehaviour
 
     private float lightExpireTime = -999f;
     private float strongExpireTime = -999f;
+    private float nextAttackTime = -999f;
+    private bool lightSuppressSfx;
+    private bool strongSuppressSfx;
 
     /// <summary>
     /// Inicializa referencias y autodescubre los hitboxes en la jerarquía hija si no fueron cableados en el Inspector.
@@ -92,57 +98,97 @@ public sealed class PlayerCombatAvanzado : MonoBehaviour
         if (rocks != null && rocks.BlocksControl)
             return;
 
-        // Registrar solicitudes con caducidad temporal (búfer)
+        // Registrar solicitudes con caducidad temporal (búfer), sin emitir sonido hasta ejecutar el ataque
         if (input.HitLightPressed)
         {
             lightExpireTime = Time.time + inputBuffer;
-            if (!SfxService.UiButtonPressedThisFrame)
-                SfxService.EnsureInstance().PlayQuickHit();
+            strongExpireTime = -999f;
+            lightSuppressSfx = SfxService.UiButtonPressedThisFrame;
             if (debugLogs) Debug.Log("[CombatAdv] Light requested");
         }
 
         if (input.HitStrongPressed)
         {
             strongExpireTime = Time.time + inputBuffer;
-            if (!SfxService.UiButtonPressedThisFrame)
-                SfxService.EnsureInstance().PlayStrongHit();
+            lightExpireTime = -999f;
+            strongSuppressSfx = SfxService.UiButtonPressedThisFrame;
             if (debugLogs) Debug.Log("[CombatAdv] Strong requested");
         }
 
-        // Consumir solicitud y abrir ventana de impacto (1 input = 1 ventana)
-        if (Time.time <= lightExpireTime)
-        {
-            if (hitboxLight != null)
-            {
-                hitboxLight.OpenWindow(GetAimDirection(), HitType.Light, lightWindow);
-                lightExpireTime = -999f;
-            }
-            else if (debugLogs) Debug.LogWarning("[CombatAdv] hitboxLight NULL");
-        }
+        bool executedAttackThisFrame = false;
 
-        if (Time.time <= strongExpireTime)
+        // Consumir solicitud respetando cooldown compartido y exclusión mutua
+        if (Time.time >= nextAttackTime)
         {
-            if (hitboxStrong != null)
+            if (Time.time <= strongExpireTime)
             {
-                hitboxStrong.OpenWindow(GetAimDirection(), HitType.Strong, strongWindow);
                 strongExpireTime = -999f;
+                executedAttackThisFrame = TryExecuteAttack(
+                    HitType.Strong, hitboxStrong, hitboxLight, strongWindow, strongSuppressSfx);
             }
-            else if (debugLogs) Debug.LogWarning("[CombatAdv] hitboxStrong NULL");
+            else if (Time.time <= lightExpireTime)
+            {
+                lightExpireTime = -999f;
+                executedAttackThisFrame = TryExecuteAttack(
+                    HitType.Light, hitboxLight, hitboxStrong, lightWindow, lightSuppressSfx);
+            }
         }
 
-        // Mantener postura receptiva de agarre (Hold para Catch) mientras el botón continúe presionado
+        // Mantener postura receptiva de agarre (Hold para Catch) sin que el cooldown de ataques bloquee la captura
         var carry = GetComponent<PlayerBallCarry>();
-        if (carry != null && carry.CanGrab && !carry.IsHolding)
+        if (!executedAttackThisFrame && carry != null && carry.CanGrab && !carry.IsHolding)
         {
-            if (input.HitLightHeld && hitboxLight != null && !hitboxLight.IsActive)
+            bool anyWindowActive = (hitboxLight != null && hitboxLight.IsActive)
+                || (hitboxStrong != null && hitboxStrong.IsActive);
+
+            if (!anyWindowActive)
             {
-                hitboxLight.OpenWindow(GetAimDirection(), HitType.Light, lightWindow);
-            }
-            else if (input.HitStrongHeld && hitboxStrong != null && !hitboxStrong.IsActive)
-            {
-                hitboxStrong.OpenWindow(GetAimDirection(), HitType.Strong, strongWindow);
+                if (carry.WantsGrab(HitType.Light) && hitboxLight != null)
+                {
+                    lightExpireTime = -999f;
+                    hitboxLight.OpenWindow(GetAimDirection(), HitType.Light, lightWindow);
+                }
+                else if (carry.WantsGrab(HitType.Strong) && hitboxStrong != null)
+                {
+                    strongExpireTime = -999f;
+                    hitboxStrong.OpenWindow(GetAimDirection(), HitType.Strong, strongWindow);
+                }
             }
         }
+    }
+
+    /// <summary>
+    /// Ejecuta la apertura exclusiva de una ventana de ataque, actualiza el cooldown compartido
+    /// y reproduce el efecto sonoro correspondiente solo cuando el ataque llega a ejecutarse.
+    /// </summary>
+    private bool TryExecuteAttack(
+        HitType type,
+        PlayerHitboxAvanzado targetHitbox,
+        PlayerHitboxAvanzado otherHitbox,
+        float duration,
+        bool suppressSfx)
+    {
+        if (targetHitbox == null)
+        {
+            if (debugLogs)
+                Debug.LogWarning(type == HitType.Strong ? "[CombatAdv] hitboxStrong NULL" : "[CombatAdv] hitboxLight NULL");
+            return false;
+        }
+
+        if (otherHitbox != null && otherHitbox.IsActive)
+            otherHitbox.CloseWindow();
+
+        targetHitbox.OpenWindow(GetAimDirection(), type, duration);
+        nextAttackTime = Time.time + Mathf.Max(0f, attackCooldown);
+
+        if (!suppressSfx)
+        {
+            var sfx = SfxService.EnsureInstance();
+            if (type == HitType.Strong) sfx.PlayStrongHit();
+            else sfx.PlayQuickHit();
+        }
+
+        return true;
     }
 
     /// <summary>
