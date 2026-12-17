@@ -32,6 +32,9 @@ public sealed class PlayerBallCarry : MonoBehaviour
     /// <summary>Tiempo de recarga (5.0 segundos) antes de poder volver a atrapar el balón tras haberlo lanzado.</summary>
     public const float CooldownSeconds = 5f;
 
+    /// <summary>Duración máxima de protección de colisión en el cliente Guest mientras espera confirmación del Host.</summary>
+    private const float PendingGrabProtectionSeconds = 0.35f;
+
     [Header("Hold Transform")]
     [Tooltip("Punto de anclaje al que se adhiere el balón durante la posesión.")]
     [SerializeField] private Transform holdPoint;
@@ -67,16 +70,25 @@ public sealed class PlayerBallCarry : MonoBehaviour
     private GameStateManager _gsm;
     private bool _watchRemoteRelease;
 
+    // Estado de posesión remota en cliente Guest (autoridad del Host vía NetworkMatchBootstrapOnline)
+    private bool _remoteHolding;
+    private bool _pendingGrabProtection;
+    private float _pendingGrabUntil;
+    private bool _pendingGrabBlockedUntilRelease;
+    private bool _pendingRemoteRestore;
+    private float _remoteRestoreEarliestTime;
+    private Collider _remoteIgnoredBallCol;
+
     /// <summary>
     /// Indica si el jugador puede atrapar el balón en este instante (sin balón en mano y cooldown superado).
     /// Consultado por PlayerHitboxAvanzado al detectar una colisión con el balón.
     /// </summary>
-    public bool CanGrab => _held == null && Time.time >= _readyAt;
+    public bool CanGrab => _held == null && !_remoteHolding && Time.time >= _readyAt;
 
     /// <summary>
-    /// Indica si el jugador tiene actualmente el balón en posesión activa.
+    /// Indica si el jugador tiene actualmente el balón en posesión activa (local/Host o confirmada en Guest).
     /// </summary>
-    public bool IsHolding => _held != null;
+    public bool IsHolding => _held != null || _remoteHolding;
 
     /// <summary>
     /// Transform de anclaje donde el balón debe seguir al portador en cada ciclo de FixedUpdate.
@@ -127,7 +139,7 @@ public sealed class PlayerBallCarry : MonoBehaviour
 
     /// <summary>
     /// Notifica la intención de agarre en clientes remotos (no host/servidor) para coordinar
-    /// la liberación de red a través de NetworkMatchBootstrapOnline.
+    /// la liberación de red y activar protección temporal no renovable de colisión durante el RTT.
     /// </summary>
     /// <param name="type">Tipo de golpe con el que se pretende atrapar.</param>
     public void NotifyGrabIntent(HitType type)
@@ -135,9 +147,130 @@ public sealed class PlayerBallCarry : MonoBehaviour
         var nm = NetworkManager.Singleton;
         if (nm == null || !nm.IsListening || nm.IsServer)
             return;
+
         _watchRemoteRelease = true;
         _heldWith = type;
         _holdStart = Time.time;
+
+        // Protección temporal acotada (0.35s) no renovable mientras se confirma la captura en el Host
+        if (!_remoteHolding && !_pendingGrabProtection && !_pendingGrabBlockedUntilRelease)
+        {
+            Collider ballCol = NetworkMatchBootstrapOnline.Instance != null
+                ? NetworkMatchBootstrapOnline.Instance.BallCollider
+                : null;
+            if (ballCol == null)
+            {
+                var ball = FindFirstObjectByType<BallController>();
+                ballCol = ball != null ? ball.GetComponent<Collider>() : null;
+            }
+
+            if (ballCol != null)
+            {
+                _pendingGrabProtection = true;
+                _pendingGrabUntil = Time.time + PendingGrabProtectionSeconds;
+                _pendingGrabBlockedUntilRelease = true;
+                _pendingRemoteRestore = false;
+                SetRemoteBallCollisionIgnored(ballCol, true);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Aplica en clientes Guest el estado autoritativo de posesión confirmado por el Host.
+    /// Gestiona la transición sin fisuras entre protección temporal, posesión confirmada y restauración segura.
+    /// </summary>
+    public void SetRemoteCarryState(bool holding, Collider ballCol, bool applyCooldown)
+    {
+        var nm = NetworkManager.Singleton;
+        if (nm == null || !nm.IsListening || nm.IsServer)
+            return;
+
+        if (holding)
+        {
+            _remoteHolding = true;
+            _pendingGrabProtection = false;
+            _pendingRemoteRestore = false;
+            SetRemoteBallCollisionIgnored(ballCol, true);
+
+            // Si el Guest soltó el botón antes de recibir confirmación, solicitar liberación inmediata al Host
+            if (HasLocalHoldInput())
+            {
+                bool lightHeld = _input != null && _input.HitLightHeld;
+                bool strongHeld = _input != null && _input.HitStrongHeld;
+                bool stillHolding = (_heldWith == HitType.Strong) ? strongHeld : lightHeld;
+                if (!stillHolding)
+                {
+                    _watchRemoteRelease = false;
+                    NetworkMatchBootstrapOnline.Instance?.RequestBallCarryRelease();
+                }
+                else
+                {
+                    _watchRemoteRelease = true;
+                }
+            }
+            return;
+        }
+
+        bool wasHolding = _remoteHolding;
+        _remoteHolding = false;
+        _pendingGrabProtection = false;
+        _watchRemoteRelease = false;
+
+        if (wasHolding && applyCooldown)
+            _readyAt = Time.time + CooldownSeconds;
+
+        if (_remoteIgnoredBallCol != null)
+        {
+            _pendingRemoteRestore = true;
+            _remoteRestoreEarliestTime = applyCooldown ? (Time.time + 0.35f) : Time.time;
+        }
+    }
+
+    /// <summary>
+    /// Restaura de inmediato cualquier estado remoto pendiente (desconexión, fin de partida o despawn).
+    /// </summary>
+    public void ClearRemoteCarryStateImmediate()
+    {
+        _remoteHolding = false;
+        _pendingGrabProtection = false;
+        _pendingGrabBlockedUntilRelease = false;
+        _pendingRemoteRestore = false;
+        _watchRemoteRelease = false;
+        SetRemoteBallCollisionIgnored(null, false);
+    }
+
+    private void SetRemoteBallCollisionIgnored(Collider ballCol, bool ignore)
+    {
+        if (_playerCol == null)
+            _playerCol = FindSolidCollider();
+
+        if (ignore)
+        {
+            if (ballCol == null || _playerCol == null)
+                return;
+
+            if (_remoteIgnoredBallCol != null && _remoteIgnoredBallCol != ballCol)
+                Physics.IgnoreCollision(_playerCol, _remoteIgnoredBallCol, false);
+
+            _remoteIgnoredBallCol = ballCol;
+            Physics.IgnoreCollision(_playerCol, _remoteIgnoredBallCol, true);
+        }
+        else if (_remoteIgnoredBallCol != null)
+        {
+            if (_playerCol != null)
+                Physics.IgnoreCollision(_playerCol, _remoteIgnoredBallCol, false);
+            _remoteIgnoredBallCol = null;
+        }
+    }
+
+    private bool IsBallOverlappingPlayer(Collider ballCol)
+    {
+        if (_playerCol == null || ballCol == null || !_playerCol.enabled || !ballCol.enabled)
+            return false;
+
+        Bounds playerBounds = _playerCol.bounds;
+        playerBounds.Expand(0.05f);
+        return playerBounds.Intersects(ballCol.bounds);
     }
 
     /// <summary>
@@ -249,6 +382,31 @@ public sealed class PlayerBallCarry : MonoBehaviour
         else
         {
             _strongPressStartTime = -1f;
+        }
+
+        if (!lightHeld && !strongHeld)
+            _pendingGrabBlockedUntilRelease = false;
+
+        // Expiración de protección temporal si el Host no confirmó la captura en 0.35s
+        if (_pendingGrabProtection && !_remoteHolding && Time.time >= _pendingGrabUntil)
+        {
+            _pendingGrabProtection = false;
+            _watchRemoteRelease = false;
+            if (_remoteIgnoredBallCol != null)
+            {
+                _pendingRemoteRestore = true;
+                _remoteRestoreEarliestTime = Time.time;
+            }
+        }
+
+        // Restauración segura de colisión en Guest: solo cuando no exista solapamiento físico con el portador
+        if (_pendingRemoteRestore && !_remoteHolding && !_pendingGrabProtection && Time.time >= _remoteRestoreEarliestTime)
+        {
+            if (_remoteIgnoredBallCol == null || !IsBallOverlappingPlayer(_remoteIgnoredBallCol))
+            {
+                SetRemoteBallCollisionIgnored(null, false);
+                _pendingRemoteRestore = false;
+            }
         }
 
         bool stillHolding = (_heldWith == HitType.Strong) ? strongHeld : lightHeld;
@@ -405,6 +563,6 @@ public sealed class PlayerBallCarry : MonoBehaviour
     {
         if (_held != null)
             EndCarry(false, Vector3.zero, 0f, applyCooldown: false);
-        _watchRemoteRelease = false;
+        ClearRemoteCarryStateImmediate();
     }
 }

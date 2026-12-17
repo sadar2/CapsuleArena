@@ -109,10 +109,23 @@ namespace CapsuleArena.Core.Networking.Runtime
             NetworkVariableReadPermission.Everyone,
             NetworkVariableWritePermission.Server);
 
+        private const ulong NoCarrierClientId = ulong.MaxValue;
+
+        private readonly NetworkVariable<ulong> _ballCarrierClientId = new(
+            NoCarrierClientId,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Server);
+
         private Rigidbody _ballRb;
+        private Collider _ballCollider;
         private BallController _ballController;
         private float _ballSendTimer;
         private bool _ballHasPose;
+        private ulong _appliedRemoteCarrierId = NoCarrierClientId;
+        private PlayerBallCarry _appliedRemoteCarrierCarry;
+
+        /// <summary>Collider principal del balón activo en la escena online.</summary>
+        public Collider BallCollider => _ballCollider;
 
         private MatchTimerService _matchTimer;
         private LocalMatchClock _matchClock;
@@ -171,6 +184,7 @@ namespace CapsuleArena.Core.Networking.Runtime
             EnsureHazardSystems();
 
             _syncedArenaId.OnValueChanged += OnSyncedArenaIdChanged;
+            _ballCarrierClientId.OnValueChanged += OnBallCarrierClientIdChanged;
 
             CapsuleArena.UI.HUD.MatchHudController.TryShowForCurrentScene();
 
@@ -206,6 +220,8 @@ namespace CapsuleArena.Core.Networking.Runtime
         public override void OnNetworkDespawn()
         {
             _syncedArenaId.OnValueChanged -= OnSyncedArenaIdChanged;
+            _ballCarrierClientId.OnValueChanged -= OnBallCarrierClientIdChanged;
+            ClearRemoteBallCarrierImmediate();
             UnhookMatchEndedMessaging();
             StopHostMatchTimer();
             TeardownHazardSystems();
@@ -790,6 +806,8 @@ namespace CapsuleArena.Core.Networking.Runtime
                 return;
             }
 
+            _ballCollider = _ballRb.GetComponent<Collider>();
+
             if (IsServer)
             {
                 if (_ballController != null)
@@ -839,8 +857,10 @@ namespace CapsuleArena.Core.Networking.Runtime
             Quaternion r = _ballRb.rotation;
             Vector3 v = _ballRb.linearVelocity;
             Vector3 w = _ballRb.angularVelocity;
+            ulong carrierId = ResolveCurrentBallCarrierClientId();
 
             if (!force
+                && carrierId == _ballCarrierClientId.Value
                 && (p - _ballPos.Value).sqrMagnitude < 0.0001f
                 && (v - _ballVel.Value).sqrMagnitude < 0.0001f
                 && Quaternion.Angle(r, _ballRot.Value) < 0.5f)
@@ -850,11 +870,85 @@ namespace CapsuleArena.Core.Networking.Runtime
             _ballRot.Value = r;
             _ballVel.Value = v;
             _ballAngVel.Value = w;
+            if (_ballCarrierClientId.Value != carrierId)
+                _ballCarrierClientId.Value = carrierId;
             _ballHasPose = true;
+        }
+
+        private ulong ResolveCurrentBallCarrierClientId()
+        {
+            if (_ballController == null || !_ballController.IsCarried)
+                return NoCarrierClientId;
+
+            var carrier = _ballController.Carrier;
+            if (carrier == null)
+                return NoCarrierClientId;
+
+            var netObj = carrier.GetComponentInParent<NetworkObject>();
+            return (netObj != null && netObj.IsSpawned) ? netObj.OwnerClientId : NoCarrierClientId;
+        }
+
+        private void OnBallCarrierClientIdChanged(ulong previous, ulong current)
+        {
+            if (IsServer)
+                return;
+            SyncRemoteBallCarrierState(current);
+        }
+
+        private void SyncRemoteBallCarrierState(ulong targetCarrierId)
+        {
+            if (IsServer)
+                return;
+
+            if (_ballCollider == null && _ballRb != null)
+                _ballCollider = _ballRb.GetComponent<Collider>();
+
+            if (_appliedRemoteCarrierId == targetCarrierId &&
+                (targetCarrierId == NoCarrierClientId || _appliedRemoteCarrierCarry != null))
+            {
+                return;
+            }
+
+            if (_appliedRemoteCarrierCarry != null)
+            {
+                bool applyCooldown = !GameStateManager.IsFrozenNow;
+                var gsm = FindFirstObjectByType<GameStateManager>();
+                if (gsm != null && gsm.IsPaused)
+                    applyCooldown = false;
+
+                _appliedRemoteCarrierCarry.SetRemoteCarryState(false, _ballCollider, applyCooldown);
+                _appliedRemoteCarrierCarry = null;
+            }
+
+            _appliedRemoteCarrierId = targetCarrierId;
+
+            if (targetCarrierId == NoCarrierClientId)
+                return;
+
+            PlayerMotor carrierMotor = FindPlayerMotor(targetCarrierId);
+            var carry = carrierMotor != null ? carrierMotor.GetComponent<PlayerBallCarry>() : null;
+            if (carry != null)
+            {
+                _appliedRemoteCarrierCarry = carry;
+                carry.SetRemoteCarryState(true, _ballCollider, applyCooldown: false);
+            }
+        }
+
+        private void ClearRemoteBallCarrierImmediate()
+        {
+            if (_appliedRemoteCarrierCarry != null)
+            {
+                _appliedRemoteCarrierCarry.ClearRemoteCarryStateImmediate();
+                _appliedRemoteCarrierCarry = null;
+            }
+            _appliedRemoteCarrierId = NoCarrierClientId;
         }
 
         private void ApplyBallState(bool instant)
         {
+            // Sincronizar IgnoreCollision con el portador confirmado ANTES de desplazar el balón
+            SyncRemoteBallCarrierState(_ballCarrierClientId.Value);
+
             Vector3 targetPos = _ballPos.Value;
             Quaternion targetRot = _ballRot.Value;
 

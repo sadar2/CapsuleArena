@@ -73,6 +73,9 @@ public sealed class BallController : MonoBehaviour
     /// <summary>Indica si el balÃ³n se encuentra actualmente retenido por las manos de un jugador.</summary>
     public bool IsCarried => _carried;
 
+    /// <summary>Portador actual del balón si está siendo retenido; null en caso contrario.</summary>
+    public PlayerBallCarry Carrier => _carried ? _carrier : null;
+
     private void Reset()
     {
         rb = GetComponent<Rigidbody>();
@@ -225,6 +228,17 @@ public sealed class BallController : MonoBehaviour
         if (_carried && _carrier != null && hitter != null && _carrier.GetComponent<PlayerMotor>() == hitter)
             return;
 
+        PlayerBallCarry grabCarry = null;
+        if (grab)
+        {
+            if (_carried || hitter == null)
+                return;
+
+            grabCarry = hitter.GetComponent<PlayerBallCarry>();
+            if (grabCarry == null || !grabCarry.CanGrab)
+                return;
+        }
+
         var ballHazard = GetComponent<ArenaHazardBallDriver>();
         if (ballHazard != null && !ballHazard.AllowHit(hitter, hitType))
             return;
@@ -240,15 +254,14 @@ public sealed class BallController : MonoBehaviour
         speed *= NextRallyMultiplier(hitter);
         _groundDecay = false;
 
-        if (grab && hitter != null)
+        if (grab)
         {
-            var carry = hitter.GetComponent<PlayerBallCarry>();
-            if (carry != null && carry.BeginCarry(this, hitType, direction, speed))
+            if (grabCarry.BeginCarry(this, hitType, direction, speed))
             {
-                BeginCarry(carry);
+                BeginCarry(grabCarry);
                 timeBelowStopThreshold = 0f;
-                return;
             }
+            return;
         }
 
         Launch(direction, speed);
