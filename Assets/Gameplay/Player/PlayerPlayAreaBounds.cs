@@ -1,5 +1,4 @@
 using Gameplay.Match;
-using Gameplay.Match.Arenas;
 using UnityEngine;
 
 /// <summary>
@@ -36,7 +35,6 @@ public sealed class PlayerPlayAreaBounds : MonoBehaviour
 
     private PlayerTeam _team;
     private PlayerRespawnManager _respawn;
-    private ArenaConfigurator _arena;
     private GameStateManager _gsm;
     private float _nextCheck;
 
@@ -86,28 +84,21 @@ public sealed class PlayerPlayAreaBounds : MonoBehaviour
         if (_gsm != null && _gsm.IsPaused)
             return;
 
-        if (_arena == null)
-        {
-            if (ArenaThemeRuntime.ActiveThemeRoot != null)
-                _arena = ArenaThemeRuntime.ActiveThemeRoot.GetComponent<ArenaConfigurator>();
-            if (_arena == null)
-                _arena = FindFirstObjectByType<ArenaConfigurator>();
-        }
-
-        if (_arena == null || !_arena.TryGetPlayRect(out float minX, out float maxX, out float minZ, out float maxZ))
+        if (_respawn == null || !_respawn.isActiveAndEnabled)
+            _respawn = PlayerRespawnManager.ResolveActive();
+        if (_respawn == null)
             return;
 
         Vector3 p = transform.position;
-        const float boundaryMargin = 1.0f;
-        bool outXz = p.x < (minX - boundaryMargin) || p.x > (maxX + boundaryMargin) || p.z < (minZ - boundaryMargin) || p.z > (maxZ + boundaryMargin);
-        bool fell = p.y < fallY;
-        if (!outXz && !fell)
-            return;
+        if (PlayerRespawnManager.IsFinitePosition(p))
+        {
+            if (!_respawn.TryGetPlayBounds(out float minX, out float maxX, out float minZ, out float maxZ))
+                return;
 
-        if (_respawn == null)
-            _respawn = FindFirstObjectByType<PlayerRespawnManager>();
-        if (_respawn == null)
-            return;
+            const float boundaryMargin = 1.0f;
+            if (!_respawn.IsOutOfBounds(p, minX, maxX, minZ, maxZ, boundaryMargin, fallY))
+                return;
+        }
 
         _respawn.RespawnPlayer(_team);
         _nextCheck = Time.time + reenterCooldown;

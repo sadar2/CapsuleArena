@@ -27,6 +27,8 @@ namespace Gameplay.Match
         [SerializeField] private bool resetRigidbodyVelocities = true;
         [Tooltip("Intervalo de comprobación periódica de seguridad (watchdog) para verificar que ningún jugador esté fuera de límites.")]
         [SerializeField] private float boundsCheckInterval = 3.0f;
+        [Tooltip("Cota Y máxima absoluta permitida para los jugadores; si se supera, se ejecuta recuperación individual.")]
+        [SerializeField] private float maxHeightY = 20f;
         [SerializeField] private bool debugLogs = false;
 
         [Header("VFX")]
@@ -39,6 +41,11 @@ namespace Gameplay.Match
         private Transform _localSpawnTeamA;
         private Transform _localSpawnTeamB;
         private float _nextPeriodicBoundsCheck;
+        private ArenaConfigurator _cachedArena;
+        private ArenaConfigurator _boundsArena;
+        private MatchMode _boundsMode;
+        private bool _hasCachedBounds;
+        private float _cachedMinX, _cachedMaxX, _cachedMinZ, _cachedMaxZ;
 
         private void Awake()
         {
@@ -80,6 +87,58 @@ namespace Gameplay.Match
             RunPeriodicBoundsCheck();
         }
 
+        private ArenaConfigurator ResolveArena()
+        {
+            if (_cachedArena == null || !_cachedArena.gameObject.activeInHierarchy)
+            {
+                _cachedArena = Arenas.ArenaThemeRuntime.ActiveThemeRoot != null
+                    ? Arenas.ArenaThemeRuntime.ActiveThemeRoot.GetComponent<ArenaConfigurator>()
+                    : null;
+                if (_cachedArena == null)
+                    _cachedArena = FindFirstObjectByType<ArenaConfigurator>();
+            }
+            return _cachedArena;
+        }
+
+        /// <summary>
+        /// Obtiene el rectángulo jugable XZ de la arena activa reutilizando ArenaConfigurator y caché invalidable.
+        /// </summary>
+        public bool TryGetPlayBounds(out float minX, out float maxX, out float minZ, out float maxZ)
+        {
+            var arena = ResolveArena();
+            if (arena == null)
+            {
+                _hasCachedBounds = false;
+                minX = maxX = minZ = maxZ = 0f;
+                return false;
+            }
+
+            MatchMode mode = MatchRuntime.Mode;
+            if (_hasCachedBounds && _boundsArena == arena && _boundsMode == mode)
+            {
+                minX = _cachedMinX;
+                maxX = _cachedMaxX;
+                minZ = _cachedMinZ;
+                maxZ = _cachedMaxZ;
+                return true;
+            }
+
+            if (arena.TryGetPlayRect(out minX, out maxX, out minZ, out maxZ))
+            {
+                _boundsArena = arena;
+                _boundsMode = mode;
+                _cachedMinX = minX;
+                _cachedMaxX = maxX;
+                _cachedMinZ = minZ;
+                _cachedMaxZ = maxZ;
+                _hasCachedBounds = true;
+                return true;
+            }
+
+            _hasCachedBounds = false;
+            return false;
+        }
+
         /// <summary>
         /// Comprobación periódica de seguridad (watchdog) cada 3-5 segundos para 1vs1 y 2vs2.
         /// Verifica que los jugadores de cada equipo estén en el espacio de juego asignado y no fuera de la arena.
@@ -97,14 +156,32 @@ namespace Gameplay.Match
                     return; // En online, el Host ejecuta la verificación autoritativa
             }
 
-            var arena = FindFirstObjectByType<ArenaConfigurator>();
-            if (arena == null || !arena.TryGetPlayRect(out float minX, out float maxX, out float minZ, out float maxZ))
+            if (!TryGetPlayBounds(out float minX, out float maxX, out float minZ, out float maxZ))
                 return;
 
             RefreshPlayers();
 
             CheckTeamBounds(teamAPlayers, minX, maxX, minZ, maxZ);
             CheckTeamBounds(teamBPlayers, minX, maxX, minZ, maxZ);
+        }
+
+        /// <summary>Comprueba si las tres componentes de una posición son finitas (sin NaN ni Infinity).</summary>
+        public static bool IsFinitePosition(Vector3 p)
+        {
+            return float.IsFinite(p.x) && float.IsFinite(p.y) && float.IsFinite(p.z);
+        }
+
+        /// <summary>
+        /// Evalúa de forma uniforme si una posición es no finita o rebasa los límites horizontales o verticales.
+        /// </summary>
+        public bool IsOutOfBounds(Vector3 p, float minX, float maxX, float minZ, float maxZ, float margin, float minY)
+        {
+            if (!IsFinitePosition(p))
+                return true;
+
+            bool outXz = p.x < (minX - margin) || p.x > (maxX + margin) || p.z < (minZ - margin) || p.z > (maxZ + margin);
+            bool outY = p.y < minY || p.y > maxHeightY;
+            return outXz || outY;
         }
 
         private void CheckTeamBounds(List<PlayerTeam> teamList, float minX, float maxX, float minZ, float maxZ)
@@ -117,18 +194,22 @@ namespace Gameplay.Match
                 if (pt == null || !pt.gameObject.activeInHierarchy)
                     continue;
 
+                var gate = pt.GetComponentInParent<NetworkPlayerInputGate>();
+                if (gate != null && gate.HasRecentPhysicalTeleport(1.5f))
+                    continue;
+
                 Transform evalTransform = pt.GetComponentInChildren<PlayerMotor>(true)?.transform
                     ?? pt.transform.Find("PlayerBody")
                     ?? pt.transform;
 
-                Vector3 p = evalTransform.position;
-                bool outXz = p.x < (minX - tolerance) || p.x > (maxX + tolerance) || p.z < (minZ - tolerance) || p.z > (maxZ + tolerance);
-                bool fell = p.y < fallThresholdY;
+                Vector3 p = gate != null
+                    ? gate.GetServerEvaluationPosition(evalTransform)
+                    : evalTransform.position;
 
-                if (outXz || fell)
+                if (IsOutOfBounds(p, minX, maxX, minZ, maxZ, tolerance, fallThresholdY))
                 {
                     Debug.LogWarning(
-                        $"[PlayerRespawnManager] Watchdog detectó jugador fuera de límites -> {pt.name} pos={p} rect=({minX:F1}..{maxX:F1}, {minZ:F1}..{maxZ:F1}) tol={tolerance}. Respawn instantáneo.");
+                        $"[PlayerRespawnManager] Watchdog detectó jugador fuera de límites -> {pt.name} pos={p} rect=({minX:F1}..{maxX:F1}, {minZ:F1}..{maxZ:F1}) y=({fallThresholdY:F1}..{maxHeightY:F1}) tol={tolerance}. Respawn instantáneo.");
                     RespawnPlayer(pt);
                 }
             }
@@ -247,7 +328,7 @@ namespace Gameplay.Match
             if (pt == null) return null;
 
             MatchMode mode = MatchRuntime.Mode;
-            var arena = FindFirstObjectByType<ArenaConfigurator>();
+            var arena = ResolveArena();
             if (arena == null) return null;
 
             string containerName = (mode == MatchMode.TwoVsTwo) ? "PlayerSpawns_2v2" : "PlayerSpawns_1v1";
@@ -353,6 +434,17 @@ namespace Gameplay.Match
             var nm = NetworkManager.Singleton;
             bool isServer = nm != null && nm.IsServer;
 
+            if (isServer || !IsOnlineSession())
+            {
+                var carry = playerTeam.GetComponentInChildren<PlayerBallCarry>(true);
+                if (carry != null && carry.IsHolding)
+                {
+                    carry.ReleaseWithoutThrow();
+                    if (isServer && NetworkMatchBootstrapOnline.Instance != null)
+                        NetworkMatchBootstrapOnline.Instance.ForcePublishBallState();
+                }
+            }
+
             if (isServer && gate != null && no != null)
             {
                 gate.MarkServerTeleportEmitted();
@@ -361,6 +453,23 @@ namespace Gameplay.Match
             }
             else if (gate != null)
             {
+                if (IsOnlineSession() && no != null && no.IsOwner)
+                {
+                    var carry = playerTeam.GetComponentInChildren<PlayerBallCarry>(true);
+                    if (carry != null && carry.IsHolding)
+                    {
+                        Transform evalTransform = playerTeam.GetComponentInChildren<PlayerMotor>(true)?.transform
+                            ?? playerTeam.transform.Find("PlayerBody")
+                            ?? playerTeam.transform;
+                        Vector3 reportedPos = evalTransform.position;
+                        if (IsFinitePosition(reportedPos))
+                        {
+                            gate.RequestAuthoritativeRecoveryServerRpc(reportedPos);
+                            return;
+                        }
+                    }
+                }
+
                 gate.ExecuteLocalTeleport(pos, rot);
                 if (notifyOwnerRecoveryFx && IsOnlineSession() && no != null && no.IsOwner)
                     gate.NotifyOwnerRespawnFxServerRpc(pos);

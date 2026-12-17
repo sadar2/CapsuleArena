@@ -51,6 +51,8 @@ public sealed class NetworkPlayerInputGate : NetworkBehaviour
     private bool _hasNetworkPose;
     private float _serverLastHostTeleportTime = -10f;
     private float _serverLastRecoveryFxTime = -10f;
+    private float _serverLastOwnerTeleportPoseTime = -10f;
+    private Gameplay.Match.PlayerTeam _cachedTeam;
 
     private void Awake()
     {
@@ -260,6 +262,28 @@ public sealed class NetworkPlayerInputGate : NetworkBehaviour
     }
 
     /// <summary>
+    /// Indica en el servidor si hubo un teletransporte reciente del jugador confirmado físicamente
+    /// (orden del servidor o salto de pose válido del propietario), sin depender del RPC audiovisual.
+    /// </summary>
+    public bool HasRecentPhysicalTeleport(float windowSeconds)
+    {
+        float now = Time.unscaledTime;
+        return (now - _serverLastHostTeleportTime) < windowSeconds
+            || (now - _serverLastOwnerTeleportPoseTime) < windowSeconds;
+    }
+
+    /// <summary>
+    /// Devuelve la posición más reciente confirmada físicamente para el watchdog del servidor,
+    /// usando la última pose finita recibida del propietario en lugar de la pose interpolada con retraso.
+    /// </summary>
+    public Vector3 GetServerEvaluationPosition(Transform fallback)
+    {
+        if (IsServer && !IsOwner && _hasNetworkPose && IsFinite(_netPos.Value))
+            return _netPos.Value;
+        return fallback != null ? fallback.position : transform.position;
+    }
+
+    /// <summary>
     /// RPC emitido desde el servidor hacia todos los participantes para el teletransporte autoritativo.
     /// Todos reproducen el efecto audiovisual de respawn y únicamente el propietario aplica el teletransporte local.
     /// </summary>
@@ -290,7 +314,7 @@ public sealed class NetworkPlayerInputGate : NetworkBehaviour
             return;
 
         var mgr = Gameplay.Match.PlayerRespawnManager.ResolveActive();
-        var pt = GetComponentInChildren<Gameplay.Match.PlayerTeam>(true);
+        var pt = ResolvePlayerTeam();
         if (mgr == null || pt == null || !mgr.TryGetExpectedSpawnPosition(pt, out Vector3 expectedPos))
             return;
 
@@ -305,6 +329,52 @@ public sealed class NetworkPlayerInputGate : NetworkBehaviour
     private void PlayRespawnFxClientRpc(Vector3 pos)
     {
         PlayRespawnFxLocal(pos);
+    }
+
+    /// <summary>
+    /// Solicita al Host la recuperación autoritativa cuando el cliente propietario porta el balón,
+    /// permitiendo liberar la posesión sin lanzamiento antes de teletransportar al jugador.
+    /// </summary>
+    [ServerRpc]
+    public void RequestAuthoritativeRecoveryServerRpc(Vector3 reportedPos, ServerRpcParams rpcParams = default)
+    {
+        if (!IsSpawned || rpcParams.Receive.SenderClientId != OwnerClientId)
+            return;
+
+        if ((Time.unscaledTime - _serverLastHostTeleportTime) < 1.0f)
+            return;
+
+        if (Gameplay.Match.GameStateManager.IsFrozenNow
+            || (Gameplay.Match.GameStateManager.Instance != null && Gameplay.Match.GameStateManager.Instance.IsPaused))
+            return;
+
+        var carry = GetComponentInChildren<PlayerBallCarry>(true);
+        if (carry == null || !carry.IsHolding)
+            return;
+
+        var mgr = Gameplay.Match.PlayerRespawnManager.ResolveActive();
+        var pt = ResolvePlayerTeam();
+        if (mgr == null || pt == null)
+            return;
+
+        if (!mgr.TryGetPlayBounds(out float minX, out float maxX, out float minZ, out float maxZ))
+            return;
+
+        bool serverOut = mgr.IsOutOfBounds(GetServerEvaluationPosition(_syncTransform), minX, maxX, minZ, maxZ, 1.0f, -4.0f);
+        if (!serverOut)
+        {
+            // Una posición no finita reportada por el cliente no se acepta por sí sola como prueba autoritativa
+            if (!IsFinite(reportedPos))
+                return;
+
+            if (!mgr.IsOutOfBounds(reportedPos, minX, maxX, minZ, maxZ, 1.0f, -4.0f))
+                return;
+
+            if (_hasNetworkPose && IsFinite(_netPos.Value) && (_netPos.Value - reportedPos).sqrMagnitude > 144f)
+                return;
+        }
+
+        mgr.RespawnPlayer(pt);
     }
 
     private static void PlayRespawnFxLocal(Vector3 pos)
@@ -371,6 +441,11 @@ public sealed class NetworkPlayerInputGate : NetworkBehaviour
         else
         {
             _hasNetworkPose = true;
+            if (IsServer)
+            {
+                _netPos.Value = pos;
+                _netRot.Value = rot;
+            }
             ApplyPose(pos, rot, instant: true);
         }
     }
@@ -449,8 +524,16 @@ public sealed class NetworkPlayerInputGate : NetworkBehaviour
     /// <summary>
     /// Resuelve el transform y Rigidbody especÃ­fico de la cÃ¡psula fÃ­sica del jugador a sincronizar.
     /// </summary>
+    private Gameplay.Match.PlayerTeam ResolvePlayerTeam()
+    {
+        if (_cachedTeam == null)
+            _cachedTeam = GetComponentInChildren<Gameplay.Match.PlayerTeam>(true);
+        return _cachedTeam;
+    }
+
     private void ResolveSyncTarget()
     {
+        ResolvePlayerTeam();
         var motor = GetComponentInChildren<PlayerMotor>(true);
         if (motor != null)
         {
@@ -496,8 +579,40 @@ public sealed class NetworkPlayerInputGate : NetworkBehaviour
     [ServerRpc]
     private void SubmitPoseServerRpc(Vector3 pos, Quaternion rot)
     {
+        if (!IsFinite(pos) || !IsFinite(rot))
+            return;
+
+        var mgr = Gameplay.Match.PlayerRespawnManager.ResolveActive();
+        var pt = ResolvePlayerTeam();
+        if (mgr != null && pt != null && mgr.TryGetPlayBounds(out float minX, out float maxX, out float minZ, out float maxZ))
+        {
+            bool wasOutOfBounds = _hasNetworkPose
+                && mgr.IsOutOfBounds(_netPos.Value, minX, maxX, minZ, maxZ, 1.0f, -4.0f);
+
+            // Confirmación física: únicamente si venía de fuera de límites y aterriza en su punto de spawn
+            if (wasOutOfBounds
+                && !mgr.IsOutOfBounds(pos, minX, maxX, minZ, maxZ, 1.0f, -4.0f)
+                && mgr.TryGetExpectedSpawnPosition(pt, out Vector3 expectedSpawn)
+                && (pos - expectedSpawn).sqrMagnitude <= 0.25f)
+            {
+                _serverLastOwnerTeleportPoseTime = Time.unscaledTime;
+                ApplyPose(pos, rot, instant: true);
+            }
+        }
+
         _netPos.Value = pos;
         _netRot.Value = rot;
+        _hasNetworkPose = true;
+    }
+
+    private static bool IsFinite(Vector3 v)
+    {
+        return float.IsFinite(v.x) && float.IsFinite(v.y) && float.IsFinite(v.z);
+    }
+
+    private static bool IsFinite(Quaternion q)
+    {
+        return float.IsFinite(q.x) && float.IsFinite(q.y) && float.IsFinite(q.z) && float.IsFinite(q.w);
     }
 
     /// <summary>
@@ -505,6 +620,12 @@ public sealed class NetworkPlayerInputGate : NetworkBehaviour
     /// </summary>
     private void ApplyPose(Vector3 targetPos, Quaternion targetRot, bool instant)
     {
+        if (!IsFinite(targetPos) || !IsFinite(targetRot) || _syncTransform == null)
+            return;
+
+        if (!IsFinite(_syncTransform.position) || (_syncBody != null && !IsFinite(_syncBody.position)))
+            instant = true;
+
         if (instant)
         {
             if (_syncBody != null && _syncBody.isKinematic)
