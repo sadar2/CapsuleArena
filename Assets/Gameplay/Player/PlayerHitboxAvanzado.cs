@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using Gameplay.Match;
 
@@ -52,6 +53,26 @@ public sealed class PlayerHitboxAvanzado : MonoBehaviour
 
     private Vector3 aimDir;
     private HitType hitType;
+
+    private struct IgnoreEntry
+    {
+        public Collider playerCol;
+        public Collider ballCol;
+        public float deadline;
+        public int generation;
+    }
+
+    private static readonly Dictionary<(int, int), IgnoreEntry> ActiveIgnores = new();
+    private static readonly List<(int, int)> CleanupKeysBuffer = new();
+    private static int _nextIgnoreGeneration;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetHitIgnoreState()
+    {
+        ActiveIgnores.Clear();
+        CleanupKeysBuffer.Clear();
+        _nextIgnoreGeneration = 0;
+    }
 
     /// <summary>
     /// Configura el CapsuleCollider en modo Trigger y lo desactiva inicialmente.
@@ -229,11 +250,12 @@ public sealed class PlayerHitboxAvanzado : MonoBehaviour
         }
         else
         {
-            // Golpe normal: ignorar colisión física brevemente para permitir que el balón salga despedido sin empujar la cápsula
-            var playerCol = motor != null ? motor.GetComponentInChildren<Collider>() : null;
-            if (playerCol != null && other != null && !playerCol.isTrigger && !other.isTrigger)
+            // En Guest se aplica protección inmediata durante el RTT; en Local y Host la aplica BallController.ApplyHitLocal antes de Launch
+            var nm = Unity.Netcode.NetworkManager.Singleton;
+            if (nm != null && nm.IsListening && !nm.IsServer)
             {
-                StartCoroutine(TemporarilyIgnoreCollision(playerCol, other, 0.25f));
+                var playerCol = FindSolidPlayerCollider(motor);
+                BeginTemporaryHitIgnore(ball, playerCol, other, 0.25f);
             }
         }
 
@@ -247,13 +269,155 @@ public sealed class PlayerHitboxAvanzado : MonoBehaviour
         if (debugLogs) Debug.Log($"[HitboxAdv] HIT {hitType} -> {ball.name}");
     }
 
-    private System.Collections.IEnumerator TemporarilyIgnoreCollision(Collider c1, Collider c2, float duration)
+    /// <summary>
+    /// Localiza el collider sólido activo del jugador descartando triggers, deshabilitados e inactivos.
+    /// </summary>
+    public static Collider FindSolidPlayerCollider(Component playerRoot)
     {
-        if (c1 == null || c2 == null) yield break;
-        Physics.IgnoreCollision(c1, c2, true);
-        yield return new WaitForSeconds(duration);
-        if (c1 != null && c2 != null)
-            Physics.IgnoreCollision(c1, c2, false);
+        if (playerRoot == null)
+            return null;
+
+        var rootCol = playerRoot.GetComponent<Collider>();
+        if (IsValidSolidCollider(rootCol))
+            return rootCol;
+
+        var cols = playerRoot.GetComponentsInChildren<Collider>(true);
+        for (int i = 0; i < cols.Length; i++)
+        {
+            if (IsValidSolidCollider(cols[i]))
+                return cols[i];
+        }
+
+        return null;
+    }
+
+    private static bool IsValidSolidCollider(Collider c)
+    {
+        return c != null && c.enabled && !c.isTrigger && c.gameObject.activeInHierarchy;
+    }
+
+    /// <summary>
+    /// Indica si existe una protección temporal de golpe vigente para la pareja jugador-balón.
+    /// </summary>
+    public static bool HasActiveHitIgnore(Collider c1, Collider c2)
+    {
+        if (c1 == null || c2 == null)
+            return false;
+        return ActiveIgnores.TryGetValue(MakeColliderPairKey(c1, c2), out var entry)
+            && Time.time < entry.deadline;
+    }
+
+    /// <summary>
+    /// Activa o extiende la supresión temporal de colisiones entre el collider sólido del jugador y el balón.
+    /// </summary>
+    public static void BeginTemporaryHitIgnore(MonoBehaviour coroutineHost, Collider playerCol, Collider ballCol, float duration)
+    {
+        if (playerCol == null || ballCol == null || playerCol.isTrigger || ballCol.isTrigger || duration <= 0f)
+            return;
+
+        Physics.IgnoreCollision(playerCol, ballCol, true);
+
+        var key = MakeColliderPairKey(playerCol, ballCol);
+        float newDeadline = Time.time + duration;
+
+        if (ActiveIgnores.TryGetValue(key, out var existing))
+        {
+            if (newDeadline > existing.deadline)
+            {
+                existing.deadline = newDeadline;
+                ActiveIgnores[key] = existing;
+            }
+            return;
+        }
+
+        if (coroutineHost == null || !coroutineHost.isActiveAndEnabled)
+            return;
+
+        int token = ++_nextIgnoreGeneration;
+        ActiveIgnores[key] = new IgnoreEntry
+        {
+            playerCol = playerCol,
+            ballCol = ballCol,
+            deadline = newDeadline,
+            generation = token
+        };
+
+        coroutineHost.StartCoroutine(TemporarilyIgnoreCollision(key, token));
+    }
+
+    /// <summary>
+    /// Limpia las protecciones temporales asociadas al balón al desactivarse o destruirse,
+    /// restaurando colisiones cuando no exista una protección activa de posesión (ERR-18.2).
+    /// </summary>
+    public static void ClearTemporaryHitIgnoresForBall(Collider ballCol)
+    {
+        if (ballCol == null || ActiveIgnores.Count == 0)
+            return;
+
+        CleanupKeysBuffer.Clear();
+        foreach (var kv in ActiveIgnores)
+        {
+            if (kv.Value.ballCol == ballCol || kv.Value.ballCol == null || kv.Value.playerCol == null)
+                CleanupKeysBuffer.Add(kv.Key);
+        }
+
+        for (int i = 0; i < CleanupKeysBuffer.Count; i++)
+        {
+            var key = CleanupKeysBuffer[i];
+            if (!ActiveIgnores.TryGetValue(key, out var entry))
+                continue;
+
+            ActiveIgnores.Remove(key);
+            if (entry.playerCol != null && entry.ballCol != null
+                && !IsCarryCollisionProtected(entry.playerCol, entry.ballCol))
+            {
+                Physics.IgnoreCollision(entry.playerCol, entry.ballCol, false);
+            }
+        }
+        CleanupKeysBuffer.Clear();
+    }
+
+    private static (int, int) MakeColliderPairKey(Collider c1, Collider c2)
+    {
+        int id1 = c1.GetInstanceID();
+        int id2 = c2.GetInstanceID();
+        return id1 <= id2 ? (id1, id2) : (id2, id1);
+    }
+
+    private static bool IsCarryCollisionProtected(Collider playerCol, Collider ballCol)
+    {
+        var carry = playerCol != null ? playerCol.GetComponentInParent<PlayerBallCarry>() : null;
+        if (carry != null && carry.IsBallCollisionProtected(ballCol))
+            return true;
+
+        var ball = ballCol != null ? ballCol.GetComponentInParent<BallController>() : null;
+        return ball != null && ball.IsCarried && carry != null && ball.Carrier == carry;
+    }
+
+    private static System.Collections.IEnumerator TemporarilyIgnoreCollision((int, int) key, int token)
+    {
+        while (ActiveIgnores.TryGetValue(key, out var entry) && entry.generation == token)
+        {
+            if (entry.playerCol == null || entry.ballCol == null)
+                break;
+
+            float remaining = entry.deadline - Time.time;
+            if (remaining <= 0f)
+                break;
+
+            yield return new WaitForSeconds(remaining);
+        }
+
+        if (!ActiveIgnores.TryGetValue(key, out var finalEntry) || finalEntry.generation != token)
+            yield break;
+
+        ActiveIgnores.Remove(key);
+
+        if (finalEntry.playerCol != null && finalEntry.ballCol != null
+            && !IsCarryCollisionProtected(finalEntry.playerCol, finalEntry.ballCol))
+        {
+            Physics.IgnoreCollision(finalEntry.playerCol, finalEntry.ballCol, false);
+        }
     }
 
     /// <summary>

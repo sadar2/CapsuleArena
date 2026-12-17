@@ -67,6 +67,7 @@ public sealed class PlayerBallCarry : MonoBehaviour
     private float _readyAt;
     private Collider _playerCol;
     private Collider _ballCol;
+    private Collider _deferredRestoreBallCol;
     private GameStateManager _gsm;
     private bool _watchRemoteRelease;
 
@@ -84,6 +85,24 @@ public sealed class PlayerBallCarry : MonoBehaviour
     /// Consultado por PlayerHitboxAvanzado al detectar una colisión con el balón.
     /// </summary>
     public bool CanGrab => _held == null && !_remoteHolding && Time.time >= _readyAt;
+
+    /// <summary>
+    /// Indica si la pareja jugador-balón tiene activa una protección de colisión por captura o liberación diferida.
+    /// </summary>
+    public bool IsBallCollisionProtected(Collider ballCol)
+    {
+        if (ballCol == null)
+            return false;
+
+        if (_held != null && _ballCol == ballCol)
+            return true;
+
+        if (_deferredRestoreBallCol == ballCol)
+            return true;
+
+        return _remoteIgnoredBallCol == ballCol
+            && (_remoteHolding || _pendingGrabProtection || _pendingRemoteRestore);
+    }
 
     /// <summary>
     /// Indica si el jugador tiene actualmente el balón en posesión activa (local/Host o confirmada en Guest).
@@ -249,7 +268,8 @@ public sealed class PlayerBallCarry : MonoBehaviour
             if (ballCol == null || _playerCol == null)
                 return;
 
-            if (_remoteIgnoredBallCol != null && _remoteIgnoredBallCol != ballCol)
+            if (_remoteIgnoredBallCol != null && _remoteIgnoredBallCol != ballCol
+                && !PlayerHitboxAvanzado.HasActiveHitIgnore(_playerCol, _remoteIgnoredBallCol))
                 Physics.IgnoreCollision(_playerCol, _remoteIgnoredBallCol, false);
 
             _remoteIgnoredBallCol = ballCol;
@@ -257,7 +277,7 @@ public sealed class PlayerBallCarry : MonoBehaviour
         }
         else if (_remoteIgnoredBallCol != null)
         {
-            if (_playerCol != null)
+            if (_playerCol != null && !PlayerHitboxAvanzado.HasActiveHitIgnore(_playerCol, _remoteIgnoredBallCol))
                 Physics.IgnoreCollision(_playerCol, _remoteIgnoredBallCol, false);
             _remoteIgnoredBallCol = null;
         }
@@ -399,10 +419,12 @@ public sealed class PlayerBallCarry : MonoBehaviour
             }
         }
 
-        // Restauración segura de colisión en Guest: solo cuando no exista solapamiento físico con el portador
+        // Restauración segura de colisión en Guest: solo cuando no exista solapamiento físico ni protección de golpe vigente
         if (_pendingRemoteRestore && !_remoteHolding && !_pendingGrabProtection && Time.time >= _remoteRestoreEarliestTime)
         {
-            if (_remoteIgnoredBallCol == null || !IsBallOverlappingPlayer(_remoteIgnoredBallCol))
+            if (_remoteIgnoredBallCol == null
+                || (!IsBallOverlappingPlayer(_remoteIgnoredBallCol)
+                    && !PlayerHitboxAvanzado.HasActiveHitIgnore(_playerCol, _remoteIgnoredBallCol)))
             {
                 SetRemoteBallCollisionIgnored(null, false);
                 _pendingRemoteRestore = false;
@@ -473,14 +495,7 @@ public sealed class PlayerBallCarry : MonoBehaviour
     /// </summary>
     private Collider FindSolidCollider()
     {
-        var cols = GetComponentsInChildren<Collider>(true);
-        for (int i = 0; i < cols.Length; i++)
-        {
-            if (cols[i] != null && cols[i].enabled && !cols[i].isTrigger)
-                return cols[i];
-        }
-
-        return GetComponent<Collider>();
+        return PlayerHitboxAvanzado.FindSolidPlayerCollider(this);
     }
 
     /// <summary>
@@ -535,7 +550,7 @@ public sealed class PlayerBallCarry : MonoBehaviour
         {
             if (throwBall)
                 StartCoroutine(RestoreCollisionDeferred(_playerCol, _ballCol, 0.35f));
-            else
+            else if (!PlayerHitboxAvanzado.HasActiveHitIgnore(_playerCol, _ballCol))
                 Physics.IgnoreCollision(_playerCol, _ballCol, false);
         }
         _ballCol = null;
@@ -550,9 +565,21 @@ public sealed class PlayerBallCarry : MonoBehaviour
 
     private System.Collections.IEnumerator RestoreCollisionDeferred(Collider c1, Collider c2, float delay)
     {
-        if (c1 == null || c2 == null) yield break;
+        _deferredRestoreBallCol = c2;
+        if (c1 == null || c2 == null)
+        {
+            _deferredRestoreBallCol = null;
+            yield break;
+        }
+
         yield return new WaitForSeconds(delay);
-        if (c1 != null && c2 != null)
+        while (c1 != null && c2 != null && PlayerHitboxAvanzado.HasActiveHitIgnore(c1, c2))
+            yield return null;
+
+        if (_deferredRestoreBallCol == c2)
+            _deferredRestoreBallCol = null;
+
+        if (c1 != null && c2 != null && !IsBallCollisionProtected(c2))
             Physics.IgnoreCollision(c1, c2, false);
     }
 
@@ -563,6 +590,12 @@ public sealed class PlayerBallCarry : MonoBehaviour
     {
         if (_held != null)
             EndCarry(false, Vector3.zero, 0f, applyCooldown: false);
+        if (_deferredRestoreBallCol != null)
+        {
+            if (_playerCol != null && !PlayerHitboxAvanzado.HasActiveHitIgnore(_playerCol, _deferredRestoreBallCol))
+                Physics.IgnoreCollision(_playerCol, _deferredRestoreBallCol, false);
+            _deferredRestoreBallCol = null;
+        }
         ClearRemoteCarryStateImmediate();
     }
 }

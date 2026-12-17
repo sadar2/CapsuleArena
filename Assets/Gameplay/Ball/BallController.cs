@@ -60,6 +60,7 @@ public sealed class BallController : MonoBehaviour
     private PlayerBallCarry _carrier;
     private bool _carried;
     private Vector3 _preCollisionVelocity;
+    private Collider _selfCollider;
 
     [Header("Player Impact Knockback")]
     [Tooltip("Velocidad de referencia por defecto tras QuickHit (12 m/s).")]
@@ -88,6 +89,7 @@ public sealed class BallController : MonoBehaviour
     private void Awake()
     {
         if (!rb) rb = GetComponent<Rigidbody>();
+        _selfCollider = GetComponent<Collider>();
         UnlockBallRotation();
         if (GetComponent<ArenaHazardBallDriver>() == null)
             gameObject.AddComponent<ArenaHazardBallDriver>();
@@ -97,6 +99,13 @@ public sealed class BallController : MonoBehaviour
         var nm = NetworkManager.Singleton;
         if (nm != null && nm.IsListening && !nm.IsServer)
             SetNetworkSimulationAuthority(false);
+    }
+
+    private void OnDisable()
+    {
+        if (_selfCollider == null)
+            _selfCollider = GetComponent<Collider>();
+        PlayerHitboxAvanzado.ClearTemporaryHitIgnoresForBall(_selfCollider);
     }
 
     /// <summary>
@@ -262,6 +271,14 @@ public sealed class BallController : MonoBehaviour
                 timeBelowStopThreshold = 0f;
             }
             return;
+        }
+
+        if (hitter != null)
+        {
+            if (_selfCollider == null)
+                _selfCollider = GetComponent<Collider>();
+            Collider hitterCol = PlayerHitboxAvanzado.FindSolidPlayerCollider(hitter);
+            PlayerHitboxAvanzado.BeginTemporaryHitIgnore(this, hitterCol, _selfCollider, 0.25f);
         }
 
         Launch(direction, speed);
