@@ -347,6 +347,7 @@ MonoBehaviour:
   hitboxStrong: {fileID: 8549442243025247877}
   lightWindow: 0.14
   strongWindow: 0.08
+  attackCooldown: 0.25
   inputBuffer: 0.1
   debugLogs: 0
 --- !u!1 &1486405552882588100
@@ -1854,7 +1855,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6210486633054630971}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.000000028647449, y: -0.27568245, z: 0.000000008215978, w: 0.96124876}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 1.107, y: 2.01, z: -2.3100004}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -2038,7 +2039,7 @@ GameObject:
   - component: {fileID: 6005512522625344686}
   - component: {fileID: 8629028413116270369}
   - component: {fileID: 7302765668480168382}
-  - component: {fileID: 9161803625192400465}
+  - component: {fileID: 4216037841519919389}
   - component: {fileID: 3825583081965835478}
   m_Layer: 0
   m_Name: CM_ShoulderPerson
@@ -2055,7 +2056,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7976038297830540635}
   serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0.2756825, z: -0, w: 0.96124876}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 1.1070001, y: 2.01, z: -2.3100014}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -2131,7 +2132,7 @@ MonoBehaviour:
     CameraRadius: 0.2
     DampingIntoCollision: 0
     DampingFromCollision: 0.5
---- !u!114 &9161803625192400465
+--- !u!114 &4216037841519919389
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2140,26 +2141,10 @@ MonoBehaviour:
   m_GameObject: {fileID: 7976038297830540635}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f38bda98361e1de48a4ca2bd86ea3c17, type: 3}
+  m_Script: {fileID: 11500000, guid: 4afa82ae3200b82408d605c3dbdd1e38, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Unity.Cinemachine::Unity.Cinemachine.CinemachineRotationComposer
-  Composition:
-    ScreenPosition: {x: 0, y: 0}
-    DeadZone:
-      Enabled: 0
-      Size: {x: 0.2, y: 0.2}
-    HardLimits:
-      Enabled: 0
-      Size: {x: 0.8, y: 0.8}
-      Offset: {x: 0, y: 0}
-  CenterOnActivate: 1
-  TargetOffset: {x: 0, y: 0, z: 0}
-  Damping: {x: 0.5, y: 0.5}
-  Lookahead:
-    Enabled: 0
-    Time: 0
-    Smoothing: 0
-    IgnoreY: 0
+  m_EditorClassIdentifier: Unity.Cinemachine::Unity.Cinemachine.CinemachineRotateWithFollowTarget
+  Damping: 0
 --- !u!114 &3825583081965835478
 MonoBehaviour:
   m_ObjectHideFlags: 0
