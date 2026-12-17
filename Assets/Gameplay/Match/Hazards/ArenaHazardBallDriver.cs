@@ -31,11 +31,11 @@ namespace Gameplay.Match.Hazards
     [RequireComponent(typeof(Rigidbody))]
     public sealed class ArenaHazardBallDriver : MonoBehaviour
     {
-        [Tooltip("Sistema de partÃ­culas para el efecto de humo de fuego en la pelota.")]
+        [Tooltip("Sistema de partículas para el efecto de humo de fuego en la pelota.")]
         [SerializeField] private ParticleSystem smokeParticles;
         [Tooltip("Renderer de la malla de la pelota donde se aplican los materiales de los peligros.")]
         [SerializeField] private Renderer ballRenderer;
-        [Tooltip("Factor de escala del emisor de partÃ­culas de humo de fuego.")]
+        [Tooltip("Factor de escala del emisor de partículas de humo de fuego.")]
         [SerializeField] private float fireSmokeScale = 1.35f;
 
         private GameObject _dustRoot;

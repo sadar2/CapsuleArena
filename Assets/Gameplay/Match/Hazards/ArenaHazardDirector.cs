@@ -65,31 +65,31 @@ namespace Gameplay.Match.Hazards
             [Tooltip("Duración máxima en segundos de una pausa entre oleadas (calma).")]
             public float windPauseDurationMax = 5.5f;
 
-            [Header("Escenario â€” piedras")]
+            [Header("Escenario — piedras")]
             [Tooltip("Probabilidad de caer el primer segundo. Sube cada segundo sin caer.")]
             [Range(0f, 1f)] public float rockTripChance = 0.12f;
-            [Tooltip("Probabilidad extra de caÃ­da si el equipo va liderando el marcador.")]
+            [Tooltip("Probabilidad extra de caída si el equipo va liderando el marcador.")]
             [Range(0f, 1f)] public float rockTripChanceLeaderBonus = 0.04f;
-            [Tooltip("CuÃ¡nto sube la probabilidad cada segundo que aguanta sin caer.")]
+            [Tooltip("Cuánto sube la probabilidad cada segundo que aguanta sin caer.")]
             [Range(0f, 1f)] public float rockTripChanceRampPerSecond = 0.03f;
-            [Tooltip("LÃ­mite mÃ¡ximo de probabilidad acumulada de tropiezo.")]
+            [Tooltip("Límite máximo de probabilidad acumulada de tropiezo.")]
             [Range(0f, 1f)] public float rockTripChanceMax = 0.28f;
             [Tooltip("Probabilidad de caer al intentar saltar desde el suelo o al aterrizar durante el terremoto (34%).")]
             [Range(0f, 1f)] public float rockJumpTripChance = 0.34f;
             [Tooltip("Intervalo en segundos entre evaluaciones de tropiezo para un jugador en tierra.")]
             public float rockTripInterval = 1.8f;
-            [Tooltip("Fuerza fÃ­sica de caÃ­da o impulso al tropezar.")]
+            [Tooltip("Fuerza física de caída o impulso al tropezar.")]
             public float rockTripForce = 8f;
-            [Tooltip("DuraciÃ³n en segundos que el avatar permanece derribado e inmovilizado en el suelo.")]
+            [Tooltip("Duración en segundos que el avatar permanece derribado e inmovilizado en el suelo.")]
             public float rockKnockdownSeconds = 1f;
 
-            [Header("Escenario â€” hielo")]
-            [Tooltip("Acelerar / girar sobre hielo. MÃ¡s bajo = mÃ¡s inercia.")]
+            [Header("Escenario — hielo")]
+            [Tooltip("Acelerar / girar sobre hielo. Más bajo = más inercia.")]
             public float iceAccelerationMultiplier = 0.07f;
-            [Tooltip("Frenar al soltar el stick. MÃ¡s bajo = se desliza mÃ¡s.")]
+            [Tooltip("Frenar al soltar el stick. Más bajo = se desliza más.")]
             public float iceBrakeMultiplier = 0.03f;
 
-            [Header("Escenario â€” inundaciÃ³n")]
+            [Header("Escenario — inundación")]
             [Tooltip("Multiplicador de salto bajo el agua.")]
             public float floodJumpMultiplier = 0.5f;
             [Tooltip("Multiplicador de velocidad de desplazamiento sobre el agua.")]
@@ -102,15 +102,15 @@ namespace Gameplay.Match.Hazards
             public float windAcceleration = 12f;
             [Tooltip("Multiplicador del empuje de viento sobre la pelota.")]
             public float windBallScale = 0.5f;
-            [Tooltip("Velocidad de deriva con viento. Sin caminar contra Ã©l, te arrastra.")]
+            [Tooltip("Velocidad de deriva con viento. Sin caminar contra él, te arrastra.")]
             public float windDriftSpeed = 5f;
             [Tooltip("Multiplicador de salto en baja gravedad.")]
             public float lowGravityJumpMultiplier = 1.45f;
             [Tooltip("Multiplicador de gravedad efectiva sobre los cuerpos.")]
             public float lowGravityBodyMultiplier = 0.45f;
-            [Tooltip("Velocidad base bajo efecto de bebida energÃ©tica.")]
+            [Tooltip("Velocidad base bajo efecto de bebida energética.")]
             public float energyAlwaysSprintMultiplier = 1.5f;
-            [Tooltip("Multiplicador si se pulsa esprint con bebida energÃ©tica.")]
+            [Tooltip("Multiplicador si se pulsa esprint con bebida energética.")]
             public float energyPressedSprintMultiplier = 2f;
             [Tooltip("Multiplicador de esprint normal.")]
             public float normalSprintMultiplier = 1.5f;
@@ -118,7 +118,7 @@ namespace Gameplay.Match.Hazards
             [Header("Pelota")]
             [Tooltip("Incremento de velocidad por golpe en pelota de hierro.")]
             public float ironSpeedPerHit = 3.5f;
-            [Tooltip("Velocidad mÃ¡xima alcanzable por la pelota de hierro.")]
+            [Tooltip("Velocidad máxima alcanzable por la pelota de hierro.")]
             public float ironMaxSpeed = 38f;
             [Tooltip("Decaimiento de velocidad en hierro al rebotar contra superficies.")]
             public float ironDecayOnSurface = 0.82f;
@@ -126,27 +126,27 @@ namespace Gameplay.Match.Hazards
             public float ironDecayPerSecond = 0.15f;
             [Tooltip("Multiplicador de retroceso recibido por quien intente golpear hierro a alta velocidad.")]
             public float ironKnockbackScale = 0.55f;
-            [Tooltip("DuraciÃ³n del efecto de ceguera en pantalla por pelota de fuego.")]
+            [Tooltip("Duración del efecto de ceguera en pantalla por pelota de fuego.")]
             public float fireScreenSeconds = 1.8f;
             [Tooltip("Radio de alcance de la onda expansiva en pelota explosiva.")]
             public float explosiveRadius = 12f;
-            [Tooltip("Fuerza de empuje de la explosiÃ³n.")]
+            [Tooltip("Fuerza de empuje de la explosión.")]
             public float explosiveForce = 42f;
-            [Tooltip("Sesgo de elevaciÃ³n vertical para lanzar jugadores por los aires.")]
+            [Tooltip("Sesgo de elevación vertical para lanzar jugadores por los aires.")]
             public float explosiveUpBias = 8f;
-            [Tooltip("Tiempo de gracia inicial durante el cual la bomba no detona con quien la pateÃ³.")]
+            [Tooltip("Tiempo de gracia inicial durante el cual la bomba no detona con quien la pateó.")]
             public float explosiveArmIgnoreSeconds = 0.3f;
             [Tooltip("Factor de giro de la pelota.")]
             public float ballSpinScale = 1f;
 
-            [Header("Pelota â€” polvo al impactar (suelo/pared)")]
-            [Tooltip("DuraciÃ³n de la emisiÃ³n de partÃ­culas de polvo tras un impacto violento.")]
+            [Header("Pelota — polvo al impactar (suelo/pared)")]
+            [Tooltip("Duración de la emisión de partículas de polvo tras un impacto violento.")]
             public float impactDustDuration = 0.5f;
-            [Tooltip("Escala de las partÃ­culas de polvo.")]
+            [Tooltip("Escala de las partículas de polvo.")]
             public float impactDustScale = 0.67f;
-            [Tooltip("Velocidad mÃ­nima requerida en la pelota para generar polvo al colisionar.")]
+            [Tooltip("Velocidad mínima requerida en la pelota para generar polvo al colisionar.")]
             public float impactDustMinSpeed = 2.2f;
-            [Tooltip("Tiempo mÃ­nimo entre emisiones sucesivas de polvo.")]
+            [Tooltip("Tiempo mínimo entre emisiones sucesivas de polvo.")]
             public float impactDustCooldown = 0.12f;
         }
 

@@ -41,16 +41,16 @@ namespace Gameplay.Match
         [SerializeField] private PlayerRespawnManager playerRespawnManager;
 
         [Header("Timings")]
-        [Tooltip("DuraciÃ³n en segundos de la pausa de celebraciÃ³n tras un gol.")]
+        [Tooltip("Duración en segundos de la pausa de celebración tras un gol.")]
         [SerializeField] private float goalPauseSeconds = 0.75f;
 
         [Tooltip("Tiempo de gracia en segundos tras el saque neutral antes de reanudar el juego.")]
         [SerializeField] private float kickoffSeconds = 0.5f;
 
-        [Tooltip("Tiempo en segundos del letrero 'READY' en la cuenta atrÃ¡s.")]
+        [Tooltip("Tiempo en segundos del letrero 'READY' en la cuenta atrás.")]
         [SerializeField] private float introReadySeconds = 2f;
 
-        [Tooltip("Tiempo en segundos del letrero 'GO!' en la cuenta atrÃ¡s.")]
+        [Tooltip("Tiempo en segundos del letrero 'GO!' en la cuenta atrás.")]
         [SerializeField] private float introGoSeconds = 1f;
 
         [Header("Runtime")]

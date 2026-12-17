@@ -45,20 +45,20 @@ namespace CapsuleArena.Core.Audio
         menuName = "CapsuleArena/Audio/Music Catalog")]
     public sealed class MusicCatalog : ScriptableObject
     {
-        [Header("Paneles / menÃºs (Neon Arena Rush, â€¦)")]
-        [Tooltip("Pistas musicales asignadas a las pantallas de menÃº principal, login y configuraciÃ³n.")]
+        [Header("Paneles / menús (Neon Arena Rush, …)")]
+        [Tooltip("Pistas musicales asignadas a las pantallas de menú principal, login y configuración.")]
         public AudioClip[] menusClips;
 
-        [Header("Partida (Hard Training, MortalKombat, Vine a Ganar, â€¦)")]
+        [Header("Partida (Hard Training, MortalKombat, Vine a Ganar, …)")]
         [Tooltip("Pistas de combate e intensidad competitiva para las arenas de juego.")]
         public AudioClip[] matchClips;
 
-        [Header("Fin de partida (EndMatchResult, â€¦)")]
+        [Header("Fin de partida (EndMatchResult, …)")]
         [Tooltip("Clips de cierre o balance tras culminar el tiempo de juego.")]
         public AudioClip[] endMatchClips;
 
-        [Header("Rankings (VictoryMonument, â€¦)")]
-        [Tooltip("MÃºsica de ambientaciÃ³n para la pantalla de podio y lÃ­deres.")]
+        [Header("Rankings (VictoryMonument, …)")]
+        [Tooltip("Música de ambientación para la pantalla de podio y líderes.")]
         public AudioClip[] rankingsClips;
 
         private AudioClip _lockedMatchClip;

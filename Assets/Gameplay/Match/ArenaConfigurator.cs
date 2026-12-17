@@ -22,15 +22,15 @@ namespace Gameplay.Match
     public class ArenaConfigurator : MonoBehaviour
     {
         [Header("Scenario (Walls)")]
-        [Tooltip("Contenedor de paredes y lÃ­mites perimetrales para partidos 1vs1.")]
+        [Tooltip("Contenedor de paredes y límites perimetrales para partidos 1vs1.")]
         [SerializeField] private GameObject scenario1v1;
-        [Tooltip("Contenedor de paredes y lÃ­mites perimetrales ampliados para partidos 2vs2.")]
+        [Tooltip("Contenedor de paredes y límites perimetrales ampliados para partidos 2vs2.")]
         [SerializeField] private GameObject scenario2v2;
 
         [Header("Goals")]
-        [Tooltip("Contenedor de porterÃ­as situadas a distancia adecuada para 1vs1.")]
+        [Tooltip("Contenedor de porterías situadas a distancia adecuada para 1vs1.")]
         [SerializeField] private GameObject goals1v1;
-        [Tooltip("Contenedor de porterÃ­as situadas para el campo ampliado de 2vs2.")]
+        [Tooltip("Contenedor de porterías situadas para el campo ampliado de 2vs2.")]
         [SerializeField] private GameObject goals2v2;
 
         [Header("Play Area")]

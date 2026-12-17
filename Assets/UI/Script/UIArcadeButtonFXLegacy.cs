@@ -27,15 +27,15 @@ public class UIArcadeButtonFX : MonoBehaviour,
     IPointerUpHandler
 {
     [Header("Scale")]
-    [Tooltip("Escala alcanzada al posar el cursor sobre el botÃ³n.")]
+    [Tooltip("Escala alcanzada al posar el cursor sobre el botón.")]
     [SerializeField] private float hoverScale = 1.2f;
-    [Tooltip("Escala alcanzada al mantener presionado el botÃ³n.")]
+    [Tooltip("Escala alcanzada al mantener presionado el botón.")]
     [SerializeField] private float pressedScale = 0.9f;
-    [Tooltip("Velocidad de interpolaciÃ³n Lerp para la animaciÃ³n de tamaÃ±o.")]
+    [Tooltip("Velocidad de interpolación Lerp para la animación de tamaño.")]
     [SerializeField] private float scaleSpeed = 15f;
 
     [Header("Color")]
-    [Tooltip("Tinte de sombreado aplicado durante la pulsaciÃ³n.")]
+    [Tooltip("Tinte de sombreado aplicado durante la pulsación.")]
     [SerializeField] private Color pressedTint = new Color(0.6f, 0.6f, 0.6f, 1f);
 
     private Graphic graphic;

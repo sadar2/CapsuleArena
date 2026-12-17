@@ -54,7 +54,7 @@ namespace CapsuleArena.Core.Profile
         [Header("Runtime (solo lectura en Inspector)")]
         [Tooltip("Perfil del usuario activo cargado en memoria.")]
         [SerializeField] private UserProfile currentProfile;
-        [Tooltip("Indica si hay un perfil cargado vÃ¡lidamente.")]
+        [Tooltip("Indica si hay un perfil cargado válidamente.")]
         [SerializeField] private bool isLoaded;
 
         /// <summary>Perfil cargado del usuario actual (null si aÃºn no hay sesiÃ³n iniciada).</summary>
@@ -165,7 +165,7 @@ namespace CapsuleArena.Core.Profile
         {
             if (string.IsNullOrWhiteSpace(userId))
             {
-                Debug.LogError("[UserDataManager] userId vacÃ­o.");
+                Debug.LogError("[UserDataManager] userId vacío.");
                 return false;
             }
 
@@ -182,7 +182,7 @@ namespace CapsuleArena.Core.Profile
 
                     if (loaded == null)
                     {
-                        Debug.LogWarning($"[UserDataManager] JSON invÃ¡lido en {path}. Se crea perfil nuevo.");
+                        Debug.LogWarning($"[UserDataManager] JSON inválido en {path}. Se crea perfil nuevo.");
                         currentProfile = UserProfile.CreateNew(userId, fallbackDisplayName);
                         ApplyCatalogModelsIfNeeded(currentProfile, force: true);
                     }

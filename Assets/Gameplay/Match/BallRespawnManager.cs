@@ -31,19 +31,19 @@ namespace Gameplay.Match
         [SerializeField] private Rigidbody ballRb;
 
         [Header("Spawn Roots")]
-        [Tooltip("Contenedor cuyos hijos representan los puntos de saque vÃ¡lidos en modo 1vs1.")]
+        [Tooltip("Contenedor cuyos hijos representan los puntos de saque válidos en modo 1vs1.")]
         [SerializeField] private Transform spawns1v1Root;
-        [Tooltip("Contenedor cuyos hijos representan los puntos de saque vÃ¡lidos en modo 2vs2.")]
+        [Tooltip("Contenedor cuyos hijos representan los puntos de saque válidos en modo 2vs2.")]
         [SerializeField] private Transform spawns2v2Root;
 
         [Header("Settings")]
-        [Tooltip("Evita elegir consecutivamente el mismo punto de apariciÃ³n si hay mÃ¡s de un spawn disponible.")]
+        [Tooltip("Evita elegir consecutivamente el mismo punto de aparición si hay más de un spawn disponible.")]
         [SerializeField] private bool avoidImmediateRepeat = true;
-        [Tooltip("LÃ­mite superior en el eje Y. Si la pelota supera esta altura, se considera fuera de lÃ­mites y se reubica.")]
+        [Tooltip("Límite superior en el eje Y. Si la pelota supera esta altura, se considera fuera de límites y se reubica.")]
         [SerializeField] private float maxHeight = 10f;
-        [Tooltip("LÃ­mite inferior en el eje Y. Si la pelota cae por debajo de esta altura (abismo), se considera fuera y se reubica.")]
+        [Tooltip("Límite inferior en el eje Y. Si la pelota cae por debajo de esta altura (abismo), se considera fuera y se reubica.")]
         [SerializeField] private float minHeight = -4f;
-        [Tooltip("Intervalo mÃ­nimo de tiempo en segundos entre chequeos de fuera de lÃ­mites.")]
+        [Tooltip("Intervalo mínimo de tiempo en segundos entre chequeos de fuera de límites.")]
         [SerializeField] private float outOfBoundsCooldown = 0.6f;
 
         [Header("VFX")]

@@ -28,7 +28,7 @@ public sealed class ExitToMenuHandler : MonoBehaviour
     [SerializeField] private LocalPauseController pauseController;
 
     [Header("Scene")]
-    [Tooltip("Nombre de la escena de menÃº principal a cargar.")]
+    [Tooltip("Nombre de la escena de menú principal a cargar.")]
     [SerializeField] private string mainMenuSceneName = "Scene_MainMenu";
 
     /// <summary>Evento estÃ¡tico disparado justo antes de iniciar la rutina de salida.</summary>

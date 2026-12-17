@@ -16,7 +16,7 @@ namespace Gameplay.Match
         [Tooltip("Equipo al que pertenece este jugador.")]
         [SerializeField] private Team team = Team.TeamA;
 
-        [Tooltip("Ãndice de ranura competitiva (0 o 1 en 2v2).")]
+        [Tooltip("Índice de ranura competitiva (0 o 1 en 2v2).")]
         [SerializeField] private int slotIndex = 0;
 
         /// <summary>Equipo asignado.</summary>

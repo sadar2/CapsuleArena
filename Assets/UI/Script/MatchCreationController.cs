@@ -38,15 +38,15 @@ public class MatchCreationController : MonoBehaviour
     }
 
     [Header("Root donde buscar (PanelGameCreation recomendado)")]
-    [Tooltip("Transform raÃ­z para la resoluciÃ³n automÃ¡tica de contenedores.")]
+    [Tooltip("Transform raíz para la resolución automática de contenedores.")]
     [SerializeField] private Transform uiRoot;
 
     [Header("UI Containers (names)")]
-    [Tooltip("Nombre del contenedor con los paneles de selecciÃ³n local y online.")]
+    [Tooltip("Nombre del contenedor con los paneles de selección local y online.")]
     [SerializeField] private string creationContentName = "PanelCreationContent";
-    [Tooltip("Nombre del bloqueador de fondo cuando se abre la selecciÃ³n de inputs.")]
+    [Tooltip("Nombre del bloqueador de fondo cuando se abre la selección de inputs.")]
     [SerializeField] private string blockerName = "PanelBlocker";
-    [Tooltip("Nombre del panel de configuraciÃ³n de perifÃ©ricos locales.")]
+    [Tooltip("Nombre del panel de configuración de periféricos locales.")]
     [SerializeField] private string panelInputSelectionName = "PanelInputSelection";
 
     [Header("Buttons (names)")]
@@ -64,13 +64,13 @@ public class MatchCreationController : MonoBehaviour
     [SerializeField] private string panelOnlineName = "PanelCreationOnline";
 
     [Header("Mode images (names)")]
-    [Tooltip("Nombre del GameObject de la opciÃ³n 1 vs MÃ¡quina.")]
+    [Tooltip("Nombre del GameObject de la opción 1 vs Máquina.")]
     [SerializeField] private string img1vComputerName = "Image1vsComputer";
-    [Tooltip("Nombre del GameObject de la opciÃ³n 1 vs 1 Local.")]
+    [Tooltip("Nombre del GameObject de la opción 1 vs 1 Local.")]
     [SerializeField] private string imgLocal1v1Name = "Image1vs1";
-    [Tooltip("Nombre del GameObject de la opciÃ³n 1 vs 1 Online.")]
+    [Tooltip("Nombre del GameObject de la opción 1 vs 1 Online.")]
     [SerializeField] private string imgOnline1v1Name = "Image1vs1Online";
-    [Tooltip("Nombre del GameObject de la opciÃ³n 2 vs 2 Online.")]
+    [Tooltip("Nombre del GameObject de la opción 2 vs 2 Online.")]
     [SerializeField] private string imgOnline2v2Name = "Image2vs2Online";
 
     [Header("Tint")]
@@ -80,7 +80,7 @@ public class MatchCreationController : MonoBehaviour
     [Header("Online Room Panel")]
     [Tooltip("Referencia al controlador del panel de sala online.")]
     [SerializeField] private OnlineRoomPanelController onlineRoomPanelController;
-    [Tooltip("Nombre del GameObject del panel de sala online para resoluciÃ³n automÃ¡tica.")]
+    [Tooltip("Nombre del GameObject del panel de sala online para resolución automática.")]
     [SerializeField] private string panelOnlineRoomName = "PanelOnlineRoom";
 
     // Contenedores UI
@@ -659,7 +659,7 @@ public class MatchCreationController : MonoBehaviour
         if (t == null)
         {
             if (errorIfMissing)
-                Debug.LogError($"[MatchCreationController] No se encontrÃ³ '{name}' dentro de '{uiRoot.name}'.");
+                Debug.LogError($"[MatchCreationController] No se encontró '{name}' dentro de '{uiRoot.name}'.");
             return null;
         }
         return t.gameObject;

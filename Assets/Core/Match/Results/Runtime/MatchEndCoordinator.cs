@@ -28,7 +28,7 @@ namespace CapsuleArena.Core.Match.Results.Runtime
     public sealed class MatchEndCoordinator : MonoBehaviour
     {
         [Header("References")]
-        [Tooltip("Ejecutor del temporizador del cual se escucha la seÃ±al de tiempo agotado.")]
+        [Tooltip("Ejecutor del temporizador del cual se escucha la señal de tiempo agotado.")]
         [SerializeField] private LocalMatchTimerRunner timerRunner;
 
         [Header("Score Source (Optional)")]
@@ -42,7 +42,7 @@ namespace CapsuleArena.Core.Match.Results.Runtime
         [Header("Persistence")]
         [Tooltip("Si es true, guarda el acta cuando se agota el tiempo reglamentario.")]
         [SerializeField] private bool saveOnTimeExpired = true;
-        [Tooltip("Si es true, guarda el acta si el jugador sale voluntariamente al menÃº.")]
+        [Tooltip("Si es true, guarda el acta si el jugador sale voluntariamente al menú.")]
         [SerializeField] private bool saveOnExitToMenu = true;
 
         /// <summary>Evento emitido cuando el acta de partido ha sido persistida en disco con Ã©xito.</summary>

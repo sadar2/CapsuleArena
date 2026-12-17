@@ -25,27 +25,27 @@ using CapsuleArena.UI.Menus.Configuration;
 public class MainMenuController : MonoBehaviour
 {
     [Header("Root donde buscar (Canvas recomendado)")]
-    [Tooltip("Transform raÃ­z que contiene la jerarquÃ­a de paneles del menÃº principal.")]
+    [Tooltip("Transform raíz que contiene la jerarquía de paneles del menú principal.")]
     [SerializeField] private Transform uiRoot;
 
     [Header("Panel names")]
-    [Tooltip("Nombre del GameObject del panel principal del menÃº.")]
+    [Tooltip("Nombre del GameObject del panel principal del menú.")]
     [SerializeField] private string panelMainMenuName = "PanelMainMenu";
-    [Tooltip("Nombre del GameObject del panel de creaciÃ³n de partida.")]
+    [Tooltip("Nombre del GameObject del panel de creación de partida.")]
     [SerializeField] private string panelCreationName = "PanelGameCreation";
-    [Tooltip("Nombre del GameObject del modal de confirmaciÃ³n de salida.")]
+    [Tooltip("Nombre del GameObject del modal de confirmación de salida.")]
     [SerializeField] private string panelConfirmExitName = "PanelConfirmExit";
 
     [Header("Panels (auto-found)")]
     [Tooltip("Referencia resuelta en runtime al panel principal.")]
     [SerializeField] private GameObject panelMainMenu;
-    [Tooltip("Referencia resuelta en runtime al panel de creaciÃ³n.")]
+    [Tooltip("Referencia resuelta en runtime al panel de creación.")]
     [SerializeField] private GameObject panelCreationPanel;
     [Tooltip("Referencia resuelta en runtime al modal de salida.")]
     [SerializeField] private GameObject panelConfirmExit;
 
     [Header("Block MainMenu when ConfirmExit is open")]
-    [Tooltip("Nivel de transparencia (alpha) del menÃº cuando el modal de confirmaciÃ³n estÃ¡ activo.")]
+    [Tooltip("Nivel de transparencia (alpha) del menú cuando el modal de confirmación está activo.")]
     [SerializeField] private float blockedAlpha = 0.6f;
 
     /// <summary>CanvasGroup para inhabilitar clics en el menÃº principal cuando hay un popup modal.</summary>
@@ -140,7 +140,7 @@ public class MainMenuController : MonoBehaviour
             return;
         }
 
-        Debug.LogError("[MainMenuController] No hay ningÃºn Canvas con PanelMainMenu.");
+        Debug.LogError("[MainMenuController] No hay ningún Canvas con PanelMainMenu.");
     }
 
     /// <summary>
@@ -326,7 +326,7 @@ public class MainMenuController : MonoBehaviour
         var t = FindTransformDeep(root, name);
         if (t == null)
         {
-            Debug.LogError($"[MainMenuController] No se encontrÃ³ '{name}' dentro de '{root.name}'.");
+            Debug.LogError($"[MainMenuController] No se encontró '{name}' dentro de '{root.name}'.");
             return null;
         }
         return t.gameObject;

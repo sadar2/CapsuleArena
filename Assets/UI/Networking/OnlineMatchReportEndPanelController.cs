@@ -41,15 +41,15 @@ namespace CapsuleArena.UI.Networking
         public static OnlineMatchReportEndPanelController Instance { get; private set; }
 
         [Header("Root")]
-        [Tooltip("GameObject raÃ­z del panel de reporte.")]
+        [Tooltip("GameObject raíz del panel de reporte.")]
         [SerializeField] private GameObject panelRoot;
 
         [Header("Fondo / resultado equipo")]
-        [Tooltip("Imagen de fondo donde se proyecta el fondo temÃ¡tico de victoria o empate.")]
+        [Tooltip("Imagen de fondo donde se proyecta el fondo temático de victoria o empate.")]
         [SerializeField] private Image backgroundImage;
-        [Tooltip("GrÃ¡fico donde se proyecta la insignia del Equipo A (corona, perdedor o churro).")]
+        [Tooltip("Gráfico donde se proyecta la insignia del Equipo A (corona, perdedor o churro).")]
         [SerializeField] private Graphic teamAImage;
-        [Tooltip("GrÃ¡fico donde se proyecta la insignia del Equipo B.")]
+        [Tooltip("Gráfico donde se proyecta la insignia del Equipo B.")]
         [SerializeField] private Graphic teamBImage;
 
         [Header("Goles de equipo")]
@@ -71,7 +71,7 @@ namespace CapsuleArena.UI.Networking
         [SerializeField] private TMP_Text teamBPlayer1GoalsText;
 
         [Header("Volver")]
-        [Tooltip("BotÃ³n o grÃ¡fico interactivo para regresar al menÃº principal.")]
+        [Tooltip("Botón o gráfico interactivo para regresar al menú principal.")]
         [SerializeField] private Graphic returnButton;
 
         [Header("Chat opcional")]
@@ -79,9 +79,9 @@ namespace CapsuleArena.UI.Networking
         [SerializeField] private TMP_Text chatLogText;
         [Tooltip("Campo para escribir mensajes de chat tras el partido.")]
         [SerializeField] private TMP_InputField chatInput;
-        [Tooltip("BotÃ³n para enviar el mensaje de chat.")]
+        [Tooltip("Botón para enviar el mensaje de chat.")]
         [SerializeField] private Graphic sendChatImage;
-        [Tooltip("LÃ­mite de lÃ­neas retenidas en el chat.")]
+        [Tooltip("Límite de líneas retenidas en el chat.")]
         [SerializeField] private int maxChatLines = 40;
 
         private readonly StringBuilder _chatBuilder = new StringBuilder(2048);

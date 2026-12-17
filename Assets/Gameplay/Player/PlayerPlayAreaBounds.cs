@@ -24,13 +24,13 @@ using UnityEngine;
 /// </summary>
 public sealed class PlayerPlayAreaBounds : MonoBehaviour
 {
-    [Tooltip("Cota Y mÃ­nima absoluta; si la posiciÃ³n del jugador desciende de este valor, se considera caÃ­do.")]
+    [Tooltip("Cota Y mínima absoluta; si la posición del jugador desciende de este valor, se considera caído.")]
     [SerializeField] private float fallY = -4f;
 
-    [Tooltip("Tiempo de gracia inicial en segundos tras el spawn antes de comenzar a evaluar los lÃ­mites.")]
+    [Tooltip("Tiempo de gracia inicial en segundos tras el spawn antes de comenzar a evaluar los límites.")]
     [SerializeField] private float spawnGrace = 1.4f;
 
-    [Tooltip("Tiempo de espera mÃ­nimo entre comprobaciones consecutivas tras disparar un respawn.")]
+    [Tooltip("Tiempo de espera mínimo entre comprobaciones consecutivas tras disparar un respawn.")]
     [SerializeField] private float reenterCooldown = 1.2f;
 
     private PlayerTeam _team;

@@ -29,9 +29,9 @@ public class InputSelectionController : MonoBehaviour
     private const int DefaultMaxStageIndex = 2;
 
     [Header("Slots")]
-    [Tooltip("Slot de asignaciÃ³n de perifÃ©rico para el Jugador 1.")]
+    [Tooltip("Slot de asignación de periférico para el Jugador 1.")]
     [SerializeField] private InputSlot player1Slot;
-    [Tooltip("Slot de asignaciÃ³n de perifÃ©rico para el Jugador 2.")]
+    [Tooltip("Slot de asignación de periférico para el Jugador 2.")]
     [SerializeField] private InputSlot player2Slot;
 
     [Header("Palette Icons (center)")]
@@ -45,27 +45,27 @@ public class InputSelectionController : MonoBehaviour
     [SerializeField] private Sprite keyboardSprite;
     [Tooltip("Sprite mostrado en un slot cuando se le asigna Mando.")]
     [SerializeField] private Sprite gamepadSprite;
-    [Tooltip("Sprite por defecto del Slot 1 cuando estÃ¡ vacÃ­o.")]
+    [Tooltip("Sprite por defecto del Slot 1 cuando está vacío.")]
     [SerializeField] private Sprite noneSprite1;
-    [Tooltip("Sprite por defecto del Slot 2 cuando estÃ¡ vacÃ­o.")]
+    [Tooltip("Sprite por defecto del Slot 2 cuando está vacío.")]
     [SerializeField] private Sprite noneSprite2;
 
     [Header("Palette Tints")]
-    [Tooltip("Color del icono en la paleta cuando estÃ¡ disponible.")]
+    [Tooltip("Color del icono en la paleta cuando está disponible.")]
     [SerializeField] private Color paletteNormal = Color.white;
-    [Tooltip("Color del icono en la paleta cuando no estÃ¡ disponible (ej. teclado ya en uso).")]
+    [Tooltip("Color del icono en la paleta cuando no está disponible (ej. teclado ya en uso).")]
     [SerializeField] private Color paletteDisabled = new Color(0.5f, 0.5f, 0.5f, 1f);
 
     [Header("Duration UI")]
-    [Tooltip("Slider para configurar la duraciÃ³n del partido.")]
+    [Tooltip("Slider para configurar la duración del partido.")]
     [SerializeField] private Slider durationSlider;
-    [Tooltip("Texto que refleja el valor numÃ©rico de minutos.")]
+    [Tooltip("Texto que refleja el valor numérico de minutos.")]
     [SerializeField] private TMP_Text durationValueText;
-    [Tooltip("DuraciÃ³n mÃ­nima configurable en minutos.")]
+    [Tooltip("Duración mínima configurable en minutos.")]
     [SerializeField] private int minMinutes = 2;
-    [Tooltip("DuraciÃ³n mÃ¡xima configurable en minutos.")]
+    [Tooltip("Duración máxima configurable en minutos.")]
     [SerializeField] private int maxMinutes = 15;
-    [Tooltip("Determina si el texto aÃ±ade el sufijo ' min'.")]
+    [Tooltip("Determina si el texto añade el sufijo ' min'.")]
     [SerializeField] private bool showSuffixMin = true;
 
     [Header("Stage UI")]
@@ -73,21 +73,21 @@ public class InputSelectionController : MonoBehaviour
     [SerializeField] private Slider stageSlider;
     [Tooltip("Imagen cruda que proyecta la captura en miniatura del estadio.")]
     [SerializeField] private RawImage stageImage;
-    [Tooltip("Ãndice mÃ¡ximo por defecto para la selecciÃ³n de arena.")]
+    [Tooltip("Índice máximo por defecto para la selección de arena.")]
     [SerializeField] private int maxStageIndex = DefaultMaxStageIndex;
 
     [Header("Clickable Images")]
-    [Tooltip("Imagen que actÃºa como botÃ³n de inicio (Launch1vs1LocalButton).")]
+    [Tooltip("Imagen que actúa como botón de inicio (Launch1vs1LocalButton).")]
     [SerializeField] private Image launchImage;
-    [Tooltip("Imagen que actÃºa como botÃ³n para volver al menÃº anterior.")]
+    [Tooltip("Imagen que actúa como botón para volver al menú anterior.")]
     [SerializeField] private Image returnImage;
 
     [Header("Launch Visuals")]
-    [Tooltip("Tinte del botÃ³n de inicio cuando los perifÃ©ricos estÃ¡n vÃ¡lidos.")]
+    [Tooltip("Tinte del botón de inicio cuando los periféricos están válidos.")]
     [SerializeField] private Color launchEnabledTint = Color.white;
-    [Tooltip("Tinte del botÃ³n de inicio cuando faltan perifÃ©ricos por asignar.")]
+    [Tooltip("Tinte del botón de inicio cuando faltan periféricos por asignar.")]
     [SerializeField] private Color launchDisabledTint = new Color(0.5f, 0.5f, 0.5f, 1f);
-    [Tooltip("Si es true, ambos jugadores deben tener un perifÃ©rico asignado para poder jugar.")]
+    [Tooltip("Si es true, ambos jugadores deben tener un periférico asignado para poder jugar.")]
     [SerializeField] private bool requireBothAssigned = true;
 
     /// <summary>Minutos seleccionados actualmente.</summary>

@@ -86,7 +86,7 @@ namespace CapsuleArena.Core.Networking.Runtime
             var presenter = root.AddComponent<PauseMenuPresenter>();
             presenter.WireRuntime(pause, canvasGo, btnContinue, btnExit, exit);
 
-            Debug.Log("[OnlineMatchPauseBootstrap] MenÃº Escape online + EventSystem listos.");
+            Debug.Log("[OnlineMatchPauseBootstrap] Menú Escape online + EventSystem listos.");
         }
 
         /// <summary>

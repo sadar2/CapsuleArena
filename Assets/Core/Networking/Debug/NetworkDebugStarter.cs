@@ -21,13 +21,13 @@ using CapsuleArena.Core.Networking.Session;
 public class NetworkDebugStarter : MonoBehaviour
 {
     [Header("Debug Passwords")]
-    [Tooltip("ContraseÃ±a con la que el host arrancarÃ¡ la sesiÃ³n para exigir aprobaciÃ³n.")]
+    [Tooltip("Contraseña con la que el host arrancará la sesión para exigir aprobación.")]
     [SerializeField] private string hostPassword = "1234";
 
-    [Tooltip("ContraseÃ±a correcta utilizada por el cliente de prueba (F2).")]
+    [Tooltip("Contraseña correcta utilizada por el cliente de prueba (F2).")]
     [SerializeField] private string clientPasswordOk = "1234";
 
-    [Tooltip("ContraseÃ±a incorrecta utilizada para provocar rechazo de conexiÃ³n (F3).")]
+    [Tooltip("Contraseña incorrecta utilizada para provocar rechazo de conexión (F3).")]
     [SerializeField] private string clientPasswordWrong = "wrong";
 
     private NetworkManager nm;

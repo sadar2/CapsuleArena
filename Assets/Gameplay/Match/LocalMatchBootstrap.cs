@@ -30,13 +30,13 @@ namespace Gameplay.Match
         [SerializeField] private GameObject playerPrefabB;
 
         [Header("Player Spawns 1v1")]
-        [Tooltip("Punto de apariciÃ³n para el Jugador A.")]
+        [Tooltip("Punto de aparición para el Jugador A.")]
         [SerializeField] private Transform teamASpawn;
-        [Tooltip("Punto de apariciÃ³n para el Jugador B.")]
+        [Tooltip("Punto de aparición para el Jugador B.")]
         [SerializeField] private Transform teamBSpawn;
 
         [Header("Split Screen")]
-        [Tooltip("Componente encargado de particionar la pantalla entre ambas cÃ¡maras.")]
+        [Tooltip("Componente encargado de particionar la pantalla entre ambas cámaras.")]
         [SerializeField] private SplitScreenConfigurator splitScreen;
 
         private bool _spawned;
@@ -49,7 +49,7 @@ namespace Gameplay.Match
             var nm = Unity.Netcode.NetworkManager.Singleton;
             if (nm != null && nm.IsListening)
             {
-                Debug.Log("[LocalMatchBootstrap] Skip: sesiÃ³n Netcode activa (online).");
+                Debug.Log("[LocalMatchBootstrap] Skip: sesión Netcode activa (online).");
                 enabled = false;
                 return;
             }
@@ -200,7 +200,7 @@ namespace Gameplay.Match
 
             if (camA == null || camB == null)
             {
-                Debug.LogError("[LocalMatchBootstrap] Faltan cÃ¡maras en los prefabs de jugador.");
+                Debug.LogError("[LocalMatchBootstrap] Faltan cámaras en los prefabs de jugador.");
                 return;
             }
 

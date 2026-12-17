@@ -31,13 +31,13 @@ namespace CapsuleArena.UI
         /// <summary>Instancia singleton accesible globalmente.</summary>
         public static PanelTransitionController Instance { get; private set; }
 
-        [Tooltip("DuraciÃ³n en segundos del fundido a negro.")]
+        [Tooltip("Duración en segundos del fundido a negro.")]
         [SerializeField] private float fadeOutSeconds = 0.2f;
 
-        [Tooltip("DuraciÃ³n en segundos del fundido desde negro a transparente.")]
+        [Tooltip("Duración en segundos del fundido desde negro a transparente.")]
         [SerializeField] private float fadeInSeconds = 0.4f;
 
-        [Tooltip("Capa de ordenaciÃ³n del Canvas para situarse por encima de toda la UI.")]
+        [Tooltip("Capa de ordenación del Canvas para situarse por encima de toda la UI.")]
         [SerializeField] private int sortingOrder = 9000;
 
         private CanvasGroup _group;

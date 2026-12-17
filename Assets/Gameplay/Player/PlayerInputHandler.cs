@@ -318,10 +318,10 @@ using UnityEngine.InputSystem.Controls;
 public class PlayerInputHandler : MonoBehaviour
 {
     // --- DetecciÃ³n de doble pulsaciÃ³n para Dash lateral ---
-    [Tooltip("Ventana temporal mÃ¡xima en segundos entre dos toques para considerar una doble pulsaciÃ³n (Dash).")]
+    [Tooltip("Ventana temporal máxima en segundos entre dos toques para considerar una doble pulsación (Dash).")]
     [SerializeField] private float doubleTapWindow = 0.28f;
 
-    [Tooltip("Umbral de deflexiÃ³n del eje horizontal para registrar un 'tap' de direcciÃ³n.")]
+    [Tooltip("Umbral de deflexión del eje horizontal para registrar un 'tap' de dirección.")]
     [SerializeField] private float tapThreshold = 0.75f;
 
     [Tooltip("Umbral de retorno al centro (zona muerta) para permitir el siguiente toque del doble tap.")]

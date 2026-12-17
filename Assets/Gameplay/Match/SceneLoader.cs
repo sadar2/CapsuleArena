@@ -17,7 +17,7 @@ public class SceneLoader : MonoBehaviour
     public static SceneLoader Instance { get; private set; }
 
     [Header("Scene Names")]
-    [Tooltip("Nombre de la escena del menÃº principal.")]
+    [Tooltip("Nombre de la escena del menú principal.")]
     [SerializeField] private string mainMenuScene = "Scene_MainMenu";
 
     [Tooltip("Nombre de la escena de arena para partidos locales.")]

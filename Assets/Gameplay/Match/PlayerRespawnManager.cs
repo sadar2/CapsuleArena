@@ -274,7 +274,7 @@ namespace Gameplay.Match
             var arena = FindFirstObjectByType<ArenaConfigurator>();
             if (arena == null)
             {
-                Debug.LogError("[PlayerRespawnManager] No se encontrÃ³ ArenaConfigurator.", this);
+                Debug.LogError("[PlayerRespawnManager] No se encontró ArenaConfigurator.", this);
                 return;
             }
 
@@ -288,7 +288,7 @@ namespace Gameplay.Match
 
             if (spawnsRoot == null)
             {
-                Debug.LogError($"[PlayerRespawnManager] No se encontrÃ³ '{containerName}' en '{arena.name}'.", this);
+                Debug.LogError($"[PlayerRespawnManager] No se encontró '{containerName}' en '{arena.name}'.", this);
                 return;
             }
 

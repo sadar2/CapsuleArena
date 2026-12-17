@@ -19,7 +19,7 @@ namespace CapsuleArena.Core.Match.Timing
         [Header("Settings")]
         [Tooltip("Si es true, calcula el tiempo con Time.unscaledDeltaTime (no se congela al pausar el juego).")]
         [SerializeField] private bool useUnscaledTime = true;
-        [Tooltip("Intervalo en segundos entre cada emisiÃ³n del evento OnTick.")]
+        [Tooltip("Intervalo en segundos entre cada emisión del evento OnTick.")]
         [SerializeField] private float tickIntervalSeconds = 0.1f;
 
         public bool IsRunning { get; private set; }

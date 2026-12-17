@@ -38,11 +38,11 @@ namespace CapsuleArena.UI.Networking
         public Sprite churroChocolateSprite;
 
         [Header("Opcional")]
-        [Tooltip("Sprite decorativo para el tÃ­tulo del informe.")]
+        [Tooltip("Sprite decorativo para el título del informe.")]
         public Sprite titleSprite;
-        [Tooltip("Sprite para el botÃ³n de envÃ­o de chat post-partida.")]
+        [Tooltip("Sprite para el botón de envío de chat post-partida.")]
         public Sprite sendChatSprite;
-        [Tooltip("Sprite para el botÃ³n de retorno al menÃº principal.")]
+        [Tooltip("Sprite para el botón de retorno al menú principal.")]
         public Sprite returnSprite;
 
         /// <summary>

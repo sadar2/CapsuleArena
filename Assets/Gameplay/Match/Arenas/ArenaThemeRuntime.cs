@@ -142,7 +142,7 @@ namespace Gameplay.Match.Arenas
 
             if (spawned == null)
             {
-                Debug.LogError($"[ArenaThemeRuntime] Instantiate devolviÃ³ null arenaId='{arenaId}'.");
+                Debug.LogError($"[ArenaThemeRuntime] Instantiate devolvió null arenaId='{arenaId}'.");
                 ActiveThemeRoot = existing;
                 AppliedArenaId = null;
                 return existing;

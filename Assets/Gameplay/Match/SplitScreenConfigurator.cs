@@ -21,13 +21,13 @@ namespace Gameplay.Match
     public class SplitScreenConfigurator : MonoBehaviour
     {
         [Header("Cameras")]
-        [Tooltip("CÃ¡mara del Jugador A (renderizarÃ¡ en la mitad superior).")]
+        [Tooltip("Cámara del Jugador A (renderizará en la mitad superior).")]
         [SerializeField] private Camera playerACamera;
-        [Tooltip("CÃ¡mara del Jugador B (renderizarÃ¡ en la mitad inferior).")]
+        [Tooltip("Cámara del Jugador B (renderizará en la mitad inferior).")]
         [SerializeField] private Camera playerBCamera;
 
         [Header("Settings")]
-        [Tooltip("Si es false, utiliza una Ãºnica cÃ¡mara a pantalla completa.")]
+        [Tooltip("Si es false, utiliza una única cámara a pantalla completa.")]
         [SerializeField] private bool enableSplitScreen = true;
 
         /// <summary>
@@ -53,7 +53,7 @@ namespace Gameplay.Match
         {
             if (playerACamera == null || playerBCamera == null)
             {
-                Debug.LogError("[SplitScreenConfigurator] Faltan referencias de cÃ¡maras.", this);
+                Debug.LogError("[SplitScreenConfigurator] Faltan referencias de cámaras.", this);
                 return;
             }
 

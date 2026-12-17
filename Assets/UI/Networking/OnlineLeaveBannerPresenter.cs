@@ -26,13 +26,13 @@ namespace CapsuleArena.UI.Networking
     public sealed class OnlineLeaveBannerPresenter : MonoBehaviour
     {
         [Header("Referencias Visuales")]
-        [Tooltip("GameObject raÃ­z del banner flotante.")]
+        [Tooltip("GameObject raíz del banner flotante.")]
         [SerializeField] private GameObject bannerRoot;
         [Tooltip("Componente TMP_Text donde se escribe el mensaje explicativo.")]
         [SerializeField] private TMP_Text messageText;
-        [Tooltip("BotÃ³n opcional para cerrar el banner.")]
+        [Tooltip("Botón opcional para cerrar el banner.")]
         [SerializeField] private Button dismissButton;
-        [Tooltip("Tiempo en segundos antes de que el banner desaparezca automÃ¡ticamente.")]
+        [Tooltip("Tiempo en segundos antes de que el banner desaparezca automáticamente.")]
         [SerializeField] private float autoHideSeconds = 6f;
 
         private float _hideAt = -1f;

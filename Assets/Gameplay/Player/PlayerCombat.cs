@@ -25,11 +25,11 @@ public sealed class PlayerCombat : MonoBehaviour
     [Tooltip("Referencia al manejador de entradas desacoplado del jugador.")]
     [SerializeField] private PlayerInputHandler input;
 
-    [Tooltip("Transform de la cÃ¡mara para proyectar el vector frontal en el plano horizontal.")]
+    [Tooltip("Transform de la cámara para proyectar el vector frontal en el plano horizontal.")]
     [SerializeField] private Transform cameraTransform;
 
     [Header("Debug")]
-    [Tooltip("Habilita registros de diagnÃ³stico de solicitudes de combate en consola.")]
+    [Tooltip("Habilita registros de diagnóstico de solicitudes de combate en consola.")]
     [SerializeField] private bool debugLogs = false;
 
     private RequestedHit pendingHit = RequestedHit.None;

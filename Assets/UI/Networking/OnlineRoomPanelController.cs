@@ -29,17 +29,17 @@ namespace CapsuleArena.UI.Networking
     public sealed class OnlineRoomPanelController : MonoBehaviour
     {
         [Header("Root")]
-        [Tooltip("GameObject raÃ­z del panel de sala online.")]
+        [Tooltip("GameObject raíz del panel de sala online.")]
         [SerializeField] private GameObject panelOnlineRoom;
 
         [Header("Mode Buttons")]
-        [Tooltip("PestaÃ±a para acceder a la creaciÃ³n y hosting de salas.")]
+        [Tooltip("Pestaña para acceder a la creación y hosting de salas.")]
         [SerializeField] private Button hostTabButton;
-        [Tooltip("PestaÃ±a para acceder al listado y uniÃ³n a salas existentes.")]
+        [Tooltip("Pestaña para acceder al listado y unión a salas existentes.")]
         [SerializeField] private Button joinTabButton;
 
         [Header("Subpanels")]
-        [Tooltip("Contenedor de la vista de creaciÃ³n de sala.")]
+        [Tooltip("Contenedor de la vista de creación de sala.")]
         [SerializeField] private GameObject panelHostingCreation;
         [Tooltip("Contenedor de la vista de unirse a sala.")]
         [SerializeField] private GameObject panelJoiningMatch;
@@ -47,25 +47,25 @@ namespace CapsuleArena.UI.Networking
         [Header("Hosting UI")]
         [Tooltip("Campo de texto para el nombre de la partida.")]
         [SerializeField] private TMP_InputField matchNameInput;
-        [Tooltip("Campo de texto opcional para la contraseÃ±a de la partida.")]
+        [Tooltip("Campo de texto opcional para la contraseña de la partida.")]
         [SerializeField] private TMP_InputField matchPasswordInput;
-        [Tooltip("BotÃ³n para confirmar la creaciÃ³n de la sala.")]
+        [Tooltip("Botón para confirmar la creación de la sala.")]
         [SerializeField] private Button createButton;
-        [Tooltip("BotÃ³n para limpiar los campos de creaciÃ³n.")]
+        [Tooltip("Botón para limpiar los campos de creación.")]
         [SerializeField] private Button cancelCreateButton;
 
         [Header("Joining UI")]
-        [Tooltip("BotÃ³n para refrescar la lista de salas desde el backend.")]
+        [Tooltip("Botón para refrescar la lista de salas desde el backend.")]
         [SerializeField] private Button refreshButton;
-        [Tooltip("Desplegable que enumera las salas pÃºblicas disponibles.")]
+        [Tooltip("Desplegable que enumera las salas públicas disponibles.")]
         [SerializeField] private TMP_Dropdown roomsDropdown;
-        [Tooltip("BotÃ³n para unirse a la sala seleccionada en el desplegable.")]
+        [Tooltip("Botón para unirse a la sala seleccionada en el desplegable.")]
         [SerializeField] private Button joinButton;
-        [Tooltip("Campo de texto para introducir la contraseÃ±a de la sala si estÃ¡ protegida.")]
+        [Tooltip("Campo de texto para introducir la contraseña de la sala si está protegida.")]
         [SerializeField] private TMP_InputField joinPasswordInput;
 
         [Header("General")]
-        [Tooltip("BotÃ³n general de cancelaciÃ³n o retroceso.")]
+        [Tooltip("Botón general de cancelación o retroceso.")]
         [SerializeField] private Button cancelButton;
         [Tooltip("Etiqueta de texto para mensajes de estado informativos.")]
         [SerializeField] private TMP_Text statusText;
@@ -73,17 +73,17 @@ namespace CapsuleArena.UI.Networking
         [SerializeField] private TMP_Text errorText;
 
         [Header("Validation")]
-        [Tooltip("Longitud mÃ­nima permitida para el nombre de la sala.")]
+        [Tooltip("Longitud mínima permitida para el nombre de la sala.")]
         [SerializeField] private int minNameLen = 3;
-        [Tooltip("Longitud mÃ¡xima permitida para el nombre de la sala.")]
+        [Tooltip("Longitud máxima permitida para el nombre de la sala.")]
         [SerializeField] private int maxNameLen = 24;
 
         [Header("Behaviour")]
-        [Tooltip("Si estÃ¡ ON, al abrir el panel se abre la pestaÃ±a Join por defecto.")]
+        [Tooltip("Si está ON, al abrir el panel se abre la pestaña Join por defecto.")]
         [SerializeField] private bool autoOpenJoin = false;
 
         [Header("Creation flow")]
-        [Tooltip("Referencia al controlador de creaciÃ³n del menÃº principal.")]
+        [Tooltip("Referencia al controlador de creación del menú principal.")]
         [SerializeField] private MatchCreationController matchCreation;
 
         private OnlineQueueMode currentMode = OnlineQueueMode.OneVsOne;

@@ -40,7 +40,7 @@ namespace CapsuleArena.Core.GameLoop.Pause
         [Tooltip("Si es true, en partidas locales congela Time.timeScale a 0. En online nunca congela.")]
         [SerializeField] private bool freezeWorldWhenLocal = true;
 
-        [Tooltip("Si es true, silencia el AudioListener global mientras el mundo estÃ¡ congelado.")]
+        [Tooltip("Si es true, silencia el AudioListener global mientras el mundo está congelado.")]
         [SerializeField] private bool pauseAudioListener = false;
 
         private float _prevTimeScale = 1f;

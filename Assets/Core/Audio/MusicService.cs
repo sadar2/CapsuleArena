@@ -38,11 +38,11 @@ namespace CapsuleArena.Core.Audio
         private const float ClimaxSeconds = 30f;
         private const float PitchRampSeconds = 3f;
 
-        [Header("Optional override (si vacÃ­o usa Resources/MusicCatalog)")]
-        [Tooltip("Referencia opcional a un catÃ¡logo de mÃºsica. Si se omite, se carga desde Resources/MusicCatalog.")]
+        [Header("Optional override (si vacío usa Resources/MusicCatalog)")]
+        [Tooltip("Referencia opcional a un catálogo de música. Si se omite, se carga desde Resources/MusicCatalog.")]
         [SerializeField] private MusicCatalog catalog;
 
-        [Tooltip("AudioSource utilizado para emitir la pista de mÃºsica.")]
+        [Tooltip("AudioSource utilizado para emitir la pista de música.")]
         [SerializeField] private AudioSource musicSource;
 
         private MusicTheme _currentTheme = MusicTheme.Menus;
@@ -372,7 +372,7 @@ namespace CapsuleArena.Core.Audio
             if (!_loggedPitchRampStart)
             {
                 _loggedPitchRampStart = true;
-                Debug.Log("[MusicService] Ãšltimos 30s â†’ rampa de pitch 1.0 a 1.3 en 3s");
+                Debug.Log("[MusicService] Últimos 30s â†’ rampa de pitch 1.0 a 1.3 en 3s");
             }
 
             if (!_loggedPitchRampEnd && t >= 1f)

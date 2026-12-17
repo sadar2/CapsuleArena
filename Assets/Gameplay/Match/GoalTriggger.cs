@@ -18,10 +18,10 @@ namespace Gameplay.Match
     /// </summary>
     public class GoalTrigger : MonoBehaviour
     {
-        [Tooltip("Equipo que recibe el punto cuando el balÃ³n entra en esta porterÃ­a.")]
+        [Tooltip("Equipo que recibe el punto cuando el balón entra en esta portería.")]
         [SerializeField] private Team goalForTeam;
 
-        [Tooltip("Nombre de la capa fÃ­sica asignada al balÃ³n.")]
+        [Tooltip("Nombre de la capa física asignada al balón.")]
         [SerializeField] private string ballLayerName = "Ball";
 
         /// <summary>Equipo beneficiado por la anotaciÃ³n en este arco.</summary>
@@ -104,7 +104,7 @@ namespace Gameplay.Match
             if (online && NetworkMatchBootstrapOnline.Instance != null)
                 NetworkMatchBootstrapOnline.Instance.BroadcastGoal(goalForTeam);
             else if (online)
-                Debug.LogError("[GoalTrigger] NetworkMatchBootstrapOnline.Instance null -> el guest no recibirÃ¡ kickoff.");
+                Debug.LogError("[GoalTrigger] NetworkMatchBootstrapOnline.Instance null -> el guest no recibirá kickoff.");
         }
     }
 }

@@ -32,19 +32,19 @@ namespace CapsuleArena.UI.Menus.Pause
         [Tooltip("Controlador de pausa local.")]
         [SerializeField] private LocalPauseController pauseController;
 
-        [Tooltip("Canvas o GameObject raÃ­z del panel de pausa.")]
+        [Tooltip("Canvas o GameObject raíz del panel de pausa.")]
         [SerializeField] private GameObject rootCanvas;
 
-        [Tooltip("BotÃ³n para reanudar el partido.")]
+        [Tooltip("Botón para reanudar el partido.")]
         [SerializeField] private Button btnContinue;
 
-        [Tooltip("BotÃ³n para abandonar el partido.")]
+        [Tooltip("Botón para abandonar el partido.")]
         [SerializeField] private Button btnExit;
 
-        [Tooltip("BotÃ³n de ajustes (deshabilitado actualmente).")]
+        [Tooltip("Botón de ajustes (deshabilitado actualmente).")]
         [SerializeField] private Button btnSettings;
 
-        [Tooltip("Manejador de salida al menÃº principal.")]
+        [Tooltip("Manejador de salida al menú principal.")]
         [SerializeField] private ExitToMenuHandler exitHandler;
 
         private void Awake()

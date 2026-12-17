@@ -41,17 +41,17 @@ namespace CapsuleArena.UI.Networking
         private const int MaxStageIndex = 2;
 
         [Header("Panel overlay")]
-        [Tooltip("GameObject raÃ­z del panel pre-partida.")]
+        [Tooltip("GameObject raíz del panel pre-partida.")]
         [SerializeField] private GameObject panelRoot;
 
         [Header("Player slots (hasta 4)")]
-        [Tooltip("ImÃ¡genes de los retratos de las cÃ¡psulas de cada slot.")]
+        [Tooltip("Imágenes de los retratos de las cápsulas de cada slot.")]
         [SerializeField] private Image[] playerPortraitImages = new Image[SlotCount];
 
         [Tooltip("Etiquetas de texto con el nombre de usuario de cada jugador.")]
         [SerializeField] private TMP_Text[] playerNameLabels = new TMP_Text[SlotCount];
 
-        [Tooltip("Objetos indicadores visuales para los huecos vacÃ­os.")]
+        [Tooltip("Objetos indicadores visuales para los huecos vacíos.")]
         [SerializeField] private GameObject[] emptySlotMarkers = new GameObject[SlotCount];
 
         [Header("Chat")]
@@ -59,20 +59,20 @@ namespace CapsuleArena.UI.Networking
         [SerializeField] private TMP_Text chatLogText;
         [Tooltip("Campo de entrada de texto para escribir mensajes.")]
         [SerializeField] private TMP_InputField chatInput;
-        [Tooltip("BotÃ³n para enviar el mensaje escrito.")]
+        [Tooltip("Botón para enviar el mensaje escrito.")]
         [SerializeField] private Image sendChatImage;
-        [Tooltip("NÃºmero mÃ¡ximo de lÃ­neas retenidas en el chat.")]
+        [Tooltip("Número máximo de líneas retenidas en el chat.")]
         [SerializeField] private int maxChatLines = 40;
 
         [Header("Host / Start")]
-        [Tooltip("BotÃ³n interactivo reservado para el Host para iniciar la partida.")]
+        [Tooltip("Botón interactivo reservado para el Host para iniciar la partida.")]
         [SerializeField] private Image startMatchImage;
 
         [Tooltip("Mensaje de espera mostrado a los clientes mientras el Host no inicie.")]
         [SerializeField] private TMP_Text waitingHostText;
 
         [Header("Optional leave")]
-        [Tooltip("BotÃ³n opcional para abandonar la sala de espera.")]
+        [Tooltip("Botón opcional para abandonar la sala de espera.")]
         [SerializeField] private Image leaveImage;
 
         [Header("Feedback")]
@@ -80,21 +80,21 @@ namespace CapsuleArena.UI.Networking
         [SerializeField] private TMP_Text statusText;
 
         [Header("Duration (Host editable)")]
-        [Tooltip("Slider de duraciÃ³n del partido (editable solo por el Host).")]
+        [Tooltip("Slider de duración del partido (editable solo por el Host).")]
         [SerializeField] private Slider gameDurationSlider;
-        [Tooltip("Etiqueta numÃ©rica que indica los minutos seleccionados.")]
+        [Tooltip("Etiqueta numérica que indica los minutos seleccionados.")]
         [SerializeField] private TMP_Text durationSliderTextLabel;
 
         [Header("Stage (Host editable)")]
-        [Tooltip("Slider de selecciÃ³n de estadio (editable solo por el Host).")]
+        [Tooltip("Slider de selección de estadio (editable solo por el Host).")]
         [SerializeField] private Slider gameStageSlider;
         [Tooltip("Imagen que muestra la captura miniatura de la arena seleccionada.")]
         [SerializeField] private RawImage stageImageMiniature;
-        [Tooltip("PrevisualizaciÃ³n de castillo chino (fallback).")]
+        [Tooltip("Previsualización de castillo chino (fallback).")]
         [SerializeField] private Texture2D chineseCastlePreview;
-        [Tooltip("PrevisualizaciÃ³n de barrio japonÃ©s (fallback).")]
+        [Tooltip("Previsualización de barrio japonés (fallback).")]
         [SerializeField] private Texture2D japaneseHoodPreview;
-        [Tooltip("PrevisualizaciÃ³n de estadio placeholder (fallback).")]
+        [Tooltip("Previsualización de estadio placeholder (fallback).")]
         [SerializeField] private Texture2D placeholderStagePreview;
 
         private readonly StringBuilder _chatBuilder = new StringBuilder(2048);

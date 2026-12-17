@@ -90,7 +90,7 @@ namespace CapsuleArena.UI.Menus.Login
 
             if (loginCanvas == null)
             {
-                Debug.LogError("[PasswordRecovery] No hay Canvas para aÃ±adir el controlador.");
+                Debug.LogError("[PasswordRecovery] No hay Canvas para añadir el controlador.");
                 return null;
             }
 

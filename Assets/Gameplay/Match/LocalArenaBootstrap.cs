@@ -42,7 +42,7 @@ namespace Gameplay.Match
             var nm = Unity.Netcode.NetworkManager.Singleton;
             if (nm != null && nm.IsListening)
             {
-                Debug.Log("[LocalArenaBootstrap] Skip: sesiÃ³n Netcode activa.");
+                Debug.Log("[LocalArenaBootstrap] Skip: sesión Netcode activa.");
                 enabled = false;
                 return;
             }

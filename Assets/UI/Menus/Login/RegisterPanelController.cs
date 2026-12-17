@@ -70,7 +70,7 @@ namespace CapsuleArena.UI.Menus.Login
         [SerializeField] private TMP_Text errorText;
         [SerializeField] private TMP_Text errorLabel;
 
-        [Header("Country codes (aÃ±ade filas aquÃ­)")]
+        [Header("Country codes (añade filas aquí)")]
         [SerializeField] private CountryOption[] countries = DefaultCountries();
 
         private static readonly string[] RegionLabels =
@@ -115,7 +115,7 @@ namespace CapsuleArena.UI.Menus.Login
 
             if (loginCanvas == null)
             {
-                Debug.LogError("[RegisterPanel] No hay Canvas para aÃ±adir el controlador.");
+                Debug.LogError("[RegisterPanel] No hay Canvas para añadir el controlador.");
                 return null;
             }
 

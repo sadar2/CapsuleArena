@@ -11,15 +11,15 @@ namespace Gameplay.Match.Arenas
     [Serializable]
     public sealed class ArenaCatalogEntry
     {
-        [Tooltip("Identificador Ãºnico de la arena (ej. 'chinese_castle', 'ruis', etc.).")]
+        [Tooltip("Identificador único de la arena (ej. 'chinese_castle', 'ruis', etc.).")]
         public string arenaId;
-        [Tooltip("Nombre legible en la interfaz de selecciÃ³n de escenario.")]
+        [Tooltip("Nombre legible en la interfaz de selección de escenario.")]
         public string displayName;
         [Tooltip("Imagen de miniatura para botones de lobby y pantallas de carga.")]
         public Texture2D preview;
-        [Tooltip("Prefab del tema de la arena que contiene la geometrÃ­a, iluminaciÃ³n y props.")]
+        [Tooltip("Prefab del tema de la arena que contiene la geometría, iluminación y props.")]
         public GameObject themePrefab;
-        [Tooltip("Determina si esta arena estÃ¡ habilitada para ser seleccionada en partidas.")]
+        [Tooltip("Determina si esta arena está habilitada para ser seleccionada en partidas.")]
         public bool enabled = true;
     }
 

@@ -51,7 +51,7 @@ public class GoalDetector : MonoBehaviour
 
         if (OnGoalScored == null)
         {
-            Debug.LogWarning("[GoalDetector] Gol detectado pero nadie estÃ¡ suscrito (GameStateManager).");
+            Debug.LogWarning("[GoalDetector] Gol detectado pero nadie está suscrito (GameStateManager).");
             return false;
         }
 

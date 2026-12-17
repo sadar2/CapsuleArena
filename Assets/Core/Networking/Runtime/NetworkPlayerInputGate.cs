@@ -28,10 +28,10 @@ public sealed class NetworkPlayerInputGate : NetworkBehaviour
     [SerializeField] private Behaviour[] disableIfNotOwner;
 
     [Header("Transform sync (PlayerBody)")]
-    [Tooltip("Velocidad de interpolaciÃ³n exponencial aplicada al actualizar la posiciÃ³n de proxies remotos.")]
+    [Tooltip("Velocidad de interpolación exponencial aplicada al actualizar la posición de proxies remotos.")]
     [SerializeField] private float interpolateSpeed = 18f;
 
-    [Tooltip("Intervalo en segundos entre transmisiones sucesivas de la posiciÃ³n local hacia la red (~20 Hz).")]
+    [Tooltip("Intervalo en segundos entre transmisiones sucesivas de la posición local hacia la red (~20 Hz).")]
     [SerializeField] private float sendInterval = 0.05f; // ~20 Hz
 
     // SincronizaciÃ³n de posiciÃ³n: los no-owners envÃ­an ServerRpc; el Host escribe directamente.

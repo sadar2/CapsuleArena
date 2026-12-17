@@ -27,7 +27,7 @@ namespace CapsuleArena.Core.Match.Timing
         [SerializeField] private LocalMatchClock localClock;
 
         [Header("Debug")]
-        [Tooltip("Si es true, busca automÃ¡ticamente el componente LocalMatchClock en este GameObject al arrancar.")]
+        [Tooltip("Si es true, busca automáticamente el componente LocalMatchClock en este GameObject al arrancar.")]
         [SerializeField] private bool autoFindClockOnStart = true;
 
         /// <summary>

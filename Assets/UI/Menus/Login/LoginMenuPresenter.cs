@@ -38,22 +38,22 @@ namespace CapsuleArena.UI.Menus.Login
     public sealed class LoginMenuPresenter : MonoBehaviour
     {
         [Header("UI References")]
-        [Tooltip("Campo de entrada para el correo electrÃ³nico del usuario.")]
+        [Tooltip("Campo de entrada para el correo electrónico del usuario.")]
         [SerializeField] private TMP_InputField emailInput;
 
-        [Tooltip("Campo de entrada para la contraseÃ±a.")]
+        [Tooltip("Campo de entrada para la contraseña.")]
         [SerializeField] private TMP_InputField passwordInput;
 
-        [Tooltip("BotÃ³n para procesar el formulario de inicio de sesiÃ³n.")]
+        [Tooltip("Botón para procesar el formulario de inicio de sesión.")]
         [SerializeField] private Button acceptButton;
 
-        [Tooltip("BotÃ³n para cerrar la aplicaciÃ³n.")]
+        [Tooltip("Botón para cerrar la aplicación.")]
         [SerializeField] private Button quitButton;
 
-        [Tooltip("BotÃ³n para desplegar el formulario de nuevo usuario.")]
+        [Tooltip("Botón para desplegar el formulario de nuevo usuario.")]
         [SerializeField] private Button registerButton;
 
-        [Tooltip("BotÃ³n para abrir el panel de restablecimiento de contraseÃ±a.")]
+        [Tooltip("Botón para abrir el panel de restablecimiento de contraseña.")]
         [SerializeField] private Button forgotPasswordButton;
 
         [Tooltip("Texto para mostrar mensajes de error y estados.")]
@@ -65,7 +65,7 @@ namespace CapsuleArena.UI.Menus.Login
         [SerializeField] private Sprite registerBackground;
 
         [Header("Scenes")]
-        [Tooltip("Nombre de la escena del menÃº principal a cargar tras la autenticaciÃ³n.")]
+        [Tooltip("Nombre de la escena del menú principal a cargar tras la autenticación.")]
         [SerializeField] private string mainMenuSceneName = "Scene_MainMenu";
 
         private bool _busy;

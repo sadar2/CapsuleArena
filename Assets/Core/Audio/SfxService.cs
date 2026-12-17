@@ -37,10 +37,10 @@ namespace CapsuleArena.Core.Audio
         /// <summary>True durante el fotograma en que el jugador presionÃ³ un botÃ³n interactivo de la UI.</summary>
         public static bool UiButtonPressedThisFrame { get; private set; }
 
-        [Tooltip("CatÃ¡logo de clips de efectos de sonido.")]
+        [Tooltip("Catálogo de clips de efectos de sonido.")]
         [SerializeField] private SfxCatalog catalog;
 
-        [Tooltip("AudioSource para reproducciÃ³n de efectos OneShot.")]
+        [Tooltip("AudioSource para reproducción de efectos OneShot.")]
         [SerializeField] private AudioSource sfxSource;
 
         private AudioSource limitedSource;

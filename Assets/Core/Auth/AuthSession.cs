@@ -51,19 +51,19 @@ namespace CapsuleArena.Core.Auth
         private const string K_Email = "CA_AUTH_EMAIL";
 
         [Header("Runtime")]
-        [Tooltip("Estado actual de autenticaciÃ³n del cliente.")]
+        [Tooltip("Estado actual de autenticación del cliente.")]
         [SerializeField] private AuthState state = AuthState.NotAuthenticated;
 
-        [Tooltip("Identificador Ãºnico del usuario (UUID) asignado por la base de datos PostgreSQL.")]
+        [Tooltip("Identificador único del usuario (UUID) asignado por la base de datos PostgreSQL.")]
         [SerializeField] private string userId;
 
-        [Tooltip("Correo electrÃ³nico de la cuenta autenticada.")]
+        [Tooltip("Correo electrónico de la cuenta autenticada.")]
         [SerializeField] private string email;
 
-        [Tooltip("Nombre pÃºblico del jugador mostrado en partidas y clasificaciones.")]
+        [Tooltip("Nombre público del jugador mostrado en partidas y clasificaciones.")]
         [SerializeField] private string displayName;
 
-        [Tooltip("Fecha y hora ISO-8601 en la que expirarÃ¡ el token de autenticaciÃ³n.")]
+        [Tooltip("Fecha y hora ISO-8601 en la que expirará el token de autenticación.")]
         [SerializeField] private string expiresAt;
 
         /// <summary>

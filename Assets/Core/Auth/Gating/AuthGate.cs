@@ -22,7 +22,7 @@ namespace CapsuleArena.Core.Auth.Gating
     /// </summary>
     public sealed class AuthGate : MonoBehaviour
     {
-        [Tooltip("Nombre de la escena de autenticaciÃ³n a la que se redirigirÃ¡ al usuario si no tiene sesiÃ³n activa.")]
+        [Tooltip("Nombre de la escena de autenticación a la que se redirigirá al usuario si no tiene sesión activa.")]
         [SerializeField] private string loginSceneName = "Scene_Login";
 
         /// <summary>

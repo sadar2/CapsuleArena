@@ -23,34 +23,34 @@ public sealed class PlayerHitboxLegacy : MonoBehaviour
     public enum HitType { Light, Strong }
 
     [Header("Type")]
-    [Tooltip("ClasificaciÃ³n de ataque asignada a este collider hijo.")]
+    [Tooltip("Clasificación de ataque asignada a este collider hijo.")]
     [SerializeField] private HitType type = HitType.Light;
 
     [Header("Config")]
-    [Tooltip("MÃ¡scara de capas para filtrar colisiones Ãºnicamente con el balÃ³n.")]
+    [Tooltip("Máscara de capas para filtrar colisiones únicamente con el balón.")]
     [SerializeField] private LayerMask ballMask = ~0;
 
     [Tooltip("Si es verdadero, requiere que el objeto colisionado posea un Rigidbody activo.")]
     [SerializeField] private bool requireBallRigidbody = true;
 
     [Header("Hit Tuning")]
-    [Tooltip("Velocidad de expulsiÃ³n aplicada si el golpe es dÃ©bil (Light).")]
+    [Tooltip("Velocidad de expulsión aplicada si el golpe es débil (Light).")]
     [SerializeField] private float lightSpeed = 12f;
 
-    [Tooltip("Velocidad de expulsiÃ³n aplicada si el golpe es fuerte (Strong).")]
+    [Tooltip("Velocidad de expulsión aplicada si el golpe es fuerte (Strong).")]
     [SerializeField] private float strongSpeed = 18f;
 
-    [Tooltip("DaÃ±o o desgaste cinÃ©tico base para golpes dÃ©biles.")]
+    [Tooltip("Daño o desgaste cinético base para golpes débiles.")]
     [SerializeField] private float lightDamage = 10f;
 
-    [Tooltip("DaÃ±o o desgaste cinÃ©tico base para golpes fuertes.")]
+    [Tooltip("Daño o desgaste cinético base para golpes fuertes.")]
     [SerializeField] private float strongDamage = 25f;
 
-    [Tooltip("DispersiÃ³n horizontal aleatoria (Yaw) para golpes fuertes.")]
+    [Tooltip("Dispersión horizontal aleatoria (Yaw) para golpes fuertes.")]
     [SerializeField] private float strongDispersionDeg = 8f;
 
     [Header("Debug")]
-    [Tooltip("Muestra trazas de activaciÃ³n y consumo de golpes en consola.")]
+    [Tooltip("Muestra trazas de activación y consumo de golpes en consola.")]
     [SerializeField] private bool debugLogs = false;
 
     private Collider col;

@@ -328,7 +328,7 @@ namespace CapsuleArena.Core.Networking.Runtime.PreMatch
 
             if (string.IsNullOrWhiteSpace(_pendingMatchSceneName))
             {
-                Debug.LogError("[OnlinePreMatchService] matchSceneName vacÃ­o.");
+                Debug.LogError("[OnlinePreMatchService] matchSceneName vacío.");
                 return;
             }
 

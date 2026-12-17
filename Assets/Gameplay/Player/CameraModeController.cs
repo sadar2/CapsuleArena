@@ -39,16 +39,16 @@ public class CameraModeController : MonoBehaviour
     [Tooltip("Controlador de entradas para leer comandos de cambio de modo.")]
     [SerializeField] private PlayerInputHandler input;
 
-    [Tooltip("Transform del rig contenedor de la cÃ¡mara (pivot que se traslada).")]
+    [Tooltip("Transform del rig contenedor de la cámara (pivot que se traslada).")]
     [SerializeField] private Transform rig;
 
-    [Tooltip("Transform que marca la posiciÃ³n de la cÃ¡mara en primera persona.")]
+    [Tooltip("Transform que marca la posición de la cámara en primera persona.")]
     [SerializeField] private Transform firstTarget;
 
-    [Tooltip("Transform que marca la posiciÃ³n de la cÃ¡mara sobre el hombro.")]
+    [Tooltip("Transform que marca la posición de la cámara sobre el hombro.")]
     [SerializeField] private Transform shoulderTarget;
 
-    [Tooltip("Transform que marca la posiciÃ³n de la cÃ¡mara en tercera persona.")]
+    [Tooltip("Transform que marca la posición de la cámara en tercera persona.")]
     [SerializeField] private Transform thirdTarget;
 
     [Header("Smoothing")]
@@ -68,7 +68,7 @@ public class CameraModeController : MonoBehaviour
     [SerializeField] private float collisionOffset = 0.12f;
 
     [Header("Mode")]
-    [Tooltip("Modo de cÃ¡mara actualmente seleccionado.")]
+    [Tooltip("Modo de cámara actualmente seleccionado.")]
     [SerializeField] private CamMode currentMode = CamMode.Third;
 
     private float _currentDistance = -1f;

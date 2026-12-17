@@ -32,9 +32,9 @@ namespace Gameplay.Match.Hazards
     {
         [Tooltip("Componente TextMeshPro para desplegar las alertas superiores de peligro.")]
         [SerializeField] private TMP_Text alertText;
-        [Tooltip("Fuente de audio para reproducir la seÃ±al sonora de peligro inminente.")]
+        [Tooltip("Fuente de audio para reproducir la señal sonora de peligro inminente.")]
         [SerializeField] private AudioSource audioSource;
-        [Tooltip("Clip acÃºstico reproducido cuando un peligro ingresa en su fase de advertencia.")]
+        [Tooltip("Clip acústico reproducido cuando un peligro ingresa en su fase de advertencia.")]
         [SerializeField] private AudioClip warningClip;
 
         private bool _wired;

@@ -23,33 +23,33 @@ using UnityEngine.InputSystem;
 /// </summary>
 public class CameraController : MonoBehaviour
 {
-    [Tooltip("Transform de la cÃ¡mara real (MainCamera) que rota en el eje Pitch (X local).")]
+    [Tooltip("Transform de la cámara real (MainCamera) que rota en el eje Pitch (X local).")]
     [SerializeField] private Transform cameraTransform;
 
-    [Tooltip("Sensibilidad multiplicadora de la rotaciÃ³n de cÃ¡mara.")]
+    [Tooltip("Sensibilidad multiplicadora de la rotación de cámara.")]
     [SerializeField] private float mouseSensitivity = 2f;
 
-    [Tooltip("LÃ­mite inferior de inclinaciÃ³n vertical en grados (mirar hacia abajo).")]
+    [Tooltip("Límite inferior de inclinación vertical en grados (mirar hacia abajo).")]
     [SerializeField] private float pitchMin = -60f;
 
-    [Tooltip("LÃ­mite superior de inclinaciÃ³n vertical en grados (mirar hacia arriba).")]
+    [Tooltip("Límite superior de inclinación vertical en grados (mirar hacia arriba).")]
     [SerializeField] private float pitchMax = 80f;
 
-    [Tooltip("Suavizado aplicado a la entrada de cÃ¡mara; valores mÃ¡s pequeÃ±os implican mayor reactividad.")]
+    [Tooltip("Suavizado aplicado a la entrada de cámara; valores más pequeños implican mayor reactividad.")]
     [SerializeField] private float smoothing = 8f;
 
     [Tooltip("Invertir el eje vertical (mirada arriba/abajo).")]
     [SerializeField] private bool invertY = false;
 
     [Header("Earthquake Shake")]
-    [Tooltip("Amplitud mÃ¡xima del temblor de cÃ¡mara durante el peligro de terremoto de arena.")]
+    [Tooltip("Amplitud máxima del temblor de cámara durante el peligro de terremoto de arena.")]
     [SerializeField] private float earthquakeShakeIntensity = 0.045f;
 
     [Tooltip("Frecuencia temporal del ruido Perlin aplicado a la sacudida de pantalla.")]
     [SerializeField] private float earthquakeShakeFrequency = 32f;
 
     [Header("Safety")]
-    [Tooltip("Umbral mÃ¡ximo de delta para evitar giros descontrolados al capturar el cursor o cambiar de ventana.")]
+    [Tooltip("Umbral máximo de delta para evitar giros descontrolados al capturar el cursor o cambiar de ventana.")]
     [SerializeField] private float maxMouseDelta = 80f;
 
     [Tooltip("Zona muerta para descartar micro-movimientos espurios.")]

@@ -30,7 +30,7 @@ namespace CapsuleArena.Core.Auth
         public const string ResourcesPath = "BackendConfig";
 
         [Header("Servidor (VM Linux / Docker)")]
-        [Tooltip("IP o hostname alcanzable por los clientes. LAN: 192.168.1.73. Internet (Fase 13): IP pÃºblica o dominio; el router debe reenviar TCP 8443 a la VM.")]
+        [Tooltip("IP o hostname alcanzable por los clientes. LAN: 192.168.1.73. Internet (Fase 13): IP pública o dominio; el router debe reenviar TCP 8443 a la VM.")]
         [SerializeField] private string host = "192.168.1.73";
 
         [Tooltip("Puerto HTTP (API directa Node). Ejemplo dev: 3000")]
@@ -40,10 +40,10 @@ namespace CapsuleArena.Core.Auth
         [Tooltip("Puerto HTTPS (Nginx TLS en el host). Ejemplo: 8443 si Apache ocupa 443")]
         [SerializeField] private int httpsPort = 8443;
 
-        [Tooltip("Ruta WebSocket de sesiÃ³n Ãºnica (Fase 8.2).")]
+        [Tooltip("Ruta WebSocket de sesión única (Fase 8.2).")]
         [SerializeField] private string webSocketPath = "/ws";
 
-        [Tooltip("Si estÃ¡ marcado usa https/wss con HTTPS Port. Si no, http/ws con HTTP Port.")]
+        [Tooltip("Si está marcado usa https/wss con HTTPS Port. Si no, http/ws con HTTP Port.")]
         [SerializeField] private bool useTls;
 
         [Header("Tiempos")]
@@ -51,7 +51,7 @@ namespace CapsuleArena.Core.Auth
         [SerializeField] private int httpTimeoutSeconds = 30;
 
         [Header("Override opcional")]
-        [Tooltip("Si estÃ¡ marcado, ignora Host/Puertos y usa las URLs de abajo.")]
+        [Tooltip("Si está marcado, ignora Host/Puertos y usa las URLs de abajo.")]
         [SerializeField] private bool useCustomUrls;
 
         [SerializeField] private string customHttpBaseUrl = "";

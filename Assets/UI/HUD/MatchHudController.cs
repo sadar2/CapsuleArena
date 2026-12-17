@@ -39,7 +39,7 @@ namespace CapsuleArena.UI.HUD
         private const int SortingOrder = 5350;
 
         [Header("Root")]
-        [Tooltip("GameObject raÃ­z del contenedor del HUD.")]
+        [Tooltip("GameObject raíz del contenedor del HUD.")]
         [SerializeField] private GameObject panelRoot;
 
         [Header("UpperFrame")]

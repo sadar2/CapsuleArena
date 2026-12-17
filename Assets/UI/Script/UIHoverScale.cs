@@ -29,7 +29,7 @@ public class UIHoverScaleAndPressTintLegacy : MonoBehaviour,
     [Header("Scale")]
     [Tooltip("Multiplicador de escala al posicionar el cursor sobre el elemento.")]
     [SerializeField] private float scaleMultiplier = 1.2f;
-    [Tooltip("Velocidad de interpolaciÃ³n hacia la escala objetivo.")]
+    [Tooltip("Velocidad de interpolación hacia la escala objetivo.")]
     [SerializeField] private float scaleSpeed = 12f;
 
     [Header("Tint")]

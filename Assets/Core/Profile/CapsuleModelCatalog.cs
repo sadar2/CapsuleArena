@@ -35,7 +35,7 @@ namespace CapsuleArena.Core.Profile
         [Serializable]
         public sealed class Entry
         {
-            [Tooltip("Identificador lÃ³gico del modelo en el perfil (ej. capsule_default, capsule_red).")]
+            [Tooltip("Identificador lógico del modelo en el perfil (ej. capsule_default, capsule_red).")]
             public string modelId = UserProfile.DefaultModelId;
 
             [Tooltip("Nombre legible mostrado en la interfaz del vestidor/armario.")]
@@ -47,11 +47,11 @@ namespace CapsuleArena.Core.Profile
             [Tooltip("Sprite 2D de interfaz utilizado en el armario y en la sala de pre-partida.")]
             public Sprite previewSprite;
 
-            [Tooltip("Prefab del jugador con NetworkObject para instanciaciÃ³n en multijugador online.")]
+            [Tooltip("Prefab del jugador con NetworkObject para instanciación en multijugador online.")]
             public GameObject networkPlayerPrefab;
         }
 
-        [Tooltip("Lista ordenada de variantes de cÃ¡psula. Los primeros 4 elementos corresponden a los 4 slots del Closet.")]
+        [Tooltip("Lista ordenada de variantes de cápsula. Los primeros 4 elementos corresponden a los 4 slots del Closet.")]
         [SerializeField] private Entry[] entries = Array.Empty<Entry>();
         [Tooltip("Prefab de jugador de red utilizado como respaldo si el modelId solicitado no posee prefab.")]
         [SerializeField] private GameObject fallbackNetworkPrefab;

@@ -55,11 +55,11 @@ namespace CapsuleArena.Core.Networking.Runtime
         public static NetworkMatchBootstrapOnline Instance { get; private set; }
 
         [Header("Player Prefab (optional override)")]
-        [Tooltip("Prefab por defecto si no se especifica catÃ¡logo de cosmÃ©ticos o si falla la resoluciÃ³n de modelId.")]
+        [Tooltip("Prefab por defecto si no se especifica catálogo de cosméticos o si falla la resolución de modelId.")]
         [SerializeField] private GameObject playerPrefabOverride;
 
         [Header("Model catalog (Fase D)")]
-        [Tooltip("CatÃ¡logo de prefabs de cÃ¡psula segÃºn modelId (si estÃ¡ vacÃ­o, carga Resources/CapsuleModelCatalog).")]
+        [Tooltip("Catálogo de prefabs de cápsula según modelId (si está vacío, carga Resources/CapsuleModelCatalog).")]
         [SerializeField] private CapsuleModelCatalog modelCatalog;
 
         [Header("Spawns (1v1)")]
@@ -78,14 +78,14 @@ namespace CapsuleArena.Core.Networking.Runtime
         [SerializeField] private Gameplay.Match.ArenaConfigurator arenaConfigurator;
 
         [Header("Ball sync")]
-        [Tooltip("Frecuencia de transmisiÃ³n periÃ³dica de la pose del balÃ³n desde el Host (~20 Hz).")]
+        [Tooltip("Frecuencia de transmisión periódica de la pose del balón desde el Host (~20 Hz).")]
         [SerializeField] private float ballSendInterval = 0.05f;
 
-        [Tooltip("Velocidad de interpolaciÃ³n exponencial aplicada al balÃ³n en clientes remotos.")]
+        [Tooltip("Velocidad de interpolación exponencial aplicada al balón en clientes remotos.")]
         [SerializeField] private float ballInterpolateSpeed = 20f;
 
         [Header("Match timer (host)")]
-        [Tooltip("0 = usar duraciÃ³n configurada en MatchConfig (ej. 2 min). Un valor >0 fuerza segundos exactos para pruebas.")]
+        [Tooltip("0 = usar duración configurada en MatchConfig (ej. 2 min). Un valor >0 fuerza segundos exactos para pruebas.")]
         [SerializeField] private float durationOverrideSeconds = 0f;
 
         // Variables de red para sincronizaciÃ³n de fÃ­sica del balÃ³n
@@ -1191,7 +1191,7 @@ namespace CapsuleArena.Core.Networking.Runtime
 
             if (fallbackPrefab == null && (catalog == null || !catalog.TryResolve(UserProfile.DefaultModelId, out fallbackPrefab)))
             {
-                Debug.LogError("[NetworkMatchBootstrapOnline] No hay prefab de jugador (override / NetworkConfig / catÃ¡logo).");
+                Debug.LogError("[NetworkMatchBootstrapOnline] No hay prefab de jugador (override / NetworkConfig / catálogo).");
                 yield break;
             }
 

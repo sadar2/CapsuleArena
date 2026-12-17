@@ -21,7 +21,7 @@ namespace CapsuleArena.UI.Networking
     public sealed class OnlineCreationEntryController : MonoBehaviour
     {
         [Header("References")]
-        [Tooltip("Controlador de creaciÃ³n de partida del menÃº.")]
+        [Tooltip("Controlador de creación de partida del menú.")]
         [SerializeField] private MatchCreationController matchCreation;
         [Tooltip("Controlador del panel de sala online.")]
         [SerializeField] private OnlineRoomPanelController onlineRoomPanel;

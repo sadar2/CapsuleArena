@@ -34,34 +34,34 @@ namespace CapsuleArena.UI.Menus.Closet
     public sealed class ClosetPanelController : MonoBehaviour
     {
         [Header("Panel overlay")]
-        [Tooltip("GameObject raÃ­z del formulario del armario (se activa/desactiva).")]
+        [Tooltip("GameObject raíz del formulario del armario (se activa/desactiva).")]
         [SerializeField] private GameObject panelRoot;
 
         [Header("Main Menu entry (Images clicables)")]
-        [Tooltip("Image del menÃº principal que abre este panel.")]
+        [Tooltip("Image del menú principal que abre este panel.")]
         [SerializeField] private Image openImage;
 
         [Tooltip("Image para cerrar el panel (Return / Volver).")]
         [SerializeField] private Image closeImage;
 
-        [Tooltip("Opcional: otra Image que tambiÃ©n cierra (Quit / Cancel).")]
+        [Tooltip("Opcional: otra Image que también cierra (Quit / Cancel).")]
         [SerializeField] private Image cancelImage;
 
-        [Header("Display Name (Ãºnico por cuenta)")]
-        [Tooltip("Campo donde el jugador escribe su nombre pÃºblico (chat, marcadores, etc.).")]
+        [Header("Display Name (único por cuenta)")]
+        [Tooltip("Campo donde el jugador escribe su nombre público (chat, marcadores, etc.).")]
         [SerializeField] private TMP_InputField displayNameInput;
 
         [Tooltip("Opcional: Image que guarda solo el nombre sin cerrar el panel.")]
         [SerializeField] private Image saveNameImage;
 
         [Header("Capsule slots (siempre 4 Images)")]
-        [Tooltip("Images de las 4 cÃ¡psulas. Ãndice 0 = Standard. Arrastra aquÃ­ componentes Image.")]
+        [Tooltip("Images de las 4 cápsulas. Índice 0 = Standard. Arrastra aquí componentes Image.")]
         [SerializeField] private Image[] capsuleImages = new Image[UserProfile.SlotCount];
 
-        [Tooltip("Etiquetas opcionales bajo cada cÃ¡psula (Standard, Slot 2...).")]
+        [Tooltip("Etiquetas opcionales bajo cada cápsula (Standard, Slot 2...).")]
         [SerializeField] private TMP_Text[] capsuleLabels = new TMP_Text[UserProfile.SlotCount];
 
-        [Tooltip("Marcas visuales de selecciÃ³n (mismo orden que capsuleImages). Opcional.")]
+        [Tooltip("Marcas visuales de selección (mismo orden que capsuleImages). Opcional.")]
         [SerializeField] private GameObject[] selectedHighlights = new GameObject[UserProfile.SlotCount];
 
         [Header("Actions / Feedback")]
@@ -71,7 +71,7 @@ namespace CapsuleArena.UI.Menus.Closet
         [SerializeField] private TMP_Text statusText;
         [SerializeField] private TMP_Text errorText;
 
-        [Header("Labels por defecto (si el catÃ¡logo no tiene displayName)")]
+        [Header("Labels por defecto (si el catálogo no tiene displayName)")]
         [SerializeField] private string[] defaultSlotNames =
         {
             "Standard",
@@ -186,7 +186,7 @@ namespace CapsuleArena.UI.Menus.Closet
         {
             if (panelRoot == null)
             {
-                Debug.LogError("[ClosetPanelController] Close() fallÃ³: panelRoot es null. Asigna PanelCloset.");
+                Debug.LogError("[ClosetPanelController] Close() falló: panelRoot es null. Asigna PanelCloset.");
                 return;
             }
 

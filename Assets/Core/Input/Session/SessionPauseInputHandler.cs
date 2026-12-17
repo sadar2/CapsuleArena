@@ -21,11 +21,11 @@ namespace CapsuleArena.Core.Input.Session
     public sealed class SessionPauseInputHandler : MonoBehaviour
     {
         [Header("References")]
-        [Tooltip("Controlador de pausa al que se notificarÃ¡ la orden de alternar menÃº.")]
+        [Tooltip("Controlador de pausa al que se notificará la orden de alternar menú.")]
         [SerializeField] private LocalPauseController pauseController;
 
         [Header("Input")]
-        [Tooltip("AcciÃ³n de entrada del nuevo Input System (opcional; si falta, usa sondeo de Escape/Start).")]
+        [Tooltip("Acción de entrada del nuevo Input System (opcional; si falta, usa sondeo de Escape/Start).")]
         [SerializeField] private InputActionReference pauseAction;
 
         /// <summary>

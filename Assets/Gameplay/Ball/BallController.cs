@@ -30,21 +30,21 @@ using Gameplay.Match.Hazards;
 public sealed class BallController : MonoBehaviour
 {
     [Header("Refs")]
-    [Tooltip("Referencia al Rigidbody que simula las fÃ­sicas del balÃ³n.")]
+    [Tooltip("Referencia al Rigidbody que simula las físicas del balón.")]
     [SerializeField] private Rigidbody rb;
 
     [Header("Physics Tuning")]
-    [Tooltip("Velocidad mÃ¡xima horizontal y vertical combinada permitida para el balÃ³n.")]
+    [Tooltip("Velocidad máxima horizontal y vertical combinada permitida para el balón.")]
     [SerializeField] private float maxSpeed = 40f;
 
-    [Tooltip("Si es verdadero, limita Ãºnicamente la velocidad sobre el plano XZ preservando la velocidad vertical Y.")]
+    [Tooltip("Si es verdadero, limita únicamente la velocidad sobre el plano XZ preservando la velocidad vertical Y.")]
     [SerializeField] private bool clampOnlyXZ = true;
 
     [Header("Stop / Rest Detection (optional for despawn later)")]
-    [Tooltip("Umbral de velocidad lineal por debajo del cual se considera que el balÃ³n estÃ¡ detenido.")]
+    [Tooltip("Umbral de velocidad lineal por debajo del cual se considera que el balón está detenido.")]
     [SerializeField] private float stopSpeedThreshold = 0.15f;
 
-    [Tooltip("Tiempo continuo en segundos por debajo del umbral de detenciÃ³n para considerar el balÃ³n en reposo.")]
+    [Tooltip("Tiempo continuo en segundos por debajo del umbral de detención para considerar el balón en reposo.")]
     [SerializeField] private float stopTimeToConsiderResting = 1.0f;
 
     [Header("Power Progression (DJ06)")]
@@ -90,7 +90,7 @@ public sealed class BallController : MonoBehaviour
     [SerializeField] private float aerialStrongGoalClearance = 0.14f;
 
     [Header("Runtime (read-only)")]
-    [Tooltip("Magnitud del daÃ±o o fuerza del Ãºltimo impacto recibido.")]
+    [Tooltip("Magnitud del daño o fuerza del último impacto recibido.")]
     [SerializeField] private float currentDamage;
 
     [Tooltip("Tiempo acumulado en reposo por debajo del umbral.")]
