@@ -2,16 +2,16 @@
 using CapsuleArena.Core.Audio;
 
 /// <summary>
-/// PROPÃ“SITO: Controlador de combate cuerpo a cuerpo bÃ¡sico / legacy del jugador.
+/// PROPÓSITO: Controlador de combate cuerpo a cuerpo básico / legacy del jugador.
 /// Registra las solicitudes pendientes de golpe (Light o Strong) en un modelo por sondeo (polling),
-/// que son consumidas bajo demanda por PlayerHitboxLegacy cuando el balÃ³n penetra en el Ã¡rea de influencia del trigger.
+/// que son consumidas bajo demanda por PlayerHitboxLegacy cuando el balón penetra en el área de influencia del trigger.
 /// 
-/// DÃ“NDE SE COLOCA (UNITY):
-/// - En el GameObject raÃ­z del Prefab del Jugador en configuraciones legacy o escenas de pruebas unitarias.
+/// DÓNDE SE COLOCA (UNITY):
+/// - En el GameObject raíz del Prefab del Jugador en configuraciones legacy o escenas de pruebas unitarias.
 /// 
 /// DEPENDENCIAS E INSPECTOR:
-/// - [RequireComponent] PlayerInputHandler: Fuente de eventos de pulsaciÃ³n HitLightPressed y HitStrongPressed.
-/// - cameraTransform: Transform de la cÃ¡mara para orientar la direcciÃ³n de expulsiÃ³n en el plano horizontal (XZ).
+/// - [RequireComponent] PlayerInputHandler: Fuente de eventos de pulsación HitLightPressed y HitStrongPressed.
+/// - cameraTransform: Transform de la cámara para orientar la dirección de expulsión en el plano horizontal (XZ).
 /// </summary>
 [RequireComponent(typeof(PlayerInputHandler))]
 public sealed class PlayerCombat : MonoBehaviour
@@ -35,7 +35,7 @@ public sealed class PlayerCombat : MonoBehaviour
     private RequestedHit pendingHit = RequestedHit.None;
 
     /// <summary>
-    /// Resuelve la referencia al componente PlayerInputHandler si no se asignÃ³ en el Inspector.
+    /// Resuelve la referencia al componente PlayerInputHandler si no se asignó en el Inspector.
     /// </summary>
     private void Awake()
     {
@@ -45,9 +45,9 @@ public sealed class PlayerCombat : MonoBehaviour
     /// <summary>
     /// Captura pulsaciones de ataque por frame en Update().
     /// FLUJO Y POR QUÃ‰ LLAMA A OTROS:
-    /// - EvalÃºa HitLightPressed y HitStrongPressed (Strong tiene prioridad si ocurren simultÃ¡neamente).
+    /// - Evalúa HitLightPressed y HitStrongPressed (Strong tiene prioridad si ocurren simultáneamente).
     /// - Invoca SfxService.EnsureInstance().PlayQuickHit() o PlayStrongHit() para feedback sonoro si no fue un clic de UI.
-    /// - Almacena la intenciÃ³n en pendingHit a la espera de que el hitbox detecte contacto con el balÃ³n.
+    /// - Almacena la intención en pendingHit a la espera de que el hitbox detecte contacto con el balón.
     /// </summary>
     private void Update()
     {
@@ -73,10 +73,10 @@ public sealed class PlayerCombat : MonoBehaviour
 
     /// <summary>
     /// Consume la solicitud de golpe pendiente si coincide con el tipo evaluado por el sensor.
-    /// FLUJO: Invocado por PlayerHitboxLegacy.OnTriggerStay/Enter cuando el balÃ³n entra en el Ã¡rea.
+    /// FLUJO: Invocado por PlayerHitboxLegacy.OnTriggerStay/Enter cuando el balón entra en el área.
     /// </summary>
     /// <param name="type">Tipo de golpe esperado a consumir.</param>
-    /// <returns>True si la solicitud coincidÃ­a y fue consumida satisfactoriamente; false en caso contrario.</returns>
+    /// <returns>True si la solicitud coincidía y fue consumida satisfactoriamente; false en caso contrario.</returns>
     public bool ConsumeHitRequest(RequestedHit type)
     {
         if (pendingHit != type) return false;

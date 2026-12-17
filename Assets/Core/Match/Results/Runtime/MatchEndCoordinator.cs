@@ -9,20 +9,20 @@ using UnityEngine;
 namespace CapsuleArena.Core.Match.Results.Runtime
 {
     /// <summary>
-    /// PROPÃ“SITO:
+    /// PROPÓSITO:
     /// Coordinador central responsable de compilar, generar y persistir en disco el acta final de partido (<see cref="MatchRecord"/>):
-    /// - Escucha la expiraciÃ³n de tiempo de <see cref="MatchTimerService.OnMatchEnded"/> (motivo: <see cref="MatchEndReason.TimeExpired"/>, clasificada: true).
+    /// - Escucha la expiración de tiempo de <see cref="MatchTimerService.OnMatchEnded"/> (motivo: <see cref="MatchEndReason.TimeExpired"/>, clasificada: true).
     /// - Escucha la solicitud de salida voluntaria de <see cref="ExitToMenuHandler.OnExitRequested"/> (motivo: <see cref="MatchEndReason.ExitToMenu"/>, clasificada: false).
-    /// - Resuelve la configuraciÃ³n del partido desde <see cref="MatchConfigStore"/> o <see cref="MatchConfigReceiver"/>.
-    /// - Lee por reflexiÃ³n el marcador final de goles del gestor de puntuaciÃ³n (<see cref="ScoreManager"/>).
+    /// - Resuelve la configuración del partido desde <see cref="MatchConfigStore"/> o <see cref="MatchConfigReceiver"/>.
+    /// - Lee por reflexión el marcador final de goles del gestor de puntuación (<see cref="ScoreManager"/>).
     /// - Guarda el registro localmente mediante <see cref="MatchFileRepository"/> y notifica el evento <see cref="OnMatchRecordSaved"/>.
     ///
-    /// DÃ“NDE SE COLOCA (UNITY):
+    /// DÓNDE SE COLOCA (UNITY):
     /// En el GameObject "MatchSystems" o gestor de partido en las escenas de juego.
     ///
     /// DEPENDENCIAS E INSPECTOR:
     /// - <see cref="timerRunner"/>: Referencia al ejecutor del temporizador de partido.
-    /// - <see cref="scoreManager"/>: Componente de puntuaciÃ³n (se detecta automÃ¡ticamente si es null).
+    /// - <see cref="scoreManager"/>: Componente de puntuación (se detecta automáticamente si es null).
     /// - <see cref="MatchFileRepository"/> para la persistencia en disco.
     /// </summary>
     public sealed class MatchEndCoordinator : MonoBehaviour
@@ -45,7 +45,7 @@ namespace CapsuleArena.Core.Match.Results.Runtime
         [Tooltip("Si es true, guarda el acta si el jugador sale voluntariamente al menú.")]
         [SerializeField] private bool saveOnExitToMenu = true;
 
-        /// <summary>Evento emitido cuando el acta de partido ha sido persistida en disco con Ã©xito.</summary>
+        /// <summary>Evento emitido cuando el acta de partido ha sido persistida en disco con éxito.</summary>
         public event Action<MatchRecord> OnMatchRecordSaved;
 
         private MatchTimerService _timer;
@@ -54,7 +54,7 @@ namespace CapsuleArena.Core.Match.Results.Runtime
 
         /// <summary>
         /// Inicializa el repositorio de archivos, espera a que el timer runner arranque el servicio
-        /// y se suscribe a los eventos de fin de partido y salida al menÃº.
+        /// y se suscribe a los eventos de fin de partido y salida al menú.
         /// </summary>
         private IEnumerator Start()
         {
@@ -130,7 +130,7 @@ namespace CapsuleArena.Core.Match.Results.Runtime
         }
 
         /// <summary>
-        /// Callback de abandono voluntario al menÃº: guarda el acta marcada como no clasificada (isRanked: false).
+        /// Callback de abandono voluntario al menú: guarda el acta marcada como no clasificada (isRanked: false).
         /// </summary>
         private void HandleExitToMenu()
         {
@@ -181,7 +181,7 @@ namespace CapsuleArena.Core.Match.Results.Runtime
         // Config resolving
         // --------------------
         /// <summary>
-        /// Resuelve la configuraciÃ³n activa del partido consultando el receptor o la tienda estÃ¡tica.
+        /// Resuelve la configuración activa del partido consultando el receptor o la tienda estática.
         /// </summary>
         private (string sessionType, string mode, string arenaId, string arenaScene, int durationMinutes) ResolveMatchConfig()
         {
@@ -208,7 +208,7 @@ namespace CapsuleArena.Core.Match.Results.Runtime
         // Score reading (reflection)
         // --------------------
         /// <summary>
-        /// Lee los tanteos de ambos equipos del componente gestor de puntuaciÃ³n mediante reflexiÃ³n dinÃ¡mica.
+        /// Lee los tanteos de ambos equipos del componente gestor de puntuación mediante reflexión dinámica.
         /// </summary>
         private void ReadScores(out int aScore, out int bScore)
         {

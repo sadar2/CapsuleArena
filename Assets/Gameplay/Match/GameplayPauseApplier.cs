@@ -4,15 +4,15 @@ using UnityEngine;
 namespace Gameplay.Match
 {
     /// <summary>
-    /// PROPÃ“SITO:
-    /// Receptor de eventos de congelaciÃ³n de jugabilidad (<see cref="GameStateManager.OnGameplayPauseChanged"/>).
-    /// Se acopla a las entidades dinÃ¡micas (cÃ¡psula del jugador o balÃ³n) para deshabilitar temporalmente
+    /// PROPÓSITO:
+    /// Receptor de eventos de congelación de jugabilidad (<see cref="GameStateManager.OnGameplayPauseChanged"/>).
+    /// Se acopla a las entidades dinámicas (cápsula del jugador o balón) para deshabilitar temporalmente
     /// sus scripts de control (<see cref="behavioursToDisable"/>) y anular velocidades inerciales
-    /// (<see cref="zeroVelocitiesOnPause"/>) durante las transiciones de gol, cinemÃ¡ticas o pausas de menÃº.
+    /// (<see cref="zeroVelocitiesOnPause"/>) durante las transiciones de gol, cinemáticas o pausas de menú.
     ///
-    /// DÃ“NDE SE COLOCA (UNITY):
+    /// DÓNDE SE COLOCA (UNITY):
     /// Adjunto a los prefabs de jugador (<c>Player_Red.prefab</c>, <c>Player_Blue.prefab</c>)
-    /// y opcionalmente al balÃ³n de juego.
+    /// y opcionalmente al balón de juego.
     /// </summary>
     public sealed class GameplayPauseApplier : MonoBehaviour
     {
@@ -44,7 +44,7 @@ namespace Gameplay.Match
         }
 
         /// <summary>
-        /// Aplica la deshabilitaciÃ³n de componentes y el frenado de velocidades fÃ­sicas segÃºn el estado de pausa.
+        /// Aplica la deshabilitación de componentes y el frenado de velocidades físicas según el estado de pausa.
         /// </summary>
         private void HandlePauseChanged(bool paused)
         {

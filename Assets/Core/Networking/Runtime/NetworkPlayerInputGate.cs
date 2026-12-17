@@ -3,23 +3,23 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 /// <summary>
-/// PROPÃ“SITO:
-/// Compuerta de aislamiento de entrada y replicador cinemÃ¡tico para la cÃ¡psula del jugador en sesiones Netcode.
-/// Realiza dos funciones arquitectÃ³nicas crÃ­ticas:
-/// 1. Aislamiento de hardware local (<see cref="IsOwner"/>): Habilita cÃ¡maras, AudioListeners,
+/// PROPÓSITO:
+/// Compuerta de aislamiento de entrada y replicador cinemático para la cápsula del jugador en sesiones Netcode.
+/// Realiza dos funciones arquitectónicas críticas:
+/// 1. Aislamiento de hardware local (<see cref="IsOwner"/>): Habilita cámaras, AudioListeners,
 ///    <see cref="PlayerInput"/> y scripts de gameplay exclusivamente en la instancia correspondiente al jugador local,
-///    apagÃ¡ndolos en los clones remotos (proxies) de los rivales para prevenir conflictos de vista y mandos duplicados.
-/// 2. ReplicaciÃ³n de Pose: Publica periÃ³dicamente la posiciÃ³n y rotaciÃ³n del <see cref="Rigidbody"/> hacia el servidor
-///    y aplica interpolaciÃ³n amortiguada exponencial (<see cref="interpolateSpeed"/>) en los proxies de los demÃ¡s clientes.
+///    apagándolos en los clones remotos (proxies) de los rivales para prevenir conflictos de vista y mandos duplicados.
+/// 2. Replicación de Pose: Publica periódicamente la posición y rotación del <see cref="Rigidbody"/> hacia el servidor
+///    y aplica interpolación amortiguada exponencial (<see cref="interpolateSpeed"/>) en los proxies de los demás clientes.
 ///
-/// DÃ“NDE SE COLOCA (UNITY):
-/// Adjunto al GameObject raÃ­z de los prefabs de jugador en red (<c>Player_Red.prefab</c>, <c>Player_Blue.prefab</c>).
+/// DÓNDE SE COLOCA (UNITY):
+/// Adjunto al GameObject raíz de los prefabs de jugador en red (<c>Player_Red.prefab</c>, <c>Player_Blue.prefab</c>).
 ///
 /// DEPENDENCIAS E INSPECTOR:
 /// - <see cref="disableIfNotOwner"/>: Lista de Behaviours (e.g. <c>PlayerMotor</c>, <c>PlayerJump</c>, etc.)
-///   que deben deshabilitarse de inmediato si esta mÃ¡quina no es dueÃ±a del objeto.
+///   que deben deshabilitarse de inmediato si esta máquina no es dueña del objeto.
 /// - <see cref="NetworkObject"/>: Determina la propiedad mediante <see cref="NetworkBehaviour.IsOwner"/>.
-/// - <see cref="PlayerMotor"/>: Localizado dinÃ¡micamente para identificar el transform y Rigidbody que se replica.
+/// - <see cref="PlayerMotor"/>: Localizado dinámicamente para identificar el transform y Rigidbody que se replica.
 /// </summary>
 public sealed class NetworkPlayerInputGate : NetworkBehaviour
 {
@@ -34,7 +34,7 @@ public sealed class NetworkPlayerInputGate : NetworkBehaviour
     [Tooltip("Intervalo en segundos entre transmisiones sucesivas de la posición local hacia la red (~20 Hz).")]
     [SerializeField] private float sendInterval = 0.05f; // ~20 Hz
 
-    // SincronizaciÃ³n de posiciÃ³n: los no-owners envÃ­an ServerRpc; el Host escribe directamente.
+    // Sincronización de posición: los no-owners envían ServerRpc; el Host escribe directamente.
     private readonly NetworkVariable<Vector3> _netPos = new NetworkVariable<Vector3>(
         Vector3.zero,
         NetworkVariableReadPermission.Everyone,
@@ -105,8 +105,8 @@ public sealed class NetworkPlayerInputGate : NetworkBehaviour
             }
         }
 
-        // CrÃ­tico: PlayerInput en PlayerBody intenta emparejar perifÃ©ricos al instanciar (antes del spawn).
-        // Debe apagarse explÃ­citamente en los proxies no propietarios.
+        // Crítico: PlayerInput en PlayerBody intenta emparejar periféricos al instanciar (antes del spawn).
+        // Debe apagarse explícitamente en los proxies no propietarios.
         var playerInputs = GetComponentsInChildren<PlayerInput>(true);
         foreach (var pi in playerInputs)
         {
@@ -191,7 +191,7 @@ public sealed class NetworkPlayerInputGate : NetworkBehaviour
     }
 
     /// <summary>
-    /// Desactiva cÃ¡maras huÃ©rfanas presentes en la escena pertenecientes a clones o jugadores desconectados.
+    /// Desactiva cámaras huérfanas presentes en la escena pertenecientes a clones o jugadores desconectados.
     /// </summary>
     private void DisableForeignMainCameras(Camera[] myCams)
     {
@@ -230,7 +230,7 @@ public sealed class NetworkPlayerInputGate : NetworkBehaviour
     }
 
     /// <summary>
-    /// Espera 1-2 frames tras la activaciÃ³n para re-orientar la cÃ¡mara hacia el frente del cuerpo del jugador.
+    /// Espera 1-2 frames tras la activación para re-orientar la cámara hacia el frente del cuerpo del jugador.
     /// </summary>
     private System.Collections.IEnumerator ResetLocalCameraDeferred()
     {
@@ -241,7 +241,7 @@ public sealed class NetworkPlayerInputGate : NetworkBehaviour
     }
 
     /// <summary>
-    /// Fuerza la transmisiÃ³n inmediata de la posiciÃ³n y rotaciÃ³n hacia la red y resetea la cÃ¡mara.
+    /// Fuerza la transmisión inmediata de la posición y rotación hacia la red y resetea la cámara.
     /// </summary>
     public void ForcePublishPose()
     {
@@ -451,7 +451,7 @@ public sealed class NetworkPlayerInputGate : NetworkBehaviour
     }
 
     /// <summary>
-    /// Sincroniza la orientaciÃ³n de los controladores de cÃ¡mara locales con la rotaciÃ³n del cuerpo fÃ­sico.
+    /// Sincroniza la orientación de los controladores de cámara locales con la rotación del cuerpo físico.
     /// </summary>
     private void ResetLocalCameraToBody()
     {
@@ -501,8 +501,8 @@ public sealed class NetworkPlayerInputGate : NetworkBehaviour
     }
 
     /// <summary>
-    /// Muestreo y transmisiÃ³n periÃ³dica de posiciÃ³n en LateUpdate para clientes propietarios,
-    /// o interpolaciÃ³n suave hacia la pose recibida para proxies de rivales.
+    /// Muestreo y transmisión periódica de posición en LateUpdate para clientes propietarios,
+    /// o interpolación suave hacia la pose recibida para proxies de rivales.
     /// </summary>
     private void LateUpdate()
     {
@@ -522,7 +522,7 @@ public sealed class NetworkPlayerInputGate : NetworkBehaviour
     }
 
     /// <summary>
-    /// Resuelve el transform y Rigidbody especÃ­fico de la cÃ¡psula fÃ­sica del jugador a sincronizar.
+    /// Resuelve el transform y Rigidbody específico de la cápsula física del jugador a sincronizar.
     /// </summary>
     private Gameplay.Match.PlayerTeam ResolvePlayerTeam()
     {
@@ -558,7 +558,7 @@ public sealed class NetworkPlayerInputGate : NetworkBehaviour
     }
 
     /// <summary>
-    /// EnvÃ­a la pose actual al servidor (vÃ­a ServerRpc si es cliente, o directa si es host).
+    /// Envía la pose actual al servidor (vía ServerRpc si es cliente, o directa si es host).
     /// </summary>
     private void PublishPose()
     {
@@ -616,7 +616,7 @@ public sealed class NetworkPlayerInputGate : NetworkBehaviour
     }
 
     /// <summary>
-    /// Aplica la posiciÃ³n y rotaciÃ³n recibidas por red aplicando interpolaciÃ³n suave.
+    /// Aplica la posición y rotación recibidas por red aplicando interpolación suave.
     /// </summary>
     private void ApplyPose(Vector3 targetPos, Quaternion targetRot, bool instant)
     {

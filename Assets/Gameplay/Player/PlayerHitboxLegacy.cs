@@ -1,18 +1,18 @@
 ﻿using UnityEngine;
 
 /// <summary>
-/// PROPÃ“SITO: Sensor de colisiÃ³n pasivo / legacy para la detecciÃ³n de ataques sobre el balÃ³n.
-/// Opera mediante callbacks fÃ­sicos OnTriggerStay: cuando el balÃ³n permanece dentro de su volumen de trigger,
-/// consulta a PlayerCombat si existe una intenciÃ³n de golpe pendiente (polling). Si la hay, la consume,
-/// orienta el lanzamiento mediante el vector horizontal de la cÃ¡mara y aplica la fuerza al balÃ³n (BallController.ApplyHit).
+/// PROPÓSITO: Sensor de colisión pasivo / legacy para la detección de ataques sobre el balón.
+/// Opera mediante callbacks físicos OnTriggerStay: cuando el balón permanece dentro de su volumen de trigger,
+/// consulta a PlayerCombat si existe una intención de golpe pendiente (polling). Si la hay, la consume,
+/// orienta el lanzamiento mediante el vector horizontal de la cámara y aplica la fuerza al balón (BallController.ApplyHit).
 /// 
-/// DÃ“NDE SE COLOCA (UNITY):
+/// DÓNDE SE COLOCA (UNITY):
 /// - En GameObjects hijos del Prefab del Jugador bajo el contenedor "Hitboxes" (ej. "Hitbox_Light" o "Hitbox_Strong").
 /// 
 /// DEPENDENCIAS E INSPECTOR:
-/// - [RequireComponent] Collider: Volumen geomÃ©trico en modo Trigger.
+/// - [RequireComponent] Collider: Volumen geométrico en modo Trigger.
 /// - PlayerCombat: Componente presente en el GameObject padre para consultar intenciones de ataque.
-/// - ballMask: LayerMask asignada a la capa de colisiÃ³n del balÃ³n.
+/// - ballMask: LayerMask asignada a la capa de colisión del balón.
 /// </summary>
 [RequireComponent(typeof(Collider))]
 public sealed class PlayerHitboxLegacy : MonoBehaviour
@@ -56,11 +56,11 @@ public sealed class PlayerHitboxLegacy : MonoBehaviour
     private Collider col;
     private PlayerCombat combat;
 
-    // Bloqueo para evitar impactos mÃºltiples durante una misma estancia dentro del trigger
+    // Bloqueo para evitar impactos múltiples durante una misma estancia dentro del trigger
     private bool hitLocked;
 
     /// <summary>
-    /// Configura el Collider como Trigger y localiza el PlayerCombat en la jerarquÃ­a superior.
+    /// Configura el Collider como Trigger y localiza el PlayerCombat en la jerarquía superior.
     /// </summary>
     private void Awake()
     {
@@ -75,13 +75,13 @@ public sealed class PlayerHitboxLegacy : MonoBehaviour
     }
 
     /// <summary>
-    /// Callback fÃ­sico mientras otro collider permanezca dentro del trigger.
+    /// Callback físico mientras otro collider permanezca dentro del trigger.
     /// FLUJO Y POR QUÃ‰ LLAMA A OTROS:
     /// 1. Filtra por capa (ballMask) y localiza BallController.
     /// 2. Comprueba hitLocked para asegurar 1 solo golpe por entrada.
-    /// 3. Llama a combat.ConsumeHitRequest(...) para verificar si el jugador pulsÃ³ el botÃ³n de ataque.
+    /// 3. Llama a combat.ConsumeHitRequest(...) para verificar si el jugador pulsó el botón de ataque.
     /// 4. Obtiene el vector de apuntado con combat.GetAimDirectionFlat().
-    /// 5. Transfiere la fuerza al balÃ³n con ball.ApplyHit(dir, speed, dmg).
+    /// 5. Transfiere la fuerza al balón con ball.ApplyHit(dir, speed, dmg).
     /// </summary>
     /// <param name="other">Collider en contacto.</param>
     private void OnTriggerStay(Collider other)
@@ -100,14 +100,14 @@ public sealed class PlayerHitboxLegacy : MonoBehaviour
 
         if (combat == null) return;
 
-        // Evitar registrar impactos continuos mientras la pelota no abandone el Ã¡rea
+        // Evitar registrar impactos continuos mientras la pelota no abandone el área
         if (hitLocked) return;
 
         // Consultar si hay una orden de ataque pendiente en el combat controller
         if (!combat.ConsumeHitRequest(type == HitType.Light ? PlayerCombat.RequestedHit.Light : PlayerCombat.RequestedHit.Strong))
             return;
 
-        // Aplicar el impacto al balÃ³n
+        // Aplicar el impacto al balón
         Vector3 dir = combat.GetAimDirectionFlat();
         float speed = (type == HitType.Light) ? lightSpeed : strongSpeed;
         float dmg = (type == HitType.Light) ? lightDamage : strongDamage;
@@ -123,7 +123,7 @@ public sealed class PlayerHitboxLegacy : MonoBehaviour
     }
 
     /// <summary>
-    /// Restablece el bloqueo de golpe cuando el balÃ³n abandona el Ã¡rea del trigger.
+    /// Restablece el bloqueo de golpe cuando el balón abandona el área del trigger.
     /// </summary>
     /// <param name="other">Collider saliente.</param>
     private void OnTriggerExit(Collider other)
@@ -139,7 +139,7 @@ public sealed class PlayerHitboxLegacy : MonoBehaviour
     }
 
     /// <summary>
-    /// Aplica una desviaciÃ³n angular aleatoria sobre el eje vertical para dispersar tiros potentes.
+    /// Aplica una desviación angular aleatoria sobre el eje vertical para dispersar tiros potentes.
     /// </summary>
     private static Vector3 ApplyYawDispersion(Vector3 dir, float degrees)
     {

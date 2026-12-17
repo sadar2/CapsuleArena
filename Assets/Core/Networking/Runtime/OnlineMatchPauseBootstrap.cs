@@ -10,14 +10,14 @@ using CapsuleArena.UI.Menus.Pause;
 namespace CapsuleArena.Core.Networking.Runtime
 {
     /// <summary>
-    /// PROPÃ“SITO:
-    /// Constructor e inyector en tiempo de ejecuciÃ³n del menÃº de pausa / desconexiÃ³n para la escena de juego online (<c>SceneOnlineMatch</c>).
-    /// Asegura que la tecla Escape o el botÃ³n de pausa mÃ³vil abran una interfaz limpia que permita:
-    /// 1. Continuar jugando (cerrar el menÃº sin congelar la partida, ya que el partido online sigue corriendo en tiempo real).
+    /// PROPÓSITO:
+    /// Constructor e inyector en tiempo de ejecución del menú de pausa / desconexión para la escena de juego online (<c>SceneOnlineMatch</c>).
+    /// Asegura que la tecla Escape o el botón de pausa móvil abran una interfaz limpia que permita:
+    /// 1. Continuar jugando (cerrar el menú sin congelar la partida, ya que el partido online sigue corriendo en tiempo real).
     /// 2. Abandonar la partida de manera controlada invocando el flujo de <see cref="ExitToMenuHandler"/> y <see cref="OnlineLobbyService2.RequestLeave"/>.
     /// 3. Garantizar la presencia de un <see cref="EventSystem"/> con <see cref="InputSystemUIInputModule"/> funcional en la escena.
     ///
-    /// DÃ“NDE SE COLOCA (UNITY):
+    /// DÓNDE SE COLOCA (UNITY):
     /// Adjunto a un GameObject en la escena de juego en red (<c>SceneOnlineMatch</c>) o instanciado durante el arranque de partida.
     /// </summary>
     public sealed class OnlineMatchPauseBootstrap : MonoBehaviour

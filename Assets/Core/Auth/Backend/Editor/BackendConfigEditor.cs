@@ -7,23 +7,23 @@ namespace CapsuleArena.Core.Auth.Editor
 {
     /// <summary>
     /// =================================================================================================
-    /// PROPÃ“SITO:
+    /// PROPÓSITO:
     /// Inspector personalizado para el ScriptableObject BackendConfig (Assets/Resources/BackendConfig.asset).
-    /// Presenta en tiempo de diseÃ±o las URLs resultantes (REST activo, WebSocket activo y Health URL),
-    /// resume los puertos y directivas TLS activas, y ofrece un botÃ³n interactivo para probar la conexiÃ³n
-    /// fÃ­sica con el backend ejecutando un ping sincrÃ³nico al endpoint GET /health.
+    /// Presenta en tiempo de diseño las URLs resultantes (REST activo, WebSocket activo y Health URL),
+    /// resume los puertos y directivas TLS activas, y ofrece un botón interactivo para probar la conexión
+    /// física con el backend ejecutando un ping sincrónico al endpoint GET /health.
     ///
-    /// DÃ“NDE SE COLOCA (UNITY):
+    /// DÓNDE SE COLOCA (UNITY):
     /// Clase de editor ubicada en "Assets/Core/Auth/Backend/Editor/".
-    /// Se activa automÃ¡ticamente al seleccionar el asset BackendConfig en la ventana Project.
-    /// Incorpora tambiÃ©n el acceso de menÃº: "CapsuleArena/Auth/Ping Backend Health".
+    /// Se activa automáticamente al seleccionar el asset BackendConfig en la ventana Project.
+    /// Incorpora también el acceso de menú: "CapsuleArena/Auth/Ping Backend Health".
     /// =================================================================================================
     /// </summary>
     [CustomEditor(typeof(BackendConfig))]
     public sealed class BackendConfigEditor : UnityEditor.Editor
     {
         /// <summary>
-        /// Dibuja el inspector personalizado agregando paneles informativos y botÃ³n de prueba de conectividad.
+        /// Dibuja el inspector personalizado agregando paneles informativos y botón de prueba de conectividad.
         /// </summary>
         public override void OnInspectorGUI()
         {
@@ -60,7 +60,7 @@ namespace CapsuleArena.Core.Auth.Editor
         }
 
         /// <summary>
-        /// Permite ejecutar la prueba de salud del backend directamente desde la barra superior de menÃºs de Unity.
+        /// Permite ejecutar la prueba de salud del backend directamente desde la barra superior de menús de Unity.
         /// </summary>
         [MenuItem("CapsuleArena/Auth/Ping Backend Health")]
         private static void PingFromMenu()
@@ -76,7 +76,7 @@ namespace CapsuleArena.Core.Auth.Editor
         }
 
         /// <summary>
-        /// EnvÃ­a una peticiÃ³n sincrÃ³nica GET /health al servidor y despliega un cuadro de diÃ¡logo con el resultado.
+        /// Envía una petición sincrónica GET /health al servidor y despliega un cuadro de diálogo con el resultado.
         /// </summary>
         /// <param name="config">Instancia de BackendConfig evaluada.</param>
         private static void PingHealth(BackendConfig config)

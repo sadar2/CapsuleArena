@@ -3,16 +3,16 @@
 namespace Gameplay.Match.Arenas
 {
     /// <summary>
-    /// PROPÃ“SITO:
-    /// Clase estÃ¡tica utilitaria responsable de reemplazar dinÃ¡micamente en tiempo de ejecuciÃ³n
-    /// el GameObject raÃ­z del tema de estadio en la escena por el prefab correspondiente registrado en
-    /// <see cref="ArenaCatalog"/>, segÃºn el <c>arenaId</c> autoritativo de red o de la configuraciÃ³n local.
-    /// Garantiza que una Ãºnica escena de juego ("SceneOnlineMatch") pueda transformarse limpiamente
+    /// PROPÓSITO:
+    /// Clase estática utilitaria responsable de reemplazar dinámicamente en tiempo de ejecución
+    /// el GameObject raíz del tema de estadio en la escena por el prefab correspondiente registrado en
+    /// <see cref="ArenaCatalog"/>, según el <c>arenaId</c> autoritativo de red o de la configuración local.
+    /// Garantiza que una única escena de juego ("SceneOnlineMatch") pueda transformarse limpiamente
     /// en cualquiera de los escenarios (Castillo Chino, Ruinas, etc.) sin reinstanciaciones innecesarias
     /// si el tema ya coincide.
     ///
-    /// DÃ“NDE SE COLOCA (UNITY):
-    /// No se aÃ±ade como componente MonoBehaviour. Es una clase estÃ¡tica de infraestructura invocada por:
+    /// DÓNDE SE COLOCA (UNITY):
+    /// No se añade como componente MonoBehaviour. Es una clase estática de infraestructura invocada por:
     /// - <see cref="LocalArenaBootstrap"/> al iniciar partidas locales.
     /// - <see cref="CapsuleArena.Core.Networking.Runtime.NetworkMatchBootstrapOnline"/> al sincronizar la escena online.
     ///
@@ -24,7 +24,7 @@ namespace Gameplay.Match.Arenas
     public static class ArenaThemeRuntime
     {
         /// <summary>
-        /// Referencia al GameObject raÃ­z del tema visual actualmente activo e instanciado en la escena.
+        /// Referencia al GameObject raíz del tema visual actualmente activo e instanciado en la escena.
         /// </summary>
         public static GameObject ActiveThemeRoot { get; private set; }
 
@@ -35,7 +35,7 @@ namespace Gameplay.Match.Arenas
 
         /// <summary>
         /// Resuelve el identificador de arena que corresponde cargar, consultando secuencialmente
-        /// la configuraciÃ³n guardada en <see cref="MatchConfigStore"/>, el servicio de pre-match online
+        /// la configuración guardada en <see cref="MatchConfigStore"/>, el servicio de pre-match online
         /// o retornando el valor por defecto <see cref="ArenaCatalog.DefaultArenaId"/>.
         /// </summary>
         /// <returns>Cadena con el <c>arenaId</c> seleccionado.</returns>
@@ -59,7 +59,7 @@ namespace Gameplay.Match.Arenas
         /// En partidas multijugador online se prefiere llamar directamente a <see cref="ApplyTheme(string)"/>
         /// pasando el id autoritativo transmitido por el Host.
         /// </summary>
-        /// <returns>GameObject raÃ­z del tema activo tras la aplicaciÃ³n.</returns>
+        /// <returns>GameObject raíz del tema activo tras la aplicación.</returns>
         public static GameObject ApplySelectedTheme()
         {
             return ApplyTheme(ResolveArenaId());
@@ -69,11 +69,11 @@ namespace Gameplay.Match.Arenas
         /// Aplica el tema para un <paramref name="arenaId"/> concreto:
         /// 1. Localiza el tema actual en la escena (<see cref="FindSceneThemeRoot"/>).
         /// 2. Si el prefab actual ya coincide con el solicitado, evita reinstanciar y lo reutiliza.
-        /// 3. Si difiere, instancia el nuevo prefab preservando la posiciÃ³n, rotaciÃ³n y jerarquÃ­a original,
+        /// 3. Si difiere, instancia el nuevo prefab preservando la posición, rotación y jerarquía original,
         ///    y destruye el tema anterior de forma segura.
         /// </summary>
         /// <param name="arenaId">Identificador de la arena a instanciar.</param>
-        /// <returns>GameObject raÃ­z del nuevo tema instanciado, o el existente si ya coincidÃ­a o hubo error.</returns>
+        /// <returns>GameObject raíz del nuevo tema instanciado, o el existente si ya coincidía o hubo error.</returns>
         public static GameObject ApplyTheme(string arenaId)
         {
             if (string.IsNullOrWhiteSpace(arenaId))
@@ -159,7 +159,7 @@ namespace Gameplay.Match.Arenas
         }
 
         /// <summary>
-        /// Limpia el puntero en cachÃ© del tema activo. Usado al cambiar de escena o reiniciar el bootstrap.
+        /// Limpia el puntero en caché del tema activo. Usado al cambiar de escena o reiniciar el bootstrap.
         /// </summary>
         public static void ClearCachedRoot()
         {
@@ -168,7 +168,7 @@ namespace Gameplay.Match.Arenas
         }
 
         /// <summary>
-        /// Busca en la jerarquÃ­a de la escena activa el GameObject que representa el tema de la arena.
+        /// Busca en la jerarquía de la escena activa el GameObject que representa el tema de la arena.
         /// Localiza componentes <see cref="ArenaConfigurator"/> o Transforms cuyo nombre inicie con "ArenaTheme_".
         /// </summary>
         private static GameObject FindSceneThemeRoot()
@@ -197,11 +197,11 @@ namespace Gameplay.Match.Arenas
         }
 
         /// <summary>
-        /// FunciÃ³n auxiliar para buscar recursivamente un Transform hijo a partir de una ruta relativa.
+        /// Función auxiliar para buscar recursivamente un Transform hijo a partir de una ruta relativa.
         /// </summary>
-        /// <param name="root">Transform raÃ­z de bÃºsqueda.</param>
-        /// <param name="path">Ruta relativa dentro de la jerarquÃ­a (ej. "Spawns/PlayerSpawns_1v1/TeamA_Spawn").</param>
-        /// <returns>Transform encontrado o null si la ruta es invÃ¡lida.</returns>
+        /// <param name="root">Transform raíz de búsqueda.</param>
+        /// <param name="path">Ruta relativa dentro de la jerarquía (ej. "Spawns/PlayerSpawns_1v1/TeamA_Spawn").</param>
+        /// <returns>Transform encontrado o null si la ruta es inválida.</returns>
         public static Transform FindSpawn(Transform root, string path)
         {
             if (root == null || string.IsNullOrEmpty(path))

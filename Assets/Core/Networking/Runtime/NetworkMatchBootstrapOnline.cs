@@ -21,33 +21,33 @@ using UnityEngine;
 namespace CapsuleArena.Core.Networking.Runtime
 {
     /// <summary>
-    /// PROPÃ“SITO:
+    /// PROPÓSITO:
     /// Orquestador maestro autoritativo (Host-Authoritative) para partidos competitivos online en <c>SceneOnlineMatch</c>.
-    /// Responsabilidades arquitectÃ³nicas fundamentales:
-    /// 1. Spawn autoritativo de cÃ¡psulas de jugadores (<see cref="SpawnAfterOneFrame"/>): asigna a cada cliente su equipo
-    ///    (<see cref="Team.TeamA"/> Rojo vs <see cref="Team.TeamB"/> Azul), slot y modelo cosmÃ©tico resuelto desde <see cref="CapsuleModelCatalog"/>.
-    /// 2. ReplicaciÃ³n fÃ­sica del balÃ³n: difunde periÃ³dicamente a 20 Hz posiciÃ³n, rotaciÃ³n y velocidades (<see cref="_ballPos"/>,
+    /// Responsabilidades arquitectónicas fundamentales:
+    /// 1. Spawn autoritativo de cápsulas de jugadores (<see cref="SpawnAfterOneFrame"/>): asigna a cada cliente su equipo
+    ///    (<see cref="Team.TeamA"/> Rojo vs <see cref="Team.TeamB"/> Azul), slot y modelo cosmético resuelto desde <see cref="CapsuleModelCatalog"/>.
+    /// 2. Replicación física del balón: difunde periódicamente a 20 Hz posición, rotación y velocidades (<see cref="_ballPos"/>,
     ///    <see cref="_ballVel"/>, etc.) e interpola suavemente en clientes no autoritativos (<see cref="ApplyBallState"/>).
-    /// 3. Procesamiento de impactos y retenciÃ³n fÃ­sica del balÃ³n: canaliza solicitudes de golpe (<see cref="RequestBallHit"/>)
-    ///    y liberaciÃ³n de acarreo (<see cref="RequestBallCarryRelease"/>) mediante ServerRpcs autoritativos.
-    /// 4. GestiÃ³n del cronÃ³metro del partido: ejecuta <see cref="MatchTimerService"/> en el Host, pausÃ¡ndolo durante estados
+    /// 3. Procesamiento de impactos y retención física del balón: canaliza solicitudes de golpe (<see cref="RequestBallHit"/>)
+    ///    y liberación de acarreo (<see cref="RequestBallCarryRelease"/>) mediante ServerRpcs autoritativos.
+    /// 4. Gestión del cronómetro del partido: ejecuta <see cref="MatchTimerService"/> en el Host, pausándolo durante estados
     ///    de pausa o goles, y sincroniza los segundos restantes hacia el HUD de todos los clientes.
-    /// 5. DetecciÃ³n de fin de partido por tiempo reglamentario (<see cref="HandleHostTimeExpired"/>): difunde el resultado
-    ///    a travÃ©s del mensaje con nombre <c>CA_MatchEnded</c>, coordina el reporte al backend con <see cref="OnlineMatchReportBridge"/>
+    /// 5. Detección de fin de partido por tiempo reglamentario (<see cref="HandleHostTimeExpired"/>): difunde el resultado
+    ///    a través del mensaje con nombre <c>CA_MatchEnded</c>, coordina el reporte al backend con <see cref="OnlineMatchReportBridge"/>
     ///    y despliega el panel final <see cref="OnlineMatchReportEndPanelController"/>.
-    /// 6. Re-enlace dinÃ¡mico de escenarios (<see cref="ApplyArenaThemeAndRebind"/>): adapta los puntos de spawn, detecta
-    ///    el balÃ³n en escena y suprime componentes locales residuales (e.g. jugadores offline de prefabs importados).
-    /// 7. Canal de chat post-partido y sincronizaciÃ³n de mÃºsica y efectos de voz en red.
+    /// 6. Re-enlace dinámico de escenarios (<see cref="ApplyArenaThemeAndRebind"/>): adapta los puntos de spawn, detecta
+    ///    el balón en escena y suprime componentes locales residuales (e.g. jugadores offline de prefabs importados).
+    /// 7. Canal de chat post-partido y sincronización de música y efectos de voz en red.
     ///
-    /// DÃ“NDE SE COLOCA (UNITY):
-    /// Componente <see cref="NetworkBehaviour"/> adjunto al GameObject raÃ­z del bootstrap online en la escena <c>SceneOnlineMatch</c>.
+    /// DÓNDE SE COLOCA (UNITY):
+    /// Componente <see cref="NetworkBehaviour"/> adjunto al GameObject raíz del bootstrap online en la escena <c>SceneOnlineMatch</c>.
     /// Requiere un componente <see cref="NetworkObject"/> para operar en sesiones Netcode.
     ///
     /// DEPENDENCIAS E INSPECTOR:
     /// - Puntos de spawn asignados para 1v1 y 2v2 (<see cref="teamA_1v1"/>, <see cref="teamB_1v1"/>, etc.).
-    /// - <see cref="CapsuleModelCatalog"/>: CatÃ¡logo de variantes cosmÃ©ticas de cÃ¡psula.
-    /// - <see cref="BallController"/>: Controlador fÃ­sico del balÃ³n.
-    /// - <see cref="MatchTimerService"/> / <see cref="LocalMatchClock"/>: TemporizaciÃ³n del partido.
+    /// - <see cref="CapsuleModelCatalog"/>: Catálogo de variantes cosméticas de cápsula.
+    /// - <see cref="BallController"/>: Controlador físico del balón.
+    /// - <see cref="MatchTimerService"/> / <see cref="LocalMatchClock"/>: Temporización del partido.
     /// - <see cref="OnlinePreMatchService"/>: Consulta de perfiles seleccionados en la sala previa.
     /// </summary>
     public sealed partial class NetworkMatchBootstrapOnline : NetworkBehaviour
@@ -88,7 +88,7 @@ namespace CapsuleArena.Core.Networking.Runtime
         [Tooltip("0 = usar duración configurada en MatchConfig (ej. 2 min). Un valor >0 fuerza segundos exactos para pruebas.")]
         [SerializeField] private float durationOverrideSeconds = 0f;
 
-        // Variables de red para sincronizaciÃ³n de fÃ­sica del balÃ³n
+        // Variables de red para sincronización de física del balón
         private readonly NetworkVariable<Vector3> _ballPos = new(
             Vector3.zero,
             NetworkVariableReadPermission.Everyone,
@@ -133,7 +133,7 @@ namespace CapsuleArena.Core.Networking.Runtime
         private bool _endBroadcast;
         private bool _endAppliedLocal;
 
-        // SincronizaciÃ³n del tema de arena y tiempo restante para clientes
+        // Sincronización del tema de arena y tiempo restante para clientes
         private readonly NetworkVariable<FixedString64Bytes> _syncedArenaId = new(
             default,
             NetworkVariableReadPermission.Everyone,
@@ -148,7 +148,7 @@ namespace CapsuleArena.Core.Networking.Runtime
         private const string MsgPostMatchChat = "CA_PostMatchChat";
         private const int MaxChatLen = 120;
 
-        /// <summary>Evento emitido al recibir una lÃ­nea de chat en la pantalla de informe post-partido.</summary>
+        /// <summary>Evento emitido al recibir una línea de chat en la pantalla de informe post-partido.</summary>
         public static event Action<string, string> OnPostMatchChat;
 
         /// <summary>
@@ -166,16 +166,16 @@ namespace CapsuleArena.Core.Networking.Runtime
         }
 
         /// <summary>
-        /// InicializaciÃ³n al spawnear en la red.
+        /// Inicialización al spawnear en la red.
         /// 
         /// FLUJO Y POR QUÃ‰:
         /// 1. Establece la instancia singleton activa y enlaza los sistemas de peligros (<see cref="EnsureHazardSystems"/>).
         /// 2. Muestra el HUD de partido para la escena activa.
-        /// 3. Si es Servidor/Host: calcula duraciÃ³n, sincroniza el tema de la arena a travÃ©s de NetworkVariable
+        /// 3. Si es Servidor/Host: calcula duración, sincroniza el tema de la arena a través de NetworkVariable
         ///    y ClientRpc, inicia la corrutina de spawn diferido de jugadores (<see cref="SpawnAfterOneFrame"/>)
         ///    y arranca el temporizador oficial de partido (<see cref="StartHostMatchTimerWhenReady"/>).
         /// 4. Si es Cliente: aplica el tema visual de la arena recibido.
-        /// 5. Configura la sincronizaciÃ³n de la pelota, el menÃº de pausa y los manejadores de fin de partida.
+        /// 5. Configura la sincronización de la pelota, el menú de pausa y los manejadores de fin de partida.
         /// </summary>
         public override void OnNetworkSpawn()
         {
@@ -215,7 +215,7 @@ namespace CapsuleArena.Core.Networking.Runtime
         }
 
         /// <summary>
-        /// Limpieza rigurosa de suscripciones y detenciÃ³n de temporizadores al despawnearse el objeto.
+        /// Limpieza rigurosa de suscripciones y detención de temporizadores al despawnearse el objeto.
         /// </summary>
         public override void OnNetworkDespawn()
         {
@@ -246,7 +246,7 @@ namespace CapsuleArena.Core.Networking.Runtime
         }
 
         /// <summary>
-        /// RPC enviado a clientes para forzar la sincronizaciÃ³n del tema visual de la arena activa.
+        /// RPC enviado a clientes para forzar la sincronización del tema visual de la arena activa.
         /// </summary>
         [ClientRpc]
         private void SyncArenaThemeClientRpc(FixedString64Bytes arenaIdFs)
@@ -296,7 +296,7 @@ namespace CapsuleArena.Core.Networking.Runtime
         }
 
         /// <summary>
-        /// Aplica la instanciaciÃ³n de la arena temÃ¡tica visual y reconecta referencias esenciales de juego.
+        /// Aplica la instanciación de la arena temática visual y reconecta referencias esenciales de juego.
         /// </summary>
         private void ApplyArenaThemeAndRebind(string arenaId)
         {
@@ -505,7 +505,7 @@ namespace CapsuleArena.Core.Networking.Runtime
         }
 
         /// <summary>
-        /// EnvÃ­a un mensaje de chat post-partido para mostrarse en el panel final de reporte.
+        /// Envía un mensaje de chat post-partido para mostrarse en el panel final de reporte.
         /// </summary>
         public void SendPostMatchChat(string message)
         {
@@ -785,7 +785,7 @@ namespace CapsuleArena.Core.Networking.Runtime
         }
 
         /// <summary>
-        /// Inicializa la sincronizaciÃ³n de la pelota segÃºn el rol de red.
+        /// Inicializa la sincronización de la pelota según el rol de red.
         /// </summary>
         private void SetupBallSync()
         {
@@ -830,7 +830,7 @@ namespace CapsuleArena.Core.Networking.Runtime
         }
 
         /// <summary>
-        /// ActualizaciÃ³n periÃ³dica en fÃ­sica fija de la sincronizaciÃ³n del balÃ³n.
+        /// Actualización periódica en física fija de la sincronización del balón.
         /// </summary>
         private void FixedUpdate()
         {
@@ -970,7 +970,7 @@ namespace CapsuleArena.Core.Networking.Runtime
         }
 
         /// <summary>
-        /// Fuerza la transmisiÃ³n inmediata del estado actual del balÃ³n hacia la red.
+        /// Fuerza la transmisión inmediata del estado actual del balón hacia la red.
         /// </summary>
         public void ForcePublishBallState()
         {
@@ -979,7 +979,7 @@ namespace CapsuleArena.Core.Networking.Runtime
         }
 
         /// <summary>
-        /// Solicita la aplicaciÃ³n de un golpe sobre el balÃ³n (redirecciona a Host vÃ­a RPC o ejecuta localmente).
+        /// Solicita la aplicación de un golpe sobre el balón (redirecciona a Host vía RPC o ejecuta localmente).
         /// </summary>
         public void RequestBallHit(Vector3 direction, float speed, float damage)
         {
@@ -987,7 +987,7 @@ namespace CapsuleArena.Core.Networking.Runtime
         }
 
         /// <summary>
-        /// Solicita un golpe o agarre fÃ­sico (Hold-to-Catch) sobre el balÃ³n con tipo de impacto especificado.
+        /// Solicita un golpe o agarre físico (Hold-to-Catch) sobre el balón con tipo de impacto especificado.
         /// </summary>
         public void RequestBallHit(Vector3 direction, float speed, float damage, byte hitType, bool grab, bool preserveTrajectory = false)
         {
@@ -1000,7 +1000,7 @@ namespace CapsuleArena.Core.Networking.Runtime
         }
 
         /// <summary>
-        /// Solicita la liberaciÃ³n o lanzamiento del balÃ³n retenido en la dirección de apuntado del propietario.
+        /// Solicita la liberación o lanzamiento del balón retenido en la dirección de apuntado del propietario.
         /// </summary>
         public void RequestBallCarryRelease(Vector3 aimDirection)
         {
@@ -1089,7 +1089,7 @@ namespace CapsuleArena.Core.Networking.Runtime
         }
 
         /// <summary>
-        /// Difunde el sonido de voz de quejido o daÃ±o del jugador a todos los clientes.
+        /// Difunde el sonido de voz de quejido o daño del jugador a todos los clientes.
         /// </summary>
         public void NotifyPlayerHitVoice(bool woman)
         {
@@ -1154,7 +1154,7 @@ namespace CapsuleArena.Core.Networking.Runtime
         }
 
         /// <summary>
-        /// Corrutina del Host para instanciar a los jugadores tras un frame de espera para permitir la configuraciÃ³n de la arena.
+        /// Corrutina del Host para instanciar a los jugadores tras un frame de espera para permitir la configuración de la arena.
         /// </summary>
         private IEnumerator SpawnAfterOneFrame()
         {

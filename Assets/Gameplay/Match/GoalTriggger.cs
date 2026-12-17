@@ -5,16 +5,16 @@ using CapsuleArena.Core.Networking.Runtime;
 namespace Gameplay.Match
 {
     /// <summary>
-    /// PROPÃ“SITO:
-    /// Volumen disparador (Trigger Collider) colocado en el interior de cada porterÃ­a.
-    /// Detecta la entrada del balÃ³n fÃ­sico, valida que pertenezca a la capa correcta (<see cref="ballLayerName"/>)
-    /// o contenga <see cref="BallController"/>, y tramita el gol a travÃ©s de <see cref="GoalDetector"/>.
+    /// PROPÓSITO:
+    /// Volumen disparador (Trigger Collider) colocado en el interior de cada portería.
+    /// Detecta la entrada del balón físico, valida que pertenezca a la capa correcta (<see cref="ballLayerName"/>)
+    /// o contenga <see cref="BallController"/>, y tramita el gol a través de <see cref="GoalDetector"/>.
     /// En partidas online, solo el Host autoritativo procesa el gol y lo difunde a los clientes
-    /// vÃ­a <see cref="NetworkMatchBootstrapOnline.BroadcastGoal"/>.
+    /// vía <see cref="NetworkMatchBootstrapOnline.BroadcastGoal"/>.
     ///
-    /// DÃ“NDE SE COLOCA (UNITY):
-    /// Adjunto a los GameObjects con Collider Trigger que delimitan las redes de cada porterÃ­a
-    /// en los prefabs de las arenas temÃ¡ticas.
+    /// DÓNDE SE COLOCA (UNITY):
+    /// Adjunto a los GameObjects con Collider Trigger que delimitan las redes de cada portería
+    /// en los prefabs de las arenas temáticas.
     /// </summary>
     public class GoalTrigger : MonoBehaviour
     {
@@ -24,7 +24,7 @@ namespace Gameplay.Match
         [Tooltip("Nombre de la capa física asignada al balón.")]
         [SerializeField] private string ballLayerName = "Ball";
 
-        /// <summary>Equipo beneficiado por la anotaciÃ³n en este arco.</summary>
+        /// <summary>Equipo beneficiado por la anotación en este arco.</summary>
         public Team GoalForTeam => goalForTeam;
 
         private int ballLayer;
@@ -43,7 +43,7 @@ namespace Gameplay.Match
         }
 
         /// <summary>
-        /// Comprueba si el collider que ingresÃ³ corresponde a la pelota del partido.
+        /// Comprueba si el collider que ingresó corresponde a la pelota del partido.
         /// </summary>
         private bool TryResolveBall(Collider other, out Rigidbody ballRb)
         {
@@ -74,7 +74,7 @@ namespace Gameplay.Match
         }
 
         /// <summary>
-        /// Al entrar un objeto en la porterÃ­a, evalÃºa autoritativamente si es gol.
+        /// Al entrar un objeto en la portería, evalúa autoritativamente si es gol.
         /// </summary>
         private void OnTriggerEnter(Collider other)
         {

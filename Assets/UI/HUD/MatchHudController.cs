@@ -10,22 +10,22 @@ using UnityEngine.UI;
 namespace CapsuleArena.UI.HUD
 {
     /// <summary>
-    /// PROPÃ“SITO:
+    /// PROPÓSITO:
     /// Controlador del HUD superior de partido (PanelHUD). Muestra de forma sincronizada
     /// el marcador de goles de ambos equipos (Team A y Team B) y el tiempo restante del partido
     /// (MM:SS), tanto en partidos locales como en partidas multijugador online.
-    /// Se preserva entre escenas de juego y menÃº mediante DontDestroyOnLoad dentro de un Canvas
+    /// Se preserva entre escenas de juego y menú mediante DontDestroyOnLoad dentro de un Canvas
     /// dedicado con SortingOrder elevado (5350) y se oculta al finalizar el partido.
     /// 
-    /// DÃ“NDE SE COLOCA (UNITY):
-    /// Se ubica en el GameObject "PanelHUD" dentro del Canvas de menÃºs en Scene_MainMenu.
-    /// Al iniciar un partido, se extrae a un Canvas raÃ­z persistente "MatchHudCanvas" mediante
+    /// DÓNDE SE COLOCA (UNITY):
+    /// Se ubica en el GameObject "PanelHUD" dentro del Canvas de menús en Scene_MainMenu.
+    /// Al iniciar un partido, se extrae a un Canvas raíz persistente "MatchHudCanvas" mediante
     /// MatchHudController.PreserveAcrossMatch().
     /// 
     /// DEPENDENCIAS E INSPECTOR:
-    /// - panelRoot: GameObject raÃ­z del panel HUD.
+    /// - panelRoot: GameObject raíz del panel HUD.
     /// - teamAGoalsText / teamBGoalsText: Etiquetas de texto TMP para goles.
-    /// - timerText: Etiqueta de texto TMP para el cronÃ³metro regresivo.
+    /// - timerText: Etiqueta de texto TMP para el cronómetro regresivo.
     /// - ScoreManager: Fuente de datos para el marcador en tiempo real.
     /// - NetworkMatchBootstrapOnline / LocalMatchTimerRunner: Proveedores del tiempo restante.
     /// </summary>
@@ -60,7 +60,7 @@ namespace CapsuleArena.UI.HUD
         private int _lastShownSeconds = int.MinValue;
 
         /// <summary>
-        /// Preserva el PanelHUD a travÃ©s de la transiciÃ³n de escena hacia el partido de juego.
+        /// Preserva el PanelHUD a través de la transición de escena hacia el partido de juego.
         /// Crea un Canvas DontDestroyOnLoad dedicado para garantizar que el HUD sobreviva.
         /// </summary>
         public static void PreserveAcrossMatch()
@@ -123,7 +123,7 @@ namespace CapsuleArena.UI.HUD
         }
 
         /// <summary>
-        /// Muestra el HUD si la escena activa actual es una escena de partido de juego vÃ¡lida.
+        /// Muestra el HUD si la escena activa actual es una escena de partido de juego válida.
         /// </summary>
         public static void TryShowForCurrentScene()
         {
@@ -144,7 +144,7 @@ namespace CapsuleArena.UI.HUD
         }
 
         /// <summary>
-        /// Asocia el GameObject contenedor y resuelve los componentes hijos por jerarquÃ­a.
+        /// Asocia el GameObject contenedor y resuelve los componentes hijos por jerarquía.
         /// </summary>
         public void BindPanelRoot(GameObject root)
         {
@@ -153,7 +153,7 @@ namespace CapsuleArena.UI.HUD
         }
 
         /// <summary>
-        /// Inicializa el controlador y oculta el HUD si no estÃ¡ en una escena de partido.
+        /// Inicializa el controlador y oculta el HUD si no está en una escena de partido.
         /// </summary>
         private void Awake()
         {
@@ -163,7 +163,7 @@ namespace CapsuleArena.UI.HUD
         }
 
         /// <summary>
-        /// Limpia la suscripciÃ³n a eventos de cambio de escena y referencias estÃ¡ticas.
+        /// Limpia la suscripción a eventos de cambio de escena y referencias estáticas.
         /// </summary>
         private void OnDestroy()
         {
@@ -174,7 +174,7 @@ namespace CapsuleArena.UI.HUD
         }
 
         /// <summary>
-        /// En cada frame, si estÃ¡ visible, refresca el marcador de goles y el temporizador.
+        /// En cada frame, si está visible, refresca el marcador de goles y el temporizador.
         /// </summary>
         private void Update()
         {
@@ -208,7 +208,7 @@ namespace CapsuleArena.UI.HUD
 
         /// <summary>
         /// Manejador de evento al cargarse una nueva escena. Activa el HUD si es partida,
-        /// o lo destruye si se retorna a la escena de menÃº principal.
+        /// o lo destruye si se retorna a la escena de menú principal.
         /// </summary>
         private void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
         {
@@ -224,7 +224,7 @@ namespace CapsuleArena.UI.HUD
         }
 
         /// <summary>
-        /// Modifica la visibilidad del HUD y fuerza la actualizaciÃ³n de valores al mostrarse.
+        /// Modifica la visibilidad del HUD y fuerza la actualización de valores al mostrarse.
         /// </summary>
         private void SetVisible(bool visible)
         {
@@ -299,7 +299,7 @@ namespace CapsuleArena.UI.HUD
         }
 
         /// <summary>
-        /// Obtiene la duraciÃ³n configurada de respaldo si no hay runner en escena.
+        /// Obtiene la duración configurada de respaldo si no hay runner en escena.
         /// </summary>
         private static float FallbackDurationSeconds()
         {
@@ -323,7 +323,7 @@ namespace CapsuleArena.UI.HUD
         }
 
         /// <summary>
-        /// Localiza automÃ¡ticamente los componentes TMP de goles y tiempo por nombre.
+        /// Localiza automáticamente los componentes TMP de goles y tiempo por nombre.
         /// </summary>
         private void WireFromHierarchy()
         {
@@ -357,7 +357,7 @@ namespace CapsuleArena.UI.HUD
         }
 
         /// <summary>
-        /// Busca un componente TMP_Text por nombre de GameObject en la jerarquÃ­a.
+        /// Busca un componente TMP_Text por nombre de GameObject en la jerarquía.
         /// </summary>
         private static TMP_Text FindTmp(Transform root, string objectName)
         {
@@ -375,7 +375,7 @@ namespace CapsuleArena.UI.HUD
         }
 
         /// <summary>
-        /// Localiza el GameObject del PanelHUD incluso si estÃ¡ inactivo en la escena.
+        /// Localiza el GameObject del PanelHUD incluso si está inactivo en la escena.
         /// </summary>
         private static GameObject ResolvePanelHud()
         {

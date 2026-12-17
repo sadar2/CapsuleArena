@@ -3,11 +3,11 @@
 namespace CapsuleArena.Core.Audio
 {
     /// <summary>
-    /// CategorÃ­as temÃ¡ticas de la banda sonora del juego segÃºn el contexto o pantalla activa.
+    /// Categorías temáticas de la banda sonora del juego según el contexto o pantalla activa.
     /// </summary>
     public enum MusicTheme
     {
-        /// <summary>Pistas para pantallas de menÃº, login, armario y salas de espera.</summary>
+        /// <summary>Pistas para pantallas de menú, login, armario y salas de espera.</summary>
         Menus,
 
         /// <summary>Banda sonora activa durante el gameplay del partido.</summary>
@@ -16,24 +16,24 @@ namespace CapsuleArena.Core.Audio
         /// <summary>Tema triunfal o de balance reproducido en el panel de fin de partida.</summary>
         EndMatch,
 
-        /// <summary>MÃºsica Ã©pica para la consulta de clasificaciones y marcadores.</summary>
+        /// <summary>Música épica para la consulta de clasificaciones y marcadores.</summary>
         Rankings
     }
 
     /// <summary>
     /// =================================================================================================
-    /// PROPÃ“SITO:
-    /// CatÃ¡logo de recursos de audio (ScriptableObject) que clasifica y provee las pistas musicales del juego.
+    /// PROPÓSITO:
+    /// Catálogo de recursos de audio (ScriptableObject) que clasifica y provee las pistas musicales del juego.
     /// Permite seleccionar clips en base al tema activo (MusicTheme), seleccionar pistas aleatorias sin
-    /// repeticiÃ³n inmediata para los partidos, y ofrece un mecanismo de bloqueo de pista ("locked match clip")
-    /// para asegurar que la misma canciÃ³n se mantenga sonando a lo largo de todo el encuentro sin reinicios.
+    /// repetición inmediata para los partidos, y ofrece un mecanismo de bloqueo de pista ("locked match clip")
+    /// para asegurar que la misma canción se mantenga sonando a lo largo de todo el encuentro sin reinicios.
     ///
-    /// DÃ“NDE SE COLOCA (UNITY):
+    /// DÓNDE SE COLOCA (UNITY):
     /// Es un asset ubicado exactamente en "Assets/Resources/MusicCatalog.asset".
-    /// Se carga en memoria automÃ¡ticamente mediante MusicCatalog.Load() a travÃ©s de Resources.Load.
+    /// Se carga en memoria automáticamente mediante MusicCatalog.Load() a través de Resources.Load.
     ///
     /// DEPENDENCIAS E INSPECTOR:
-    /// - menusClips: Arreglo de clips para pantallas y menÃºs (ej. Neon Arena Rush).
+    /// - menusClips: Arreglo de clips para pantallas y menús (ej. Neon Arena Rush).
     /// - matchClips: Arreglo de temas de alta intensidad para partidos (Hard Training, MortalKombat, Vine a Ganar, etc.).
     /// - endMatchClips: Temas para la pantalla de reporte final.
     /// - rankingsClips: Pistas para el panel de ranking.
@@ -65,20 +65,20 @@ namespace CapsuleArena.Core.Audio
         private int _lockedMatchIndex = -1;
         private int _lastMatchIndex = -1;
 
-        /// <summary>Ãndice de la pista de partida bloqueada actualmente en el arreglo matchClips (-1 si no hay bloqueo).</summary>
+        /// <summary>Índice de la pista de partida bloqueada actualmente en el arreglo matchClips (-1 si no hay bloqueo).</summary>
         public int LockedMatchIndex => _lockedMatchIndex;
 
         /// <summary>
         /// Carga el asset MusicCatalog desde la carpeta Resources del proyecto.
         /// </summary>
-        /// <returns>La instancia del catÃ¡logo, o null si el archivo no existe.</returns>
+        /// <returns>La instancia del catálogo, o null si el archivo no existe.</returns>
         public static MusicCatalog Load()
         {
             return Resources.Load<MusicCatalog>("MusicCatalog");
         }
 
         /// <summary>
-        /// Libera el bloqueo de la pista de partido, permitiendo elegir una nueva canciÃ³n en el prÃ³ximo encuentro.
+        /// Libera el bloqueo de la pista de partido, permitiendo elegir una nueva canción en el próximo encuentro.
         /// </summary>
         public void UnlockMatchClip()
         {
@@ -87,9 +87,9 @@ namespace CapsuleArena.Core.Audio
         }
 
         /// <summary>
-        /// Fija una pista especÃ­fica del catÃ¡logo de partido mediante su Ã­ndice y la bloquea.
+        /// Fija una pista específica del catálogo de partido mediante su índice y la bloquea.
         /// </summary>
-        /// <param name="index">PosiciÃ³n de la pista en el arreglo matchClips.</param>
+        /// <param name="index">Posición de la pista en el arreglo matchClips.</param>
         /// <returns>El clip de audio bloqueado.</returns>
         public AudioClip LockMatchClip(int index)
         {
@@ -104,8 +104,8 @@ namespace CapsuleArena.Core.Audio
         /// Selecciona un clip adecuado para el tema musical solicitado.
         /// Para partidos, devuelve la pista bloqueada o elige una aleatoria no repetida.
         /// </summary>
-        /// <param name="theme">CategorÃ­a temÃ¡tica requerida.</param>
-        /// <returns>El AudioClip correspondiente, o null si la categorÃ­a estÃ¡ vacÃ­a.</returns>
+        /// <param name="theme">Categoría temática requerida.</param>
+        /// <returns>El AudioClip correspondiente, o null si la categoría está vacía.</returns>
         public AudioClip Pick(MusicTheme theme)
         {
             if (theme == MusicTheme.Match)
@@ -123,7 +123,7 @@ namespace CapsuleArena.Core.Audio
         }
 
         /// <summary>
-        /// Selecciona y bloquea una pista aleatoria para el partido, evitando repetir la Ãºltima pista escuchada si hay mÃ¡s de una.
+        /// Selecciona y bloquea una pista aleatoria para el partido, evitando repetir la última pista escuchada si hay más de una.
         /// </summary>
         private AudioClip PickLockedMatch()
         {
@@ -162,7 +162,7 @@ namespace CapsuleArena.Core.Audio
             return null;
         }
 
-        /// <summary>Obtiene el clip en el Ã­ndice solicitado, o el primer elemento no nulo en caso de Ã­ndice invÃ¡lido.</summary>
+        /// <summary>Obtiene el clip en el índice solicitado, o el primer elemento no nulo en caso de índice inválido.</summary>
         private static AudioClip ClipAt(AudioClip[] pool, int index)
         {
             if (pool == null || index < 0 || index >= pool.Length)
@@ -185,7 +185,7 @@ namespace CapsuleArena.Core.Audio
             return n;
         }
 
-        /// <summary>Retorna el n-Ã©simo clip no nulo dentro de un arreglo.</summary>
+        /// <summary>Retorna el n-ésimo clip no nulo dentro de un arreglo.</summary>
         private static AudioClip NthNonNull(AudioClip[] pool, int n)
         {
             if (pool == null)
@@ -203,7 +203,7 @@ namespace CapsuleArena.Core.Audio
             return FirstNonNull(pool);
         }
 
-        /// <summary>Determina el Ã­ndice real dentro del arreglo para el n-Ã©simo elemento no nulo.</summary>
+        /// <summary>Determina el índice real dentro del arreglo para el n-ésimo elemento no nulo.</summary>
         private static int IndexOfNonNull(AudioClip[] pool, int n)
         {
             if (pool == null)
@@ -221,7 +221,7 @@ namespace CapsuleArena.Core.Audio
             return -1;
         }
 
-        /// <summary>Busca el Ã­ndice de un clip especÃ­fico en el arreglo.</summary>
+        /// <summary>Busca el índice de un clip específico en el arreglo.</summary>
         private static int IndexOf(AudioClip[] pool, AudioClip clip)
         {
             if (pool == null || clip == null)

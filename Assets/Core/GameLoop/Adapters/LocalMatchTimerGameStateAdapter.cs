@@ -6,21 +6,21 @@ using UnityEngine;
 namespace CapsuleArena.Core.GameLoop.Adapters
 {
     /// <summary>
-    /// PROPÃ“SITO:
+    /// PROPÓSITO:
     /// Adaptador puente entre el servicio de temporizador de partido (<see cref="MatchTimerService"/>)
-    /// y la mÃ¡quina de estados de juego (<see cref="GameStateManager"/>):
-    /// - Arranca y pausa el reloj en funciÃ³n de los estados de partido (<see cref="MatchState.Playing"/> vs pausa/intro).
-    /// - Congela el temporizador cuando se abre el menÃº de pausa local (<see cref="LocalPauseController"/>).
-    /// - Cuando el tiempo del cronÃ³metro expira (<see cref="MatchTimerService.OnMatchEnded"/>), invoca
+    /// y la máquina de estados de juego (<see cref="GameStateManager"/>):
+    /// - Arranca y pausa el reloj en función de los estados de partido (<see cref="MatchState.Playing"/> vs pausa/intro).
+    /// - Congela el temporizador cuando se abre el menú de pausa local (<see cref="LocalPauseController"/>).
+    /// - Cuando el tiempo del cronómetro expira (<see cref="MatchTimerService.OnMatchEnded"/>), invoca
     ///   <see cref="GameStateManager.EndMatch"/> para transicionar la partida a fase de post-partido.
-    /// - Emite trazas periÃ³dicas en la consola cada 30 segundos de tiempo restante.
+    /// - Emite trazas periódicas en la consola cada 30 segundos de tiempo restante.
     ///
-    /// DÃ“NDE SE COLOCA (UNITY):
+    /// DÓNDE SE COLOCA (UNITY):
     /// En el GameObject "MatchSystems" de las escenas de partido locales ("Training2players").
     ///
     /// DEPENDENCIAS E INSPECTOR:
-    /// - <see cref="gameStateManager"/>: MÃ¡quina de estados global de la partida.
-    /// - <see cref="timerRunner"/>: Componente ejecutor del cronÃ³metro local.
+    /// - <see cref="gameStateManager"/>: Máquina de estados global de la partida.
+    /// - <see cref="timerRunner"/>: Componente ejecutor del cronómetro local.
     /// </summary>
     public sealed class LocalMatchTimerGameStateAdapter : MonoBehaviour
     {
@@ -36,7 +36,7 @@ namespace CapsuleArena.Core.GameLoop.Adapters
 
         /// <summary>
         /// Localiza los gestores en la escena, espera a que el runner inicialice el servicio del reloj,
-        /// arranca el cronÃ³metro y se suscribe a los eventos de pausa, tiempo y fin de partido.
+        /// arranca el cronómetro y se suscribe a los eventos de pausa, tiempo y fin de partido.
         /// </summary>
         private System.Collections.IEnumerator Start()
         {
@@ -131,7 +131,7 @@ namespace CapsuleArena.Core.GameLoop.Adapters
         }
 
         /// <summary>
-        /// Pausa el reloj de partido cuando se abre el menÃº de pausa de sesiÃ³n.
+        /// Pausa el reloj de partido cuando se abre el menú de pausa de sesión.
         /// </summary>
         private void HandleSessionPause()
         {
@@ -140,7 +140,7 @@ namespace CapsuleArena.Core.GameLoop.Adapters
         }
 
         /// <summary>
-        /// Reanuda el reloj al cerrar el menÃº de pausa si la partida se encuentra en estado de juego activo.
+        /// Reanuda el reloj al cerrar el menú de pausa si la partida se encuentra en estado de juego activo.
         /// </summary>
         private void HandleSessionResume()
         {
@@ -149,7 +149,7 @@ namespace CapsuleArena.Core.GameLoop.Adapters
         }
 
         /// <summary>
-        /// Responde a la congelaciÃ³n de jugabilidad (ej. tras anotar un gol o durante secuencias intermedias).
+        /// Responde a la congelación de jugabilidad (ej. tras anotar un gol o durante secuencias intermedias).
         /// </summary>
         private void HandleGameplayPauseChanged(bool paused)
         {
@@ -165,7 +165,7 @@ namespace CapsuleArena.Core.GameLoop.Adapters
         }
 
         /// <summary>
-        /// Garantiza que el cronÃ³metro se encuentre en ejecuciÃ³n activa.
+        /// Garantiza que el cronómetro se encuentre en ejecución activa.
         /// </summary>
         private void EnsureTimerRunning()
         {
@@ -197,7 +197,7 @@ namespace CapsuleArena.Core.GameLoop.Adapters
         }
 
         /// <summary>
-        /// NotificaciÃ³n de tiempo agotado: ordena a <see cref="GameStateManager"/> finalizar el partido.
+        /// Notificación de tiempo agotado: ordena a <see cref="GameStateManager"/> finalizar el partido.
         /// </summary>
         private void HandleMatchEnded()
         {

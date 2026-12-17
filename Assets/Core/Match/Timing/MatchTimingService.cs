@@ -4,30 +4,30 @@ using UnityEngine;
 namespace CapsuleArena.Core.Match.Timing
 {
     /// <summary>
-    /// PROPÃ“SITO:
+    /// PROPÓSITO:
     /// Servicio de reglas de dominio de partido: transforma un reloj crudo (<see cref="IMatchClock"/>)
     /// en tiempo reglamentario de partido y emite el evento de alto nivel <see cref="OnMatchEnded"/>
     /// cuando el tiempo expira.
-    /// Los controladores de interfaz (HUD) y la mÃ¡quina de estados (<c>GameStateManager</c>) deben suscribirse
+    /// Los controladores de interfaz (HUD) y la máquina de estados (<c>GameStateManager</c>) deben suscribirse
     /// a este servicio, en lugar de interactuar directamente con los relojes de bajo nivel.
     ///
-    /// DÃ“NDE SE COLOCA (UNITY):
+    /// DÓNDE SE COLOCA (UNITY):
     /// Clase C# de servicio pura. Alojada por <see cref="LocalMatchTimerRunner"/> en partidas locales
     /// o por bootstraps online en partidas de red.
     /// </summary>
     public sealed class MatchTimerService
     {
-        /// <summary>Indica si el servicio ha sido inicializado con un reloj vÃ¡lido.</summary>
+        /// <summary>Indica si el servicio ha sido inicializado con un reloj válido.</summary>
         public bool IsInitialized { get; private set; }
-        /// <summary>Indica si el reloj estÃ¡ avanzando activamente sin pausas.</summary>
+        /// <summary>Indica si el reloj está avanzando activamente sin pausas.</summary>
         public bool IsRunning => _clock != null && _clock.IsRunning && !_clock.IsPaused;
 
         /// <summary>Segundos restantes en el partido.</summary>
         public float RemainingSeconds => _clock?.RemainingSeconds ?? 0f;
-        /// <summary>DuraciÃ³n total del partido en segundos.</summary>
+        /// <summary>Duración total del partido en segundos.</summary>
         public float DurationSeconds { get; private set; }
 
-        /// <summary>Evento emitido al producirse una variaciÃ³n en el tiempo restante.</summary>
+        /// <summary>Evento emitido al producirse una variación en el tiempo restante.</summary>
         public event Action<float> OnMatchTimeChanged;
         /// <summary>Evento emitido al agotarse por completo el tiempo reglamentario.</summary>
         public event Action OnMatchEnded;
@@ -36,7 +36,7 @@ namespace CapsuleArena.Core.Match.Timing
         private bool _endedFired;
 
         /// <summary>
-        /// Vincula el reloj fÃ­sico al servicio, establece la duraciÃ³n y suscribe eventos.
+        /// Vincula el reloj físico al servicio, establece la duración y suscribe eventos.
         /// </summary>
         public void Initialize(IMatchClock clock, float durationSeconds)
         {
@@ -52,7 +52,7 @@ namespace CapsuleArena.Core.Match.Timing
             IsInitialized = true;
         }
 
-        /// <summary>Inicia la cuenta atrÃ¡s del reloj.</summary>
+        /// <summary>Inicia la cuenta atrás del reloj.</summary>
         public void Start()
         {
             if (!IsInitialized) throw new InvalidOperationException("MatchTimerService not initialized.");

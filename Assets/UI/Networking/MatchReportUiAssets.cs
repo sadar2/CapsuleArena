@@ -3,20 +3,20 @@
 namespace CapsuleArena.UI.Networking
 {
     /// <summary>
-    /// PROPÃ“SITO:
-    /// ScriptableObject centralizado que contiene los recursos grÃ¡ficos y sprites del panel
-    /// de final de partido (PanelReportEndGame). Agrupa los fondos temÃ¡ticos segÃºn el resultado
+    /// PROPÓSITO:
+    /// ScriptableObject centralizado que contiene los recursos gráficos y sprites del panel
+    /// de final de partido (PanelReportEndGame). Agrupa los fondos temáticos según el resultado
     /// (victoria o empate), los iconos representativos (corona de victoria, icono de derrota,
     /// churro con chocolate para empate) y botones auxiliares.
     /// 
-    /// DÃ“NDE SE COLOCA (UNITY):
+    /// DÓNDE SE COLOCA (UNITY):
     /// Se almacena como un archivo de asset ScriptableObject en la ruta "Assets/Resources/MatchReportUiAssets.asset".
     /// 
     /// DEPENDENCIAS E INSPECTOR:
     /// - victoryBackground / evenBackground: Sprites de fondo para victorias o empates.
     /// - coronaSprite / loserSprite / churroChocolateSprite: Sprites de estado para cada equipo.
-    /// - titleSprite / sendChatSprite / returnSprite: Sprites opcionales para la botonera y tÃ­tulos.
-    /// - MÃ©todo Load(): Carga estÃ¡tica desde la carpeta Resources.
+    /// - titleSprite / sendChatSprite / returnSprite: Sprites opcionales para la botonera y títulos.
+    /// - Método Load(): Carga estática desde la carpeta Resources.
     /// </summary>
     [CreateAssetMenu(
         fileName = "MatchReportUiAssets",

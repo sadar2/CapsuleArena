@@ -3,17 +3,17 @@
 namespace Gameplay.Match
 {
     /// <summary>
-    /// PROPÃ“SITO:
-    /// Algoritmo matemÃ¡tico y espacial de asistencia de tiro a porterÃ­a contraria (Lob Shot / Golpe Elevado).
-    /// Calcula una trayectoria orientada hacia la porterÃ­a rival muestreando la apertura lateral del arco
-    /// y una cota de altura variable (<see cref="MaxGoalHeight"/>) para generar disparos bombeados creÃ­bles y competitivos.
+    /// PROPÓSITO:
+    /// Algoritmo matemático y espacial de asistencia de tiro a portería contraria (Lob Shot / Golpe Elevado).
+    /// Calcula una trayectoria orientada hacia la portería rival muestreando la apertura lateral del arco
+    /// y una cota de altura variable (<see cref="MaxGoalHeight"/>) para generar disparos bombeados creíbles y competitivos.
     ///
-    /// DÃ“NDE SE COLOCA:
-    /// Clase estÃ¡tica utilitaria consumida por <see cref="PlayerHitboxAvanzado"/> al ejecutar golpes altos.
+    /// DÓNDE SE COLOCA:
+    /// Clase estática utilitaria consumida por <see cref="PlayerHitboxAvanzado"/> al ejecutar golpes altos.
     /// </summary>
     public static class GoalShotAim
     {
-        /// <summary>Altura mÃ¡xima en metros para muestreo aleatorio en la boca de gol del remate débil aéreo.</summary>
+        /// <summary>Altura máxima en metros para muestreo aleatorio en la boca de gol del remate débil aéreo.</summary>
         public const float MaxGoalHeight = 3f;
 
         /// <summary>Margen adicional por defecto respecto al radio de la pelota para evitar postes y larguero.</summary>
@@ -113,12 +113,12 @@ namespace Gameplay.Match
         }
 
         /// <summary>
-        /// Intenta calcular la direcciÃ³n vectorial normalizada hacia la porterÃ­a rival a partir de la posiciÃ³n del atacante.
+        /// Intenta calcular la dirección vectorial normalizada hacia la portería rival a partir de la posición del atacante.
         /// </summary>
         /// <param name="hitter">Jugador que realiza el disparo.</param>
-        /// <param name="from">PosiciÃ³n de origen del impacto.</param>
-        /// <param name="direction">Vector de direcciÃ³n resultante hacia el arco.</param>
-        /// <returns>True si se localizÃ³ la porterÃ­a rival y se generÃ³ una direcciÃ³n vÃ¡lida.</returns>
+        /// <param name="from">Posición de origen del impacto.</param>
+        /// <param name="direction">Vector de dirección resultante hacia el arco.</param>
+        /// <returns>True si se localizó la portería rival y se generó una dirección válida.</returns>
         public static bool TryAimAtOpponentGoal(PlayerMotor hitter, Vector3 from, out Vector3 direction)
         {
             direction = Vector3.forward;
@@ -342,7 +342,7 @@ namespace Gameplay.Match
         }
 
         /// <summary>
-        /// Muestrea un punto tridimensional dentro del rectÃ¡ngulo del arco rival.
+        /// Muestrea un punto tridimensional dentro del rectángulo del arco rival.
         /// </summary>
         private static Vector3 SampleGoalTarget(GoalTrigger goal)
         {

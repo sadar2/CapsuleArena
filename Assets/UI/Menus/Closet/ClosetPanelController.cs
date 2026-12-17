@@ -10,25 +10,25 @@ namespace CapsuleArena.UI.Menus.Closet
 {
     /// <summary>
     /// =================================================================================================
-    /// PROPÃ“SITO:
-    /// Controlador del panel del armario y vestidor de cÃ¡psulas (Closet) en Scene_MainMenu.
+    /// PROPÓSITO:
+    /// Controlador del panel del armario y vestidor de cápsulas (Closet) en Scene_MainMenu.
     /// Permite al jugador personalizar su identidad y apariencia antes de entrar a las partidas:
-    /// - Modificar su nombre pÃºblico (displayName Ãºnico en la base de datos para chat, clasificaciones y HUD).
-    /// - Elegir entre 4 ranuras de cÃ¡psula (slot 0: Standard por defecto; slots 1 a 3: variantes cosmÃ©ticas).
-    /// - Visualizar feedback visual instantÃ¡neo (escalado y brillo de la cÃ¡psula seleccionada).
-    /// - Guardar los cambios directamente en el backend mediante PUT /me/profile a travÃ©s de UserDataManager.
+    /// - Modificar su nombre público (displayName único en la base de datos para chat, clasificaciones y HUD).
+    /// - Elegir entre 4 ranuras de cápsula (slot 0: Standard por defecto; slots 1 a 3: variantes cosméticas).
+    /// - Visualizar feedback visual instantáneo (escalado y brillo de la cápsula seleccionada).
+    /// - Guardar los cambios directamente en el backend mediante PUT /me/profile a través de UserDataManager.
     /// - Cerrar y abrir el panel con animaciones de fundido suave mediante PanelTransitionController.
     ///
-    /// DÃ“NDE SE COLOCA (UNITY):
-    /// Se adjunta al GameObject "PanelCloset" (o componente del menÃº principal) en Scene_MainMenu.
+    /// DÓNDE SE COLOCA (UNITY):
+    /// Se adjunta al GameObject "PanelCloset" (o componente del menú principal) en Scene_MainMenu.
     ///
     /// DEPENDENCIAS E INSPECTOR:
-    /// - panelRoot: GameObject raÃ­z del panel overlay que se activa/desactiva.
-    /// - openImage / closeImage / cancelImage: GrÃ¡ficos de apertura y cierre del armario.
-    /// - displayNameInput: Campo de texto para escribir el nuevo nombre pÃºblico.
-    /// - capsuleImages: Arreglo de 4 componentes Image que representan cada ranura de cÃ¡psula.
-    /// - selectedHighlights: Objetos de resaltado visual sobre la cÃ¡psula activa.
-    /// - applyImage: BotÃ³n para persistir los cambios y cerrar el armario.
+    /// - panelRoot: GameObject raíz del panel overlay que se activa/desactiva.
+    /// - openImage / closeImage / cancelImage: Gráficos de apertura y cierre del armario.
+    /// - displayNameInput: Campo de texto para escribir el nuevo nombre público.
+    /// - capsuleImages: Arreglo de 4 componentes Image que representan cada ranura de cápsula.
+    /// - selectedHighlights: Objetos de resaltado visual sobre la cápsula activa.
+    /// - applyImage: Botón para persistir los cambios y cerrar el armario.
     /// =================================================================================================
     /// </summary>
     public sealed class ClosetPanelController : MonoBehaviour
@@ -138,7 +138,7 @@ namespace CapsuleArena.UI.Menus.Closet
         }
 
         /// <summary>
-        /// Despliega el panel del armario cargando la informaciÃ³n activa del perfil de usuario.
+        /// Despliega el panel del armario cargando la información activa del perfil de usuario.
         /// </summary>
         public void Open()
         {
@@ -202,10 +202,10 @@ namespace CapsuleArena.UI.Menus.Closet
             });
         }
 
-        /// <summary>Indica si el panel estÃ¡ actualmente visible.</summary>
+        /// <summary>Indica si el panel está actualmente visible.</summary>
         public bool IsOpen => panelRoot != null && panelRoot.activeSelf;
 
-        /// <summary>Responde al clic sobre una miniatura de cÃ¡psula seleccionÃ¡ndola temporalmente.</summary>
+        /// <summary>Responde al clic sobre una miniatura de cápsula seleccionándola temporalmente.</summary>
         private void OnCapsuleClicked(int slotIndex)
         {
             ClearMessages();
@@ -308,7 +308,7 @@ namespace CapsuleArena.UI.Menus.Closet
         }
 
         /// <summary>
-        /// Hace que un Graphic Image reciba eventos de clic agregÃ¡ndole un Button con transiciÃ³n None si no lo tiene.
+        /// Hace que un Graphic Image reciba eventos de clic agregándole un Button con transición None si no lo tiene.
         /// </summary>
         private static void WireImageClick(Image image, UnityAction onClick)
         {
@@ -355,7 +355,7 @@ namespace CapsuleArena.UI.Menus.Closet
             }
         }
 
-        /// <summary>Aplica escala 1.08x y color blanco a la cÃ¡psula elegida, atenuando las demÃ¡s en gris.</summary>
+        /// <summary>Aplica escala 1.08x y color blanco a la cápsula elegida, atenuando las demás en gris.</summary>
         private void PaintSelectionEmphasis()
         {
             if (capsuleImages == null) return;

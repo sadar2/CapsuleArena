@@ -9,20 +9,20 @@ namespace CapsuleArena.UI.Menus.Login
 {
     /// <summary>
     /// =================================================================================================
-    /// PROPÃ“SITO:
-    /// Presentador de interfaz de usuario para el diÃ¡logo modal de desafÃ­o de sesiÃ³n concurrente (session_challenge).
-    /// Forma parte del sistema de sesiÃ³n Ãºnica activa (Fase 8.3.6).
-    /// Cuando otro dispositivo intenta iniciar sesiÃ³n con la misma cuenta del jugador, el backend emite
+    /// PROPÓSITO:
+    /// Presentador de interfaz de usuario para el diálogo modal de desafío de sesión concurrente (session_challenge).
+    /// Forma parte del sistema de sesión única activa (Fase 8.3.6).
+    /// Cuando otro dispositivo intenta iniciar sesión con la misma cuenta del jugador, el backend emite
     /// una advertencia al cliente activo. Este componente muestra una ventana emergente de alta prioridad
-    /// visual con una cuenta regresiva que refleja exactamente el tiempo lÃ­mite dictado por el servidor
+    /// visual con una cuenta regresiva que refleja exactamente el tiempo límite dictado por el servidor
     /// (~20 segundos), permitiendo:
-    /// - Aceptar: Cede la sesiÃ³n al nuevo dispositivo, desconectando este cliente.
-    /// - Denegar: Rechaza la peticiÃ³n del intruso y conserva la sesiÃ³n en este dispositivo.
+    /// - Aceptar: Cede la sesión al nuevo dispositivo, desconectando este cliente.
+    /// - Denegar: Rechaza la petición del intruso y conserva la sesión en este dispositivo.
     ///
-    /// DÃ“NDE SE COLOCA (UNITY):
-    /// Singleton persistente en el GameObject "SessionChallengePresenter" creado dinÃ¡micamente mediante
+    /// DÓNDE SE COLOCA (UNITY):
+    /// Singleton persistente en el GameObject "SessionChallengePresenter" creado dinámicamente mediante
     /// EnsureInstance(). Permanece activo entre escenas mediante DontDestroyOnLoad y genera su propio Canvas
-    /// en tiempo de ejecuciÃ³n con sortingOrder 6000.
+    /// en tiempo de ejecución con sortingOrder 6000.
     ///
     /// DEPENDENCIAS E INSPECTOR:
     /// - AccountSessionWebSocketClient: Se suscribe al evento OnSessionChallenge y despacha la respuesta
@@ -52,7 +52,7 @@ namespace CapsuleArena.UI.Menus.Login
             return go.AddComponent<SessionChallengePresenter>();
         }
 
-        /// <summary>Inicializa el singleton y construye la interfaz grÃ¡fica programÃ¡tica.</summary>
+        /// <summary>Inicializa el singleton y construye la interfaz gráfica programática.</summary>
         private void Awake()
         {
             if (Instance != null && Instance != this)
@@ -79,7 +79,7 @@ namespace CapsuleArena.UI.Menus.Login
         }
 
         /// <summary>
-        /// Actualiza la cuenta regresiva visual y cierra automÃ¡ticamente el diÃ¡logo si vence el tiempo lÃ­mite.
+        /// Actualiza la cuenta regresiva visual y cierra automáticamente el diálogo si vence el tiempo límite.
         /// </summary>
         private void Update()
         {
@@ -99,7 +99,7 @@ namespace CapsuleArena.UI.Menus.Login
             RefreshText(remain);
         }
 
-        /// <summary>Vincula los eventos de desafÃ­o procedentes del cliente WebSocket.</summary>
+        /// <summary>Vincula los eventos de desafío procedentes del cliente WebSocket.</summary>
         private void TryBindWs()
         {
             var ws = AccountSessionWebSocketClient.Instance;
@@ -110,7 +110,7 @@ namespace CapsuleArena.UI.Menus.Login
             ws.OnSessionChallenge += HandleChallenge;
         }
 
-        /// <summary>Manejador disparado cuando el backend emite un desafÃ­o de concurrencia.</summary>
+        /// <summary>Manejador disparado cuando el backend emite un desafío de concurrencia.</summary>
         private void HandleChallenge(AccountWsMessage msg)
         {
             if (msg == null || string.IsNullOrEmpty(msg.challengeId))
@@ -129,7 +129,7 @@ namespace CapsuleArena.UI.Menus.Login
         private void OnAccept() => Respond(true);
         private void OnDeny() => Respond(false);
 
-        /// <summary>Transmite la decisiÃ³n del usuario al servidor a travÃ©s del WebSocket y cierra el diÃ¡logo.</summary>
+        /// <summary>Transmite la decisión del usuario al servidor a través del WebSocket y cierra el diálogo.</summary>
         private void Respond(bool accept)
         {
             if (!_open || string.IsNullOrEmpty(_challengeId))
@@ -143,7 +143,7 @@ namespace CapsuleArena.UI.Menus.Login
             Hide();
         }
 
-        /// <summary>Oculta el modal de desafÃ­o.</summary>
+        /// <summary>Oculta el modal de desafío.</summary>
         private void Hide()
         {
             _open = false;
@@ -165,7 +165,7 @@ namespace CapsuleArena.UI.Menus.Login
                 $"Tiempo para decidir: {sec}s";
         }
 
-        /// <summary>Parsea la fecha de expiraciÃ³n en formato ISO-8601 a DateTime UTC.</summary>
+        /// <summary>Parsea la fecha de expiración en formato ISO-8601 a DateTime UTC.</summary>
         private static DateTime ParseExpiresAt(string iso)
         {
             if (DateTime.TryParse(iso, null, System.Globalization.DateTimeStyles.RoundtripKind, out var dt))
@@ -178,7 +178,7 @@ namespace CapsuleArena.UI.Menus.Login
             return DateTime.UtcNow.AddSeconds(20);
         }
 
-        /// <summary>Construye la jerarquÃ­a visual del modal y sus botones dinÃ¡micamente si no existen.</summary>
+        /// <summary>Construye la jerarquía visual del modal y sus botones dinámicamente si no existen.</summary>
         private void EnsureUi()
         {
             if (_root != null)

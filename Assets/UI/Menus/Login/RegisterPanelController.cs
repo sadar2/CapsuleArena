@@ -14,27 +14,27 @@ namespace CapsuleArena.UI.Menus.Login
 {
     /// <summary>
     /// =================================================================================================
-    /// PROPÃ“SITO:
+    /// PROPÓSITO:
     /// Controlador del formulario de registro de nueva cuenta en Scene_Login (Fase 13.1).
-    /// Gestiona la validaciÃ³n exhaustiva de los campos del formulario antes del envÃ­o al backend:
-    /// - Nombre pÃºblico (Public Name): Entre 3 y 24 caracteres alfanumÃ©ricos vÃ¡lidos.
-    /// - Correo electrÃ³nico: ValidaciÃ³n de sintaxis mediante expresiÃ³n regular estÃ¡ndar.
-    /// - ContraseÃ±a: MÃ­nimo 8 caracteres con requerimiento de letras, dÃ­gitos y sÃ­mbolos.
-    /// - ConfirmaciÃ³n de contraseÃ±a: Coincidencia exacta con el campo principal.
-    /// - Fecha de nacimiento: Entrada en formato visual local (dd/mm/yyyy), verificaciÃ³n de no futuridad
-    ///   y conversiÃ³n transparente al estÃ¡ndar ISO (yyyy-MM-dd) exigido por PostgreSQL.
-    /// - TelÃ©fono: ValidaciÃ³n de formato numÃ©rico internacional.
-    /// - PaÃ­s y RegiÃ³n (Continente): SelecciÃ³n obligatoria para la segmentaciÃ³n de rankings territoriales.
+    /// Gestiona la validación exhaustiva de los campos del formulario antes del envío al backend:
+    /// - Nombre público (Public Name): Entre 3 y 24 caracteres alfanuméricos válidos.
+    /// - Correo electrónico: Validación de sintaxis mediante expresión regular estándar.
+    /// - Contraseña: Mínimo 8 caracteres con requerimiento de letras, dígitos y símbolos.
+    /// - Confirmación de contraseña: Coincidencia exacta con el campo principal.
+    /// - Fecha de nacimiento: Entrada en formato visual local (dd/mm/yyyy), verificación de no futuridad
+    ///   y conversión transparente al estándar ISO (yyyy-MM-dd) exigido por PostgreSQL.
+    /// - Teléfono: Validación de formato numérico internacional.
+    /// - País y Región (Continente): Selección obligatoria para la segmentación de rankings territoriales.
     ///
-    /// DÃ“NDE SE COLOCA (UNITY):
+    /// DÓNDE SE COLOCA (UNITY):
     /// Se ubica en el GameObject "RegisterPanel" hijo del Canvas "LoginCanvas" en Scene_Login.
     ///
     /// DEPENDENCIAS E INSPECTOR:
     /// - panelRoot / loginPanel: Referencias a los contenedores GameObject que se muestran/ocultan alternativamente.
     /// - Campos de entrada TMP_InputField para cada dato solicitado.
-    /// - Desplegables TMP_Dropdown para paÃ­s y continente.
-    /// - GrÃ¡ficos acceptButton y quitButton con escucha de eventos de clic.
-    /// - Etiquetas de estado y error para retroalimentaciÃ³n visual al usuario.
+    /// - Desplegables TMP_Dropdown para país y continente.
+    /// - Gráficos acceptButton y quitButton con escucha de eventos de clic.
+    /// - Etiquetas de estado y error para retroalimentación visual al usuario.
     /// =================================================================================================
     /// </summary>
     public sealed class RegisterPanelController : MonoBehaviour
@@ -43,7 +43,7 @@ namespace CapsuleArena.UI.Menus.Login
         public const string LoginPanelName = "LoginPanel";
 
         /// <summary>
-        /// Entrada de paÃ­s en el catÃ¡logo configurable desde el Inspector de Unity.
+        /// Entrada de país en el catálogo configurable desde el Inspector de Unity.
         /// </summary>
         [Serializable]
         public sealed class CountryOption
@@ -91,7 +91,7 @@ namespace CapsuleArena.UI.Menus.Login
         public bool IsOpen => panelRoot != null && panelRoot.activeSelf;
 
         /// <summary>
-        /// Garantiza la existencia del controlador en la escena buscando o instanciÃ¡ndolo en el Canvas de Login.
+        /// Garantiza la existencia del controlador en la escena buscando o instanciándolo en el Canvas de Login.
         /// </summary>
         public static RegisterPanelController EnsureInstance()
         {
@@ -176,7 +176,7 @@ namespace CapsuleArena.UI.Menus.Login
             CloseInternal(showLogin: true);
         }
 
-        /// <summary>Cierra el panel sin reactivar el formulario de login (por ejemplo al cambiar a recuperaciÃ³n).</summary>
+        /// <summary>Cierra el panel sin reactivar el formulario de login (por ejemplo al cambiar a recuperación).</summary>
         public void CloseWithoutShowingLogin()
         {
             CloseInternal(showLogin: false);
@@ -196,7 +196,7 @@ namespace CapsuleArena.UI.Menus.Login
         }
 
         /// <summary>
-        /// Valida los campos ingresados y envÃ­a la solicitud de registro a AccountApiClient.Register.
+        /// Valida los campos ingresados y envía la solicitud de registro a AccountApiClient.Register.
         /// </summary>
         private void OnAccept()
         {
@@ -305,7 +305,7 @@ namespace CapsuleArena.UI.Menus.Login
             });
         }
 
-        /// <summary>Puebla los desplegables de paÃ­s y regiÃ³n y ajusta formatos de entrada.</summary>
+        /// <summary>Puebla los desplegables de país y región y ajusta formatos de entrada.</summary>
         private void FillDropdowns()
         {
             if (countries == null || countries.Length == 0)
@@ -362,7 +362,7 @@ namespace CapsuleArena.UI.Menus.Login
                 publicNameInput.characterLimit = 24;
         }
 
-        /// <summary>Obtiene el cÃ³digo ISO del paÃ­s seleccionado en el menÃº desplegable.</summary>
+        /// <summary>Obtiene el código ISO del país seleccionado en el menú desplegable.</summary>
         private bool TryGetSelectedCountry(out string code)
         {
             code = null;
@@ -401,7 +401,7 @@ namespace CapsuleArena.UI.Menus.Login
             return true;
         }
 
-        /// <summary>Valida que el correo cumpla con el formato estÃ¡ndar.</summary>
+        /// <summary>Valida que el correo cumpla con el formato estándar.</summary>
         private static bool IsValidEmail(string email)
         {
             if (string.IsNullOrWhiteSpace(email) || email.Length > 120)
@@ -409,7 +409,7 @@ namespace CapsuleArena.UI.Menus.Login
             return Regex.IsMatch(email, @"^[^@\s]+@[^@\s]+\.[^@\s]+$");
         }
 
-        /// <summary>Valida que la contraseÃ±a posea al menos 8 caracteres, combinando letras, nÃºmeros y sÃ­mbolos.</summary>
+        /// <summary>Valida que la contraseña posea al menos 8 caracteres, combinando letras, números y símbolos.</summary>
         private static bool IsStrongPassword(string password)
         {
             if (string.IsNullOrEmpty(password) || password.Length < 8)
@@ -428,7 +428,7 @@ namespace CapsuleArena.UI.Menus.Login
             return letter && digit && symbol;
         }
 
-        /// <summary>Valida que el telÃ©fono tenga entre 8 y 15 dÃ­gitos.</summary>
+        /// <summary>Valida que el teléfono tenga entre 8 y 15 dígitos.</summary>
         private static bool IsValidPhone(string phone)
         {
             if (string.IsNullOrWhiteSpace(phone))
@@ -458,7 +458,7 @@ namespace CapsuleArena.UI.Menus.Login
             return true;
         }
 
-        /// <summary>Resuelve las referencias a los componentes de interfaz por nombre si no estÃ¡n asignados.</summary>
+        /// <summary>Resuelve las referencias a los componentes de interfaz por nombre si no están asignados.</summary>
         private void ResolveBindings()
         {
             if (panelRoot == null)
@@ -584,7 +584,7 @@ namespace CapsuleArena.UI.Menus.Login
                 errorLabel.text = "";
         }
 
-        /// <summary>Oculta el texto de error compartido si estÃ¡ presente.</summary>
+        /// <summary>Oculta el texto de error compartido si está presente.</summary>
         private void HideSharedError(bool hide)
         {
             var shared = FindCanvasTmp("ErrorText");
@@ -694,7 +694,7 @@ namespace CapsuleArena.UI.Menus.Login
             return null;
         }
 
-        /// <summary>Lista de paÃ­ses por defecto incorporada en la configuraciÃ³n.</summary>
+        /// <summary>Lista de países por defecto incorporada en la configuración.</summary>
         private static CountryOption[] DefaultCountries()
         {
             return new[]

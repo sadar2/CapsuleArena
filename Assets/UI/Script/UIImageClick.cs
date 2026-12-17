@@ -3,17 +3,17 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 /// <summary>
-/// PROPÃ“SITO:
+/// PROPÓSITO:
 /// Componente utilitario ligero que convierte cualquier imagen UI (Image) en un elemento clickeable
 /// sin requerir un componente Button completo ni transiciones pesadas.
-/// Implementa IPointerClickHandler y ejecuta una acciÃ³n delegada Action.
+/// Implementa IPointerClickHandler y ejecuta una acción delegada Action.
 /// 
-/// DÃ“NDE SE COLOCA (UNITY):
-/// Se aÃ±ade dinÃ¡micamente en cÃ³digo o mediante el Inspector a imÃ¡genes que funcionan como botones
+/// DÓNDE SE COLOCA (UNITY):
+/// Se añade dinámicamente en código o mediante el Inspector a imágenes que funcionan como botones
 /// (ej. "Launch1vs1LocalButton", "ReturnPanelInputButton").
 /// 
 /// DEPENDENCIAS E INSPECTOR:
-/// - Image: Componente en el mismo GameObject cuyo raycastTarget se activa automÃ¡ticamente.
+/// - Image: Componente en el mismo GameObject cuyo raycastTarget se activa automáticamente.
 /// </summary>
 public class UIImageClick : MonoBehaviour, IPointerClickHandler
 {

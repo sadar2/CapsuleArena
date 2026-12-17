@@ -12,29 +12,29 @@ using UnityEngine;
 namespace CapsuleArena.Core.Networking.Runtime.PreMatch
 {
     /// <summary>
-    /// PROPÃ“SITO:
+    /// PROPÓSITO:
     /// Servicio de sala previa a la partida (Pre-Match / Staging) para CapsuleArena.
     /// Opera como fase intermedia entre la sala de emparejamiento llena y la carga de la escena de juego.
     /// Responsabilidades principales:
-    /// 1. Sincroniza la lista de jugadores (Roster con nombres y cÃ¡psulas seleccionadas) entre Host y Clientes.
-    /// 2. Coordina la selecciÃ³n de duraciÃ³n del partido (2 a 15 minutos) y escenario/arena elegida por el Host.
+    /// 1. Sincroniza la lista de jugadores (Roster con nombres y cápsulas seleccionadas) entre Host y Clientes.
+    /// 2. Coordina la selección de duración del partido (2 a 15 minutos) y escenario/arena elegida por el Host.
     /// 3. Retransmite los mensajes de texto del chat de sala en tiempo real.
-    /// 4. EfectÃºa un snapshot autoritativo de los modelos cosmÃ©ticos antes de iniciar el cambio de escena.
+    /// 4. Efectúa un snapshot autoritativo de los modelos cosméticos antes de iniciar el cambio de escena.
     ///
-    /// COMUNICACIÃ“N LIGERA (SIN PREFABS DE RED ADICIONALES):
+    /// COMUNICACIÓN LIGERA (SIN PREFABS DE RED ADICIONALES):
     /// Emplea el sistema <see cref="CustomMessagingManager"/> de Netcode mediante mensajes con nombre binarios
     /// (FastBufferWriter / FastBufferReader), evitando tener que registrar prefabs NetworkObject extras.
     ///
     /// PROTOCOLO DE MENSAJES CUSTOM:
-    /// - CA_PM_ENTER: El host notifica a los clientes que la sala pre-partida estÃ¡ activa.
-    /// - CA_PM_PROFILE: Los clientes informan al host su nombre y modelo de cÃ¡psula.
+    /// - CA_PM_ENTER: El host notifica a los clientes que la sala pre-partida está activa.
+    /// - CA_PM_PROFILE: Los clientes informan al host su nombre y modelo de cápsula.
     /// - CA_PM_ROSTER: El host difunde a todos los clientes la lista completa y actualizada de jugadores.
     /// - CA_PM_CHAT: Mensajes de texto retransmitidos por el host a toda la sala.
-    /// - CA_PM_SETTINGS: Sincroniza la duraciÃ³n y el escenario seleccionados por el anfitriÃ³n.
-    /// - CA_PM_START: El host avisa de la inminente transiciÃ³n hacia la escena de juego autoritativa.
+    /// - CA_PM_SETTINGS: Sincroniza la duración y el escenario seleccionados por el anfitrión.
+    /// - CA_PM_START: El host avisa de la inminente transición hacia la escena de juego autoritativa.
     ///
-    /// DÃ“NDE SE COLOCA (UNITY):
-    /// Instanciado dinÃ¡micamente como Singleton persistente (<see cref="Object.DontDestroyOnLoad"/>)
+    /// DÓNDE SE COLOCA (UNITY):
+    /// Instanciado dinámicamente como Singleton persistente (<see cref="Object.DontDestroyOnLoad"/>)
     /// mediante <see cref="EnsureInstance"/> o adjunto al GameObject gestor de red.
     /// </summary>
     public sealed class OnlinePreMatchService : MonoBehaviour
@@ -86,13 +86,13 @@ namespace CapsuleArena.Core.Networking.Runtime.PreMatch
         /// <summary>Lista de solo lectura con los slots de jugadores actuales.</summary>
         public IReadOnlyList<PreMatchPlayerSlot> Roster => roster;
 
-        /// <summary>DuraciÃ³n configurada del partido en minutos.</summary>
+        /// <summary>Duración configurada del partido en minutos.</summary>
         public int MatchDurationMinutes => matchDurationMinutes;
 
-        /// <summary>Ãndice del escenario seleccionado (0 = ChineseCastle, 1 = JapaneseHood, 2 = OldRuins).</summary>
+        /// <summary>Índice del escenario seleccionado (0 = ChineseCastle, 1 = JapaneseHood, 2 = OldRuins).</summary>
         public int StageIndex => stageIndex;
 
-        /// <summary>Identificador canÃ³nico de la arena seleccionada.</summary>
+        /// <summary>Identificador canónico de la arena seleccionada.</summary>
         public string SelectedArenaId => ResolveArenaId(stageIndex);
 
         /// <summary>Evento emitido al acceder a la sala de espera pre-partida.</summary>
@@ -104,14 +104,14 @@ namespace CapsuleArena.Core.Networking.Runtime.PreMatch
         /// <summary>Evento emitido al recibir un mensaje de chat (remitente, texto).</summary>
         public event Action<string, string> OnChatMessage;
 
-        /// <summary>Evento emitido al cambiar la duraciÃ³n o escenario de la partida.</summary>
+        /// <summary>Evento emitido al cambiar la duración o escenario de la partida.</summary>
         public event Action OnSettingsChanged;
 
         /// <summary>Evento emitido inmediatamente antes de ejecutar el cambio de escena.</summary>
         public event Action OnMatchStarting;
 
         /// <summary>
-        /// Asegura la existencia del servicio persistente en la jerarquÃ­a de Unity.
+        /// Asegura la existencia del servicio persistente en la jerarquía de Unity.
         /// </summary>
         public static OnlinePreMatchService EnsureInstance()
         {
@@ -143,11 +143,11 @@ namespace CapsuleArena.Core.Networking.Runtime.PreMatch
         }
 
         // =====================================================================
-        // API PÃšBLICA
+        // API PÚBLICA
         // =====================================================================
 
         /// <summary>
-        /// Registra los manejadores de mensajerÃ­a con nombre en el CustomMessagingManager.
+        /// Registra los manejadores de mensajería con nombre en el CustomMessagingManager.
         /// Debe invocarse tras el arranque de Host o Cliente.
         /// </summary>
         public void PrepareForNetworkSession()
@@ -157,7 +157,7 @@ namespace CapsuleArena.Core.Networking.Runtime.PreMatch
         }
 
         /// <summary>
-        /// Desvincula los manejadores de mensajes y restablece los estados locales al finalizar la sesiÃ³n.
+        /// Desvincula los manejadores de mensajes y restablece los estados locales al finalizar la sesión.
         /// </summary>
         public void NotifyNetworkSessionEnded()
         {
@@ -187,7 +187,7 @@ namespace CapsuleArena.Core.Networking.Runtime.PreMatch
         }
 
         /// <summary>
-        /// Inicia la fase previa como Host cuando la sala del lobby alcanza el cupo mÃ¡ximo.
+        /// Inicia la fase previa como Host cuando la sala del lobby alcanza el cupo máximo.
         /// </summary>
         /// <param name="matchSceneName">Nombre de la escena de juego a cargar tras finalizar la espera.</param>
         public void BeginPreMatchAsHost(string matchSceneName)
@@ -216,7 +216,7 @@ namespace CapsuleArena.Core.Networking.Runtime.PreMatch
         }
 
         /// <summary>
-        /// Invita a un cliente especÃ­fico a la sala de espera en caso de conexiÃ³n rezagada.
+        /// Invita a un cliente específico a la sala de espera en caso de conexión rezagada.
         /// </summary>
         public void InviteClientToPreMatch(ulong clientId)
         {
@@ -232,7 +232,7 @@ namespace CapsuleArena.Core.Networking.Runtime.PreMatch
         }
 
         /// <summary>
-        /// Configura la duraciÃ³n del partido en minutos (solo ejecutable por el Host).
+        /// Configura la duración del partido en minutos (solo ejecutable por el Host).
         /// </summary>
         public void SetMatchDurationMinutes(int minutes)
         {
@@ -268,7 +268,7 @@ namespace CapsuleArena.Core.Networking.Runtime.PreMatch
         }
 
         /// <summary>
-        /// Inicializa el estado de pre-partida en un cliente al recibir el aviso del anfitriÃ³n.
+        /// Inicializa el estado de pre-partida en un cliente al recibir el aviso del anfitrión.
         /// </summary>
         public void BeginPreMatchAsClient(string matchSceneName)
         {
@@ -282,7 +282,7 @@ namespace CapsuleArena.Core.Networking.Runtime.PreMatch
         }
 
         /// <summary>
-        /// EnvÃ­a una lÃ­nea de chat de texto para su retransmisiÃ³n por la sala.
+        /// Envía una línea de chat de texto para su retransmisión por la sala.
         /// </summary>
         public void SendChat(string message)
         {
@@ -346,8 +346,8 @@ namespace CapsuleArena.Core.Networking.Runtime.PreMatch
         }
 
         /// <summary>
-        /// Corrutina de sincronizaciÃ³n previa a la carga de la escena.
-        /// Asegura que todos los perfiles de cosmÃ©ticos y parÃ¡metros de arena se distribuyan antes de cambiar de escena.
+        /// Corrutina de sincronización previa a la carga de la escena.
+        /// Asegura que todos los perfiles de cosméticos y parámetros de arena se distribuyan antes de cambiar de escena.
         /// </summary>
         private System.Collections.IEnumerator StartMatchRoutine()
         {
@@ -402,7 +402,7 @@ namespace CapsuleArena.Core.Networking.Runtime.PreMatch
         }
 
         /// <summary>
-        /// Graba la configuraciÃ³n del partido en <see cref="MatchConfigStore"/> para su lectura por la escena de juego.
+        /// Graba la configuración del partido en <see cref="MatchConfigStore"/> para su lectura por la escena de juego.
         /// </summary>
         private void CommitMatchConfigForOnline()
         {
@@ -429,7 +429,7 @@ namespace CapsuleArena.Core.Networking.Runtime.PreMatch
         }
 
         /// <summary>
-        /// Recupera el modelo cosmÃ©tico asignado a un cliente determinado a partir de la foto fija (snapshot) de inicio.
+        /// Recupera el modelo cosmético asignado a un cliente determinado a partir de la foto fija (snapshot) de inicio.
         /// </summary>
         public bool TryGetModelIdForMatch(ulong clientId, out string modelId)
         {
@@ -795,7 +795,7 @@ namespace CapsuleArena.Core.Networking.Runtime.PreMatch
         }
 
         // =====================================================================
-        // Helpers de envÃ­o / serializaciÃ³n
+        // Helpers de envío / serialización
         // =====================================================================
 
         private void SendNamedMessageToServer(string messageName, Action<FastBufferWriter> write)

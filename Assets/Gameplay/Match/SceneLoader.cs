@@ -3,13 +3,13 @@ using UnityEngine.SceneManagement;
 using Unity.Netcode;
 
 /// <summary>
-/// PROPÃ“SITO:
-/// Cargador centralizado de escenas para partidas locales y navegaciÃ³n de menÃºs.
+/// PROPÓSITO:
+/// Cargador centralizado de escenas para partidas locales y navegación de menús.
 /// Incorpora guardas de seguridad contra sesiones de red activas: impide utilizar
-/// <see cref="SceneManager.LoadScene(string)"/> tradicional si una sesiÃ³n de Netcode estÃ¡ activa,
-/// forzando a que las cargas multijugador se sincronicen autoritativamente vÃ­a NetworkSceneManager.
+/// <see cref="SceneManager.LoadScene(string)"/> tradicional si una sesión de Netcode está activa,
+/// forzando a que las cargas multijugador se sincronicen autoritativamente vía NetworkSceneManager.
 ///
-/// DÃ“NDE SE COLOCA (UNITY):
+/// DÓNDE SE COLOCA (UNITY):
 /// Singleton persistente (<see cref="Object.DontDestroyOnLoad"/>) adjunto al GameObject gestor de escenas.
 /// </summary>
 public class SceneLoader : MonoBehaviour
@@ -36,7 +36,7 @@ public class SceneLoader : MonoBehaviour
     }
 
     /// <summary>
-    /// Carga la escena del menÃº principal asegurando que no haya sesiones online activas en escucha.
+    /// Carga la escena del menú principal asegurando que no haya sesiones online activas en escucha.
     /// </summary>
     public void LoadMainMenu()
     {
@@ -64,7 +64,7 @@ public class SceneLoader : MonoBehaviour
     }
 
     /// <summary>
-    /// Comprueba si existe una sesiÃ³n de Netcode activa en modo escucha (Host, Server o Cliente).
+    /// Comprueba si existe una sesión de Netcode activa en modo escucha (Host, Server o Cliente).
     /// </summary>
     private bool IsOnlineSessionActive()
     {

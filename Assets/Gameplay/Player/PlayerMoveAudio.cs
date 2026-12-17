@@ -5,20 +5,20 @@ using Unity.Netcode;
 using UnityEngine;
 
 /// <summary>
-/// PROPÃ“SITO: Controlador de audio reactivo de locomociÃ³n para el jugador.
-/// Gestiona la reproducciÃ³n en bucle de los efectos sonoros de pasos (caminar o correr),
-/// modulando el volumen segÃºn los ajustes globales de SfxService y deteniendo el bucle instantÃ¡neamente
+/// PROPÓSITO: Controlador de audio reactivo de locomoción para el jugador.
+/// Gestiona la reproducción en bucle de los efectos sonoros de pasos (caminar o correr),
+/// modulando el volumen según los ajustes globales de SfxService y deteniendo el bucle instantáneamente
 /// cuando el jugador salta, realiza un dash, se detiene, queda aturdido por una trampa o la partida se congela.
 /// 
-/// DÃ“NDE SE COLOCA (UNITY):
-/// - En el GameObject raÃ­z del Prefab del Jugador (ej. "Player_Capsule" o "PlayerNetwork").
-/// - Es aÃ±adido automÃ¡ticamente por PlayerMotor.Awake() si no estÃ¡ presente en el Inspector.
+/// DÓNDE SE COLOCA (UNITY):
+/// - En el GameObject raíz del Prefab del Jugador (ej. "Player_Capsule" o "PlayerNetwork").
+/// - Es añadido automáticamente por PlayerMotor.Awake() si no está presente en el Inspector.
 /// 
 /// DEPENDENCIAS E INSPECTOR:
 /// - [RequireComponent] PlayerMotor: Consulta el estado IsDashing para mutear pasos durante la esquiva.
 /// - [RequireComponent] PlayerInputHandler: Lee Move y SprintHeld para alternar entre caminar y correr.
 /// - PlayerJump: Verifica IsGroundedStable (no emitir pasos en el aire).
-/// - ArenaHazardPlayerDriver: Silencia los pasos si el personaje estÃ¡ aturdido (BlocksControl).
+/// - ArenaHazardPlayerDriver: Silencia los pasos si el personaje está aturdido (BlocksControl).
 /// - SfxCatalog: Carga los clips de audio walk y run desde Resources.
 /// </summary>
 [RequireComponent(typeof(PlayerMotor))]
@@ -62,12 +62,12 @@ public sealed class PlayerMoveAudio : MonoBehaviour
     }
 
     /// <summary>
-    /// Bucle de evaluaciÃ³n del estado de movimiento en Update().
+    /// Bucle de evaluación del estado de movimiento en Update().
     /// FLUJO Y POR QUÃ‰ LLAMA A OTROS:
     /// 1. Comprueba IsLocalAudioOwner(): evita reproducir pasos de jugadores remotos en local.
-    /// 2. Comprueba GameStateManager.IsFrozenNow y _hazard.BlocksControl: silencia si la partida estÃ¡ en pausa o aturdimiento.
+    /// 2. Comprueba GameStateManager.IsFrozenNow y _hazard.BlocksControl: silencia si la partida está en pausa o aturdimiento.
     /// 3. Comprueba suelo (_jump.IsGroundedStable), movimiento (_input.Move) y esquiva (_motor.IsDashing).
-    /// 4. Invoca PlayLoop() alternando entre _run o _walk segÃºn _input.SprintHeld.
+    /// 4. Invoca PlayLoop() alternando entre _run o _walk según _input.SprintHeld.
     /// </summary>
     private void Update()
     {
@@ -106,11 +106,11 @@ public sealed class PlayerMoveAudio : MonoBehaviour
     }
 
     /// <summary>
-    /// Inicia o mantiene la reproducciÃ³n en bucle de un clip especÃ­fico.
+    /// Inicia o mantiene la reproducción en bucle de un clip específico.
     /// FLUJO: Aplica el multiplicador global SfxService.VolumeScale para respetar el volumen de efectos configurado.
     /// </summary>
     /// <param name="clip">Clip de audio a reproducir (caminar o correr).</param>
-    /// <param name="volume">Volumen base asignado a esa acciÃ³n.</param>
+    /// <param name="volume">Volumen base asignado a esa acción.</param>
     private void PlayLoop(AudioClip clip, float volume)
     {
         if (clip == null || _loop == null)
@@ -130,7 +130,7 @@ public sealed class PlayerMoveAudio : MonoBehaviour
     }
 
     /// <summary>
-    /// Detiene la reproducciÃ³n en bucle y limpia el clip activo.
+    /// Detiene la reproducción en bucle y limpia el clip activo.
     /// </summary>
     private void StopLoop()
     {

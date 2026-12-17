@@ -3,22 +3,22 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 /// <summary>
-/// PROPÃ“SITO:
-/// Efecto de botÃ³n tipo arcade para elementos de menÃº (Image o RawImage). Al posar el cursor,
-/// agranda el botÃ³n (hoverScale); al presionar, encoge el botÃ³n (pressedScale) y aplica un tinte
+/// PROPÓSITO:
+/// Efecto de botón tipo arcade para elementos de menú (Image o RawImage). Al posar el cursor,
+/// agranda el botón (hoverScale); al presionar, encoge el botón (pressedScale) y aplica un tinte
 /// oscuro. Al soltar, comprueba si el puntero sigue dentro para volver a la escala de hover
 /// o restablecer la escala original en reposo.
 /// 
-/// DÃ“NDE SE COLOCA (UNITY):
-/// Se asigna en los GameObjects de botones o selecciones de modo en los menÃºs de CapsuleArena
+/// DÓNDE SE COLOCA (UNITY):
+/// Se asigna en los GameObjects de botones o selecciones de modo en los menús de CapsuleArena
 /// (ej. "Image1vs1", "Image1vs1Online", etc.).
 /// 
 /// DEPENDENCIAS E INSPECTOR:
 /// - Graphic: Requiere un componente Image o RawImage en el mismo GameObject.
 /// - hoverScale: Escala al posar el cursor (1.2x por defecto).
-/// - pressedScale: Escala al apretar el botÃ³n (0.9x por defecto).
-/// - scaleSpeed: Velocidad de transiciÃ³n Lerp.
-/// - pressedTint: Color de sombreado durante la pulsaciÃ³n.
+/// - pressedScale: Escala al apretar el botón (0.9x por defecto).
+/// - scaleSpeed: Velocidad de transición Lerp.
+/// - pressedTint: Color de sombreado durante la pulsación.
 /// </summary>
 public class UIArcadeButtonFX : MonoBehaviour,
     IPointerEnterHandler,
@@ -45,7 +45,7 @@ public class UIArcadeButtonFX : MonoBehaviour,
     private bool pointerInside;
 
     /// <summary>
-    /// Cachea el componente grÃ¡fico y las referencias base de tamaÃ±o y color.
+    /// Cachea el componente gráfico y las referencias base de tamaño y color.
     /// </summary>
     private void Awake()
     {
@@ -99,7 +99,7 @@ public class UIArcadeButtonFX : MonoBehaviour,
     }
 
     /// <summary>
-    /// Al presionar con el ratÃ³n o toque, encoge el elemento y aplica el color de presiÃ³n.
+    /// Al presionar con el ratón o toque, encoge el elemento y aplica el color de presión.
     /// </summary>
     public void OnPointerDown(PointerEventData eventData)
     {
@@ -109,7 +109,7 @@ public class UIArcadeButtonFX : MonoBehaviour,
     }
 
     /// <summary>
-    /// Al levantar la pulsaciÃ³n, restaura el color y ajusta la escala segÃºn si el cursor sigue dentro.
+    /// Al levantar la pulsación, restaura el color y ajusta la escala según si el cursor sigue dentro.
     /// </summary>
     public void OnPointerUp(PointerEventData eventData)
     {

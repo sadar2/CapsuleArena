@@ -6,22 +6,22 @@ using CapsuleArena.Core.Networking.Runtime;
 namespace CapsuleArena.UI.Networking
 {
     /// <summary>
-    /// PROPÃ“SITO:
-    /// Presentador de interfaz que muestra un banner de notificaciÃ³n flotante al regresar al menÃº
-    /// principal si la partida online terminÃ³ abruptamente (ej. abandono voluntario, host desconectado,
-    /// o pÃ©rdida de conexiÃ³n). Consume mensajes pendientes en OnlineLeaveFeedback y oculta
-    /// el banner automÃ¡ticamente tras unos segundos.
+    /// PROPÓSITO:
+    /// Presentador de interfaz que muestra un banner de notificación flotante al regresar al menú
+    /// principal si la partida online terminó abruptamente (ej. abandono voluntario, host desconectado,
+    /// o pérdida de conexión). Consume mensajes pendientes en OnlineLeaveFeedback y oculta
+    /// el banner automáticamente tras unos segundos.
     /// 
-    /// DÃ“NDE SE COLOCA (UNITY):
+    /// DÓNDE SE COLOCA (UNITY):
     /// Se ubica en un GameObject dentro de la escena Scene_MainMenu o se auto-genera un Canvas
-    /// mÃ­nimo en runtime si no se encuentra en la jerarquÃ­a.
+    /// mínimo en runtime si no se encuentra en la jerarquía.
     /// 
     /// DEPENDENCIAS E INSPECTOR:
-    /// - bannerRoot: Contenedor visual del banner de notificaciÃ³n.
+    /// - bannerRoot: Contenedor visual del banner de notificación.
     /// - messageText: Texto TMP donde se plasma la causa del abandono.
-    /// - dismissButton: BotÃ³n opcional para cerrar el banner manualmente.
-    /// - autoHideSeconds: DuraciÃ³n en segundos reales antes de auto-ocultarse (6s por defecto).
-    /// - OnlineLeaveFeedback: AlmacÃ©n estÃ¡tico que guarda el mensaje entre cambios de escena.
+    /// - dismissButton: Botón opcional para cerrar el banner manualmente.
+    /// - autoHideSeconds: Duración en segundos reales antes de auto-ocultarse (6s por defecto).
+    /// - OnlineLeaveFeedback: Almacén estático que guarda el mensaje entre cambios de escena.
     /// </summary>
     public sealed class OnlineLeaveBannerPresenter : MonoBehaviour
     {
@@ -38,7 +38,7 @@ namespace CapsuleArena.UI.Networking
         private float _hideAt = -1f;
 
         /// <summary>
-        /// Vincula el botÃ³n de cierre y asegura que el banner inicie oculto.
+        /// Vincula el botón de cierre y asegura que el banner inicie oculto.
         /// </summary>
         private void Awake()
         {
@@ -50,7 +50,7 @@ namespace CapsuleArena.UI.Networking
         }
 
         /// <summary>
-        /// Al arrancar el menÃº principal, comprueba si hay notificaciones pendientes en OnlineLeaveFeedback.
+        /// Al arrancar el menú principal, comprueba si hay notificaciones pendientes en OnlineLeaveFeedback.
         /// </summary>
         private void Start()
         {
@@ -58,7 +58,7 @@ namespace CapsuleArena.UI.Networking
         }
 
         /// <summary>
-        /// Al reactivar el GameObject, vuelve a comprobar si quedÃ³ algÃºn mensaje pendiente.
+        /// Al reactivar el GameObject, vuelve a comprobar si quedó algún mensaje pendiente.
         /// </summary>
         private void OnEnable()
         {
@@ -66,7 +66,7 @@ namespace CapsuleArena.UI.Networking
         }
 
         /// <summary>
-        /// EvalÃºa el tiempo transcurrido con Time.unscaledTime para auto-ocultar el banner.
+        /// Evalúa el tiempo transcurrido con Time.unscaledTime para auto-ocultar el banner.
         /// </summary>
         private void Update()
         {
@@ -87,7 +87,7 @@ namespace CapsuleArena.UI.Networking
         }
 
         /// <summary>
-        /// Muestra el mensaje en el banner y programa el temporizador de auto-ocultaciÃ³n.
+        /// Muestra el mensaje en el banner y programa el temporizador de auto-ocultación.
         /// Si falta la interfaz, invoca EnsureUi() para construir un banner de contingencia.
         /// </summary>
         /// <param name="message">Texto a proyectar al jugador.</param>
@@ -126,7 +126,7 @@ namespace CapsuleArena.UI.Networking
             if (bannerRoot != null && messageText != null)
                 return;
 
-            // Fallback runtime (si no estÃ¡ cableado en la escena)
+            // Fallback runtime (si no está cableado en la escena)
             var canvasGo = new GameObject("OnlineLeaveBannerCanvas");
             canvasGo.transform.SetParent(transform, false);
             var canvas = canvasGo.AddComponent<Canvas>();

@@ -3,14 +3,14 @@
 namespace CapsuleArena.Core.Match.Timing.Debugging
 {
     /// <summary>
-    /// PROPÃ“SITO:
-    /// Vista de depuraciÃ³n exclusiva para el Inspector de Unity.
-    /// Lee en tiempo de ejecuciÃ³n los valores internos de <see cref="LocalMatchTimerRunner.Service"/>
+    /// PROPÓSITO:
+    /// Vista de depuración exclusiva para el Inspector de Unity.
+    /// Lee en tiempo de ejecución los valores internos de <see cref="LocalMatchTimerRunner.Service"/>
     /// y expone en campos legibles el estado del temporizador (reloj activo, en pausa, segundos restantes
     /// y formato amigable "MM:SS").
-    /// No contiene lÃ³gica de jugabilidad ni es requerida por la interfaz de usuario final.
+    /// No contiene lógica de jugabilidad ni es requerida por la interfaz de usuario final.
     ///
-    /// DÃ“NDE SE COLOCA (UNITY):
+    /// DÓNDE SE COLOCA (UNITY):
     /// En el GameObject "MatchSystems" junto al componente <see cref="LocalMatchTimerRunner"/>.
     /// </summary>
     public sealed class MatchTimerDebugView : MonoBehaviour
@@ -26,9 +26,9 @@ namespace CapsuleArena.Core.Match.Timing.Debugging
         [SerializeField] private float remainingSeconds;
         [SerializeField] private int remainingWholeSeconds;
 
-        /// <summary>Indica si el reloj estÃ¡ corriendo.</summary>
+        /// <summary>Indica si el reloj está corriendo.</summary>
         public bool ClockRunning => clockRunning;
-        /// <summary>Indica si el reloj estÃ¡ en pausa.</summary>
+        /// <summary>Indica si el reloj está en pausa.</summary>
         public bool ClockPaused => clockPaused;
 
         [Header("Formatting")]
@@ -36,7 +36,7 @@ namespace CapsuleArena.Core.Match.Timing.Debugging
         [SerializeField] private string remainingMMSS;
 
         /// <summary>
-        /// Auto-enlaza el componente LocalMatchTimerRunner al aÃ±adirlo en el Editor.
+        /// Auto-enlaza el componente LocalMatchTimerRunner al añadirlo en el Editor.
         /// </summary>
         private void Reset()
         {
@@ -46,7 +46,7 @@ namespace CapsuleArena.Core.Match.Timing.Debugging
         }
 
         /// <summary>
-        /// Actualiza los valores de depuraciÃ³n en cada fotograma.
+        /// Actualiza los valores de depuración en cada fotograma.
         /// </summary>
         private void Update()
         {

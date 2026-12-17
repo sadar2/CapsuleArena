@@ -6,10 +6,10 @@ using CapsuleArena.Core.Networking.Models;
 namespace CapsuleArena.Core.Networking.Services
 {
     /// <summary>
-    /// PROPÃ“SITO:
-    /// ImplementaciÃ³n en memoria (Mock) de la interfaz <see cref="IRoomDirectory"/>.
-    /// Almacena las salas en un diccionario local sin persistencia en disco ni conexiÃ³n a red,
-    /// destinada a pruebas unitarias o desarrollo offline de las pantallas de interfaz grÃ¡fica.
+    /// PROPÓSITO:
+    /// Implementación en memoria (Mock) de la interfaz <see cref="IRoomDirectory"/>.
+    /// Almacena las salas en un diccionario local sin persistencia en disco ni conexión a red,
+    /// destinada a pruebas unitarias o desarrollo offline de las pantallas de interfaz gráfica.
     /// </summary>
     public sealed class MockRoomDirectory : IRoomDirectory
     {
@@ -74,7 +74,7 @@ namespace CapsuleArena.Core.Networking.Services
             _rooms.Remove(roomId);
         }
 
-        /// <summary>OperaciÃ³n no requerida en el mock en memoria (no existe limpieza por caducidad).</summary>
+        /// <summary>Operación no requerida en el mock en memoria (no existe limpieza por caducidad).</summary>
         public void TouchRoom(string roomId)
         {
             // In-memory mock: no stale cleanup needed.

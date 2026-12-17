@@ -5,22 +5,22 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// PROPÃ“SITO:
-/// GeneraciÃ³n e instanciaciÃ³n en tiempo de ejecuciÃ³n de la retÃ­cula de apuntado (Crosshair UI)
-/// para el jugador local. Calcula la proyecciÃ³n de pantalla centrada en la cÃ¡mara del jugador
-/// y gestiona el ciclo de vida del Canvas overlay dedicado sin ensuciar la jerarquÃ­a de los proxies remotos.
+/// PROPÓSITO:
+/// Generación e instanciación en tiempo de ejecución de la retícula de apuntado (Crosshair UI)
+/// para el jugador local. Calcula la proyección de pantalla centrada en la cámara del jugador
+/// y gestiona el ciclo de vida del Canvas overlay dedicado sin ensuciar la jerarquía de los proxies remotos.
 ///
-/// DÃ“NDE SE COLOCA (UNITY):
-/// Adjunto al GameObject raÃ­z del prefab del jugador (<c>Player_Red.prefab</c>, <c>Player_Blue.prefab</c>).
+/// DÓNDE SE COLOCA (UNITY):
+/// Adjunto al GameObject raíz del prefab del jugador (<c>Player_Red.prefab</c>, <c>Player_Blue.prefab</c>).
 /// Requiere la presencia de <see cref="PlayerMotor"/> en el mismo objeto.
 ///
 /// DEPENDENCIAS E INSPECTOR:
 /// - <see cref="PlayerMotor"/>: Componente requerido por atributo.
 /// - <see cref="NetworkObject"/>: Verificado en runtime; si el jugador pertenece a un rival remoto
-///   en red (<c>!net.IsOwner</c>), la construcciÃ³n se aborta para evitar superposiciÃ³n de retÃ­culas.
-/// - <see cref="HazardVfxCatalog"/>: ScriptableObject cargado desde recursos vÃ­a <see cref="HazardVfxCatalog.Load"/>
-///   para suministrar la textura visual de la retÃ­cula (<see cref="HazardVfxCatalog.crosshair"/>).
-/// - JerarquÃ­a interna: Busca recursivamente una <see cref="Camera"/> hija habilitada.
+///   en red (<c>!net.IsOwner</c>), la construcción se aborta para evitar superposición de retículas.
+/// - <see cref="HazardVfxCatalog"/>: ScriptableObject cargado desde recursos vía <see cref="HazardVfxCatalog.Load"/>
+///   para suministrar la textura visual de la retícula (<see cref="HazardVfxCatalog.crosshair"/>).
+/// - Jerarquía interna: Busca recursivamente una <see cref="Camera"/> hija habilitada.
 /// </summary>
 [RequireComponent(typeof(PlayerMotor))]
 public sealed class PlayerCrosshair : MonoBehaviour
@@ -33,7 +33,7 @@ public sealed class PlayerCrosshair : MonoBehaviour
     private bool _built;
 
     /// <summary>
-    /// Inicia la corrutina asÃ­ncrona de espera y ensamblado de la retÃ­cula.
+    /// Inicia la corrutina asíncrona de espera y ensamblado de la retícula.
     /// </summary>
     private void Start()
     {
@@ -41,14 +41,14 @@ public sealed class PlayerCrosshair : MonoBehaviour
     }
 
     /// <summary>
-    /// Corrutina de sincronizaciÃ³n previa al ensamblado del HUD de apuntado.
+    /// Corrutina de sincronización previa al ensamblado del HUD de apuntado.
     ///
     /// FLUJO Y POR QUÃ‰ LLAMA A OTROS:
-    /// 1. Espera a que el <see cref="NetworkObject"/> local se haya spawneado en la sesiÃ³n de red.
+    /// 1. Espera a que el <see cref="NetworkObject"/> local se haya spawneado en la sesión de red.
     /// 2. Si el objeto no es propiedad del cliente local (<c>!net.IsOwner</c>), finaliza inmediatamente
-    ///    para no generar una retÃ­cula en clientes que observan a otros jugadores.
-    /// 3. Sondea la jerarquÃ­a hija en busca de la <see cref="Camera"/> activa asignada a este jugador.
-    /// 4. Una vez validada la cÃ¡mara, invoca <see cref="Build"/> para instanciar los componentes grÃ¡ficos.
+    ///    para no generar una retícula en clientes que observan a otros jugadores.
+    /// 3. Sondea la jerarquía hija en busca de la <see cref="Camera"/> activa asignada a este jugador.
+    /// 4. Una vez validada la cámara, invoca <see cref="Build"/> para instanciar los componentes gráficos.
     /// </summary>
     private IEnumerator BuildWhenReady()
     {
@@ -80,8 +80,8 @@ public sealed class PlayerCrosshair : MonoBehaviour
     }
 
     /// <summary>
-    /// Mantiene la posiciÃ³n de la retÃ­cula alineada con el centro exacto del viewport de la cÃ¡mara en pantalla.
-    /// Ejecuta en LateUpdate para reflejar cualquier traslaciÃ³n o sacudida de la cÃ¡mara calculada en el frame.
+    /// Mantiene la posición de la retícula alineada con el centro exacto del viewport de la cámara en pantalla.
+    /// Ejecuta en LateUpdate para reflejar cualquier traslación o sacudida de la cámara calculada en el frame.
     /// </summary>
     private void LateUpdate()
     {
@@ -97,12 +97,12 @@ public sealed class PlayerCrosshair : MonoBehaviour
     }
 
     /// <summary>
-    /// Instancia programÃ¡ticamente el Ã¡rbol de objetos UI (Canvas independiente, CanvasScaler y RawImage).
+    /// Instancia programáticamente el árbol de objetos UI (Canvas independiente, CanvasScaler y RawImage).
     /// 
     /// FLUJO Y POR QUÃ‰ LLAMA A OTROS:
-    /// - Consulta <see cref="HazardVfxCatalog.Load"/> para extraer el recurso grÃ¡fico configurado en el proyecto.
-    /// - Si la textura no existe, aborta sin instanciar para evitar elementos visuales vacÃ­os en blanco.
-    /// - Configura el canvas en modo ScreenSpaceOverlay con orden 50 y escala dinÃ¡mica a 1080p.
+    /// - Consulta <see cref="HazardVfxCatalog.Load"/> para extraer el recurso gráfico configurado en el proyecto.
+    /// - Si la textura no existe, aborta sin instanciar para evitar elementos visuales vacíos en blanco.
+    /// - Configura el canvas en modo ScreenSpaceOverlay con orden 50 y escala dinámica a 1080p.
     /// </summary>
     private void Build()
     {
@@ -142,7 +142,7 @@ public sealed class PlayerCrosshair : MonoBehaviour
     }
 
     /// <summary>
-    /// Destruye el Canvas generado dinÃ¡micamente cuando el jugador es destruido o despawneado.
+    /// Destruye el Canvas generado dinámicamente cuando el jugador es destruido o despawneado.
     /// </summary>
     private void OnDestroy()
     {

@@ -10,28 +10,28 @@ namespace CapsuleArena.UI.Menus.Login
 {
     /// <summary>
     /// =================================================================================================
-    /// PROPÃ“SITO:
+    /// PROPÓSITO:
     /// Presentador de interfaz de usuario de la pantalla de acceso (Scene_Login).
-    /// Controla el flujo completo de autenticaciÃ³n contra el backend de CapsuleArena (Canal 1):
-    /// - Entrada y validaciÃ³n de credenciales (email y contraseÃ±a).
-    /// - RestauraciÃ³n automÃ¡tica de sesiones previas en disco mediante AuthTokenStore y GET /me.
-    /// - PeticiÃ³n de login HTTP (POST /auth/login) y almacenamiento de sesiÃ³n en memoria en AuthSession.
-    /// - Apertura inmediata del canal WebSocket de sesiÃ³n concurrente Ãºnica (AccountSessionWebSocketClient).
-    /// - SincronizaciÃ³n del perfil de usuario y ranuras cosmÃ©ticas en UserDataManager.
-    /// - TransiciÃ³n fluida con fundido a negro (FadeOut) hacia el menÃº principal (Scene_MainMenu) mediante PanelTransitionController.
-    /// - NavegaciÃ³n hacia los diÃ¡logos de Registro de cuenta y RecuperaciÃ³n de contraseÃ±a.
+    /// Controla el flujo completo de autenticación contra el backend de CapsuleArena (Canal 1):
+    /// - Entrada y validación de credenciales (email y contraseña).
+    /// - Restauración automática de sesiones previas en disco mediante AuthTokenStore y GET /me.
+    /// - Petición de login HTTP (POST /auth/login) y almacenamiento de sesión en memoria en AuthSession.
+    /// - Apertura inmediata del canal WebSocket de sesión concurrente única (AccountSessionWebSocketClient).
+    /// - Sincronización del perfil de usuario y ranuras cosméticas en UserDataManager.
+    /// - Transición fluida con fundido a negro (FadeOut) hacia el menú principal (Scene_MainMenu) mediante PanelTransitionController.
+    /// - Navegación hacia los diálogos de Registro de cuenta y Recuperación de contraseña.
     ///
-    /// DÃ“NDE SE COLOCA (UNITY):
+    /// DÓNDE SE COLOCA (UNITY):
     /// Se adjunta al GameObject "LoginPanel" o Canvas de login en la escena Scene_Login.
     ///
     /// DEPENDENCIAS E INSPECTOR:
     /// - emailInput / passwordInput: Campos de texto para credenciales.
-    /// - acceptButton: BotÃ³n de confirmaciÃ³n de inicio de sesiÃ³n.
-    /// - quitButton: BotÃ³n para salir de la aplicaciÃ³n.
+    /// - acceptButton: Botón de confirmación de inicio de sesión.
+    /// - quitButton: Botón para salir de la aplicación.
     /// - registerButton: Abre el panel de registro (RegisterPanelController).
-    /// - forgotPasswordButton: Abre el panel de recuperaciÃ³n (PasswordRecoveryPanelController).
+    /// - forgotPasswordButton: Abre el panel de recuperación (PasswordRecoveryPanelController).
     /// - errorText: Etiqueta de texto para presentar errores amigables o mensajes de estado.
-    /// - panelBackground / sprites: GrÃ¡ficos de fondo de pantalla.
+    /// - panelBackground / sprites: Gráficos de fondo de pantalla.
     /// - mainMenuSceneName: Nombre de la escena a cargar tras el login ("Scene_MainMenu").
     /// =================================================================================================
     /// </summary>
@@ -111,7 +111,7 @@ namespace CapsuleArena.UI.Menus.Login
         }
 
         /// <summary>
-        /// Comprueba si existe feedback pendiente de desconexiÃ³n y ensaya la restauraciÃ³n automÃ¡tica del token guardado.
+        /// Comprueba si existe feedback pendiente de desconexión y ensaya la restauración automática del token guardado.
         /// </summary>
         private void Start()
         {
@@ -128,8 +128,8 @@ namespace CapsuleArena.UI.Menus.Login
         }
 
         /// <summary>
-        /// Intenta restaurar una sesiÃ³n previa leyendo el token de disco mediante AuthTokenStore
-        /// y verificÃ¡ndolo contra el servidor con GET /me.
+        /// Intenta restaurar una sesión previa leyendo el token de disco mediante AuthTokenStore
+        /// y verificándolo contra el servidor con GET /me.
         /// </summary>
         private void TryRestoreStoredSession()
         {
@@ -188,7 +188,7 @@ namespace CapsuleArena.UI.Menus.Login
             errorText.text = AuthFeedback.Consume();
         }
 
-        /// <summary>Manejador del botÃ³n de aceptaciÃ³n de login.</summary>
+        /// <summary>Manejador del botón de aceptación de login.</summary>
         private void OnAccept()
         {
             if (_busy)
@@ -255,7 +255,7 @@ namespace CapsuleArena.UI.Menus.Login
 
         /// <summary>
         /// Abre el canal WebSocket en tiempo real tras un login HTTP exitoso.
-        /// Si el socket conecta y autentica con Ã©xito, sincroniza el perfil y carga Scene_MainMenu.
+        /// Si el socket conecta y autentica con éxito, sincroniza el perfil y carga Scene_MainMenu.
         /// </summary>
         private void ConnectWebSocketThenEnter(bool keepStoredTokenOnWsFail)
         {
@@ -307,13 +307,13 @@ namespace CapsuleArena.UI.Menus.Login
             register.Open();
         }
 
-        /// <summary>Cierra la aplicaciÃ³n al presionar Salir.</summary>
+        /// <summary>Cierra la aplicación al presionar Salir.</summary>
         private void OnQuit()
         {
             Application.Quit();
         }
 
-        /// <summary>Localiza y cablea el botÃ³n DisconnectButton para cerrar la aplicaciÃ³n.</summary>
+        /// <summary>Localiza y cablea el botón DisconnectButton para cerrar la aplicación.</summary>
         private void WireDisconnectButton()
         {
             Transform t = transform.Find("DisconnectButton");
@@ -342,7 +342,7 @@ namespace CapsuleArena.UI.Menus.Login
             }
         }
 
-        /// <summary>Abre el panel de recuperaciÃ³n de contraseÃ±a olvidada.</summary>
+        /// <summary>Abre el panel de recuperación de contraseña olvidada.</summary>
         private void OnForgotPassword()
         {
             if (_busy)

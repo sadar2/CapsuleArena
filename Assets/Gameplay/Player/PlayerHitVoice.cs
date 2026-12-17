@@ -6,19 +6,19 @@ using Unity.Netcode;
 using UnityEngine;
 
 /// <summary>
-/// PROPÃ“SITO: Sistema de audio y clasificaciÃ³n de voces/quejidos de impacto para los jugadores.
-/// Emite gruÃ±idos de dolor cuando la cÃ¡psula recibe un impacto contundente de la pelota,
-/// determinando automÃ¡ticamente el perfil vocal (masculino o femenino) segÃºn la identidad del personaje,
-/// el equipo o el color cromÃ¡tico del material (Azul/Verde = Femenino, Rojo/Amarillo = Masculino).
+/// PROPÓSITO: Sistema de audio y clasificación de voces/quejidos de impacto para los jugadores.
+/// Emite gruñidos de dolor cuando la cápsula recibe un impacto contundente de la pelota,
+/// determinando automáticamente el perfil vocal (masculino o femenino) según la identidad del personaje,
+/// el equipo o el color cromático del material (Azul/Verde = Femenino, Rojo/Amarillo = Masculino).
 /// 
-/// DÃ“NDE SE COLOCA (UNITY):
-/// - Clase estÃ¡tica utilitaria global (no se aÃ±ade a ningÃºn GameObject).
-/// - Es invocada directamente por BallController.cs durante la resoluciÃ³n fÃ­sica de colisiones con jugadores.
+/// DÓNDE SE COLOCA (UNITY):
+/// - Clase estática utilitaria global (no se añade a ningún GameObject).
+/// - Es invocada directamente por BallController.cs durante la resolución física de colisiones con jugadores.
 /// 
 /// DEPENDENCIAS:
 /// - CapsuleArena.Core.Audio.SfxService: Emite el clip de audio mediante PlayHitVoice().
-/// - NetworkMatchBootstrapOnline: En partidas online, el servidor replica la emisiÃ³n de audio a todos los clientes.
-/// - NetworkPlayerIdentity: Inspecciona el ModelId del jugador para inferir el gÃ©nero del avatar.
+/// - NetworkMatchBootstrapOnline: En partidas online, el servidor replica la emisión de audio a todos los clientes.
+/// - NetworkPlayerIdentity: Inspecciona el ModelId del jugador para inferir el género del avatar.
 /// </summary>
 public static class PlayerHitVoice
 {
@@ -29,16 +29,16 @@ public static class PlayerHitVoice
     /// <summary>
     /// Intenta reproducir el sonido de impacto vocal de un jugador si se superan los umbrales de velocidad y enfriamiento.
     /// FLUJO Y POR QUÃ‰ LLAMA A OTROS:
-    /// 1. Comprueba velocidad mÃ­nima de impacto (2.5 unidades/s) y GameStateManager.IsFrozenNow.
-    /// 2. Aplica un cooldown individual de 0.45s por instancia de PlayerMotor para evitar saturaciÃ³n de audio.
+    /// 1. Comprueba velocidad mínima de impacto (2.5 unidades/s) y GameStateManager.IsFrozenNow.
+    /// 2. Aplica un cooldown individual de 0.45s por instancia de PlayerMotor para evitar saturación de audio.
     /// 3. Infiere el perfil vocal llamando a IsWoman(motor.transform).
-    /// 4. Si la sesiÃ³n es online y se ejecuta en el servidor:
+    /// 4. Si la sesión es online y se ejecuta en el servidor:
     ///    Llama a NetworkMatchBootstrapOnline.Instance.NotifyPlayerHitVoice(woman) para replicar el sonido a todos los clientes.
-    /// 5. Si la sesiÃ³n es local:
+    /// 5. Si la sesión es local:
     ///    Llama a SfxService.EnsureInstance().PlayHitVoice(woman).
     /// </summary>
-    /// <param name="motor">Motor del jugador que recibiÃ³ el balonazo.</param>
-    /// <param name="impactSpeed">Velocidad lineal con la que impactÃ³ el balÃ³n.</param>
+    /// <param name="motor">Motor del jugador que recibió el balonazo.</param>
+    /// <param name="impactSpeed">Velocidad lineal con la que impactó el balón.</param>
     public static void TryPlay(PlayerMotor motor, float impactSpeed)
     {
         if (motor == null || impactSpeed < 2.5f)
@@ -67,10 +67,10 @@ public static class PlayerHitVoice
     }
 
     /// <summary>
-    /// Determina si el avatar corresponde a un modelo femenino basÃ¡ndose en jerarquÃ­a de nombres,
-    /// identidad de red o anÃ¡lisis cromÃ¡tico HSV de los materiales del render.
+    /// Determina si el avatar corresponde a un modelo femenino basándose en jerarquía de nombres,
+    /// identidad de red o análisis cromático HSV de los materiales del render.
     /// </summary>
-    /// <param name="player">Transform raÃ­z o hijo del jugador.</param>
+    /// <param name="player">Transform raíz o hijo del jugador.</param>
     /// <returns>True si se clasifica como voz femenina; false para masculina.</returns>
     public static bool IsWoman(Transform player)
     {
@@ -83,7 +83,7 @@ public static class PlayerHitVoice
         if (identity != null && TryGenderFromText(identity.ModelId, out bool fromModel))
             return fromModel;
 
-        // 2. Consulta jerarquÃ­a de nombres de GameObjects padres
+        // 2. Consulta jerarquía de nombres de GameObjects padres
         Transform t = player;
         while (t != null)
         {
@@ -92,12 +92,12 @@ public static class PlayerHitVoice
             t = t.parent;
         }
 
-        // 3. Fallback heurÃ­stico mediante anÃ¡lisis cromÃ¡tico del cuerpo
+        // 3. Fallback heurístico mediante análisis cromático del cuerpo
         return IsWomanByBodyColor(player);
     }
 
     /// <summary>
-    /// EvalÃºa cadenas de texto en busca de patrones lÃ©xicos asociados a equipos y colores.
+    /// Evalúa cadenas de texto en busca de patrones léxicos asociados a equipos y colores.
     /// Azul / Verde -> Femenino; Rojo / Amarillo -> Masculino.
     /// </summary>
     private static bool TryGenderFromText(string text, out bool woman)
@@ -124,7 +124,7 @@ public static class PlayerHitVoice
 
     /// <summary>
     /// Analiza el material del renderer "PlayerBody" en el espacio de color HSV.
-    /// Matices frÃ­os (Cyan, Azul, Verde) se clasifican como voz femenina; matices cÃ¡lidos como masculina.
+    /// Matices fríos (Cyan, Azul, Verde) se clasifican como voz femenina; matices cálidos como masculina.
     /// </summary>
     private static bool IsWomanByBodyColor(Transform player)
     {

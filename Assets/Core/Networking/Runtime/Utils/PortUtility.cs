@@ -4,13 +4,13 @@ using System.Net.Sockets;
 namespace CapsuleArena.Core.Networking.Runtime.Utils
 {
     /// <summary>
-    /// PROPÃ“SITO:
-    /// Biblioteca de utilidades de red de bajo nivel para descubrimiento de puertos libres y resoluciÃ³n de direcciÃ³n IP LAN.
-    /// Resuelve puertos UDP disponibles para evitar conflictos de escucha cuando se ejecutan mÃºltiples clientes o hosts
-    /// en la misma mÃ¡quina o red de Ã¡rea local.
+    /// PROPÓSITO:
+    /// Biblioteca de utilidades de red de bajo nivel para descubrimiento de puertos libres y resolución de dirección IP LAN.
+    /// Resuelve puertos UDP disponibles para evitar conflictos de escucha cuando se ejecutan múltiples clientes o hosts
+    /// en la misma máquina o red de área local.
     ///
-    /// DÃ“NDE SE COLOCA:
-    /// Clase estÃ¡tica utilitaria. Utilizada por <see cref="CapsuleArena.Core.Networking.Runtime.OnlineLobbyService2"/>
+    /// DÓNDE SE COLOCA:
+    /// Clase estática utilitaria. Utilizada por <see cref="CapsuleArena.Core.Networking.Runtime.OnlineLobbyService2"/>
     /// y <see cref="CapsuleArena.Core.Networking.Session.NetworkSessionManager"/>.
     /// </summary>
     public static class PortUtility
@@ -19,9 +19,9 @@ namespace CapsuleArena.Core.Networking.Runtime.Utils
         /// Intenta encontrar un puerto UDP libre a partir de un puerto base determinado mediante intentos sucesivos.
         /// </summary>
         /// <param name="startPort">Puerto inicial de sondeo (ej. 7777).</param>
-        /// <param name="tries">NÃºmero mÃ¡ximo de puertos consecutivos a evaluar.</param>
+        /// <param name="tries">Número máximo de puertos consecutivos a evaluar.</param>
         /// <param name="port">Puerto libre descubierto asignable al transporte de red.</param>
-        /// <returns>Verdadero si se localizÃ³ un puerto disponible con Ã©xito.</returns>
+        /// <returns>Verdadero si se localizó un puerto disponible con éxito.</returns>
         public static bool TryFindFreeUdpPort(int startPort, int tries, out ushort port)
         {
             for (int p = startPort; p < startPort + tries; p++)
@@ -38,10 +38,10 @@ namespace CapsuleArena.Core.Networking.Runtime.Utils
         }
 
         /// <summary>
-        /// Obtiene la direcciÃ³n IPv4 asignada a la tarjeta de red local (LAN) para anunciarla en el directorio de salas.
-        /// Evita la direcciÃ³n de bucle local (127.0.0.1) y direcciones APIPA de enlace local (169.254.x.x).
+        /// Obtiene la dirección IPv4 asignada a la tarjeta de red local (LAN) para anunciarla en el directorio de salas.
+        /// Evita la dirección de bucle local (127.0.0.1) y direcciones APIPA de enlace local (169.254.x.x).
         /// </summary>
-        /// <returns>DirecciÃ³n IP de red local vÃ¡lida o "127.0.0.1" si no hay conexiÃ³n externa.</returns>
+        /// <returns>Dirección IP de red local válida o "127.0.0.1" si no hay conexión externa.</returns>
         public static string GetAdvertisedLanAddress()
         {
             try

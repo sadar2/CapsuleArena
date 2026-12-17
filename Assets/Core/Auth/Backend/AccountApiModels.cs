@@ -4,47 +4,47 @@ namespace CapsuleArena.Core.Auth
 {
     /// <summary>
     /// =================================================================================================
-    /// PROPÃ“SITO:
-    /// Define los contratos de datos (Data Transfer Objects - DTOs) en formato JSON para la comunicaciÃ³n
+    /// PROPÓSITO:
+    /// Define los contratos de datos (Data Transfer Objects - DTOs) en formato JSON para la comunicación
     /// con el backend Node.js / Express de CapsuleArena (Canal 1: REST API).
     /// 
-    /// REGLAS DE SERIALIZACIÃ“N (UNITY JSONUTILITY):
-    /// - Solo serializa campos pÃºblicos de tipo primitivo o clases con atributo [Serializable].
-    /// - No soporta propiedades con getters/setters automÃ¡ticos.
-    /// - Los identificadores de los campos coinciden exactamente con la convenciÃ³n camelCase del backend.
+    /// REGLAS DE SERIALIZACIÓN (UNITY JSONUTILITY):
+    /// - Solo serializa campos públicos de tipo primitivo o clases con atributo [Serializable].
+    /// - No soporta propiedades con getters/setters automáticos.
+    /// - Los identificadores de los campos coinciden exactamente con la convención camelCase del backend.
     /// 
-    /// DÃ“NDE SE COLOCA (UNITY):
+    /// DÓNDE SE COLOCA (UNITY):
     /// Archivo de contratos C# puro (no MonoBehaviour). Es consumido transversalmente por AccountApiClient,
     /// OnlineLobbyService2, OnlineMatchReportBridge, UserDataManager y los presentadores de UI.
     /// =================================================================================================
     /// </summary>
 
     /// <summary>
-    /// Representa la identidad pÃºblica de un usuario registrado devuelta por el backend.
+    /// Representa la identidad pública de un usuario registrado devuelta por el backend.
     /// </summary>
     [Serializable]
     public sealed class AuthUserDto
     {
-        /// <summary>Identificador Ãºnico universal (UUID) del usuario en la base de datos PostgreSQL.</summary>
+        /// <summary>Identificador único universal (UUID) del usuario en la base de datos PostgreSQL.</summary>
         public string id;
 
-        /// <summary>DirecciÃ³n de correo electrÃ³nico asociada a la cuenta.</summary>
+        /// <summary>Dirección de correo electrónico asociada a la cuenta.</summary>
         public string email;
 
-        /// <summary>Nombre de usuario pÃºblico mostrado en partidas y tablas de clasificaciÃ³n.</summary>
+        /// <summary>Nombre de usuario público mostrado en partidas y tablas de clasificación.</summary>
         public string displayName;
 
-        /// <summary>Fecha y hora de creaciÃ³n de la cuenta en formato ISO-8601.</summary>
+        /// <summary>Fecha y hora de creación de la cuenta en formato ISO-8601.</summary>
         public string createdAt;
     }
 
     /// <summary>
-    /// AsociaciÃ³n entre una ranura de personalizaciÃ³n del armario y el identificador del modelo 3D de cÃ¡psula.
+    /// Asociación entre una ranura de personalización del armario y el identificador del modelo 3D de cápsula.
     /// </summary>
     [Serializable]
     public sealed class CapsuleSlotDto
     {
-        /// <summary>Ãndice del slot en el armario (0 a 3).</summary>
+        /// <summary>Índice del slot en el armario (0 a 3).</summary>
         public int slotIndex;
 
         /// <summary>Identificador del modelo 3D (por ejemplo: "capsule_red", "capsule_cyber").</summary>
@@ -52,12 +52,12 @@ namespace CapsuleArena.Core.Auth
     }
 
     /// <summary>
-    /// ColecciÃ³n de slots de cÃ¡psulas configurados y el slot actualmente seleccionado por el usuario.
+    /// Colección de slots de cápsulas configurados y el slot actualmente seleccionado por el usuario.
     /// </summary>
     [Serializable]
     public sealed class CapsulesDto
     {
-        /// <summary>Ãndice del slot activo que se usarÃ¡ al entrar a una partida.</summary>
+        /// <summary>Índice del slot activo que se usará al entrar a una partida.</summary>
         public int activeSlotIndex;
 
         /// <summary>Lista de configuraciones por slot.</summary>
@@ -70,25 +70,25 @@ namespace CapsuleArena.Core.Auth
     [Serializable]
     public sealed class RegisterRequestDto
     {
-        /// <summary>Correo electrÃ³nico del nuevo usuario.</summary>
+        /// <summary>Correo electrónico del nuevo usuario.</summary>
         public string email;
 
-        /// <summary>ContraseÃ±a en texto plano (transmitida cifrada sobre TLS / HTTPS).</summary>
+        /// <summary>Contraseña en texto plano (transmitida cifrada sobre TLS / HTTPS).</summary>
         public string password;
 
-        /// <summary>Nombre de usuario pÃºblico deseado.</summary>
+        /// <summary>Nombre de usuario público deseado.</summary>
         public string displayName;
 
-        /// <summary>TelÃ©fono de contacto opcional.</summary>
+        /// <summary>Teléfono de contacto opcional.</summary>
         public string phone;
 
         /// <summary>Fecha de nacimiento en formato YYYY-MM-DD.</summary>
         public string birthDate;
 
-        /// <summary>CÃ³digo ISO de paÃ­s (por ejemplo "ES", "US").</summary>
+        /// <summary>Código ISO de país (por ejemplo "ES", "US").</summary>
         public string countryCode;
 
-        /// <summary>Continente de procedencia para segmentaciÃ³n de rankings ("Europe", "America", etc.).</summary>
+        /// <summary>Continente de procedencia para segmentación de rankings ("Europe", "America", etc.).</summary>
         public string continent;
     }
 
@@ -98,36 +98,36 @@ namespace CapsuleArena.Core.Auth
     [Serializable]
     public sealed class LoginRequestDto
     {
-        /// <summary>Correo electrÃ³nico de la cuenta.</summary>
+        /// <summary>Correo electrónico de la cuenta.</summary>
         public string email;
 
-        /// <summary>ContraseÃ±a asociada a la cuenta.</summary>
+        /// <summary>Contraseña asociada a la cuenta.</summary>
         public string password;
     }
 
     /// <summary>
-    /// Solicitud de cÃ³digo de restablecimiento de contraseÃ±a para cuentas olvidadas (POST /auth/forgot-password).
+    /// Solicitud de código de restablecimiento de contraseña para cuentas olvidadas (POST /auth/forgot-password).
     /// </summary>
     [Serializable]
     public sealed class ForgotPasswordRequestDto
     {
-        /// <summary>Correo electrÃ³nico de la cuenta a recuperar.</summary>
+        /// <summary>Correo electrónico de la cuenta a recuperar.</summary>
         public string email;
     }
 
     /// <summary>
-    /// Datos para aplicar el cambio de contraseÃ±a usando el cÃ³digo recibido (POST /auth/reset-password).
+    /// Datos para aplicar el cambio de contraseña usando el código recibido (POST /auth/reset-password).
     /// </summary>
     [Serializable]
     public sealed class ResetPasswordRequestDto
     {
-        /// <summary>Correo electrÃ³nico de la cuenta.</summary>
+        /// <summary>Correo electrónico de la cuenta.</summary>
         public string email;
 
-        /// <summary>CÃ³digo numÃ©rico o alfanumÃ©rico enviado por el servidor.</summary>
+        /// <summary>Código numérico o alfanumérico enviado por el servidor.</summary>
         public string code;
 
-        /// <summary>Nueva contraseÃ±a que reemplazarÃ¡ a la anterior.</summary>
+        /// <summary>Nueva contraseña que reemplazará a la anterior.</summary>
         public string newPassword;
     }
 
@@ -137,7 +137,7 @@ namespace CapsuleArena.Core.Auth
     [Serializable]
     public sealed class RegisterResponseDto
     {
-        /// <summary>Datos del usuario reciÃ©n creado.</summary>
+        /// <summary>Datos del usuario recién creado.</summary>
         public AuthUserDto user;
     }
 
@@ -150,18 +150,18 @@ namespace CapsuleArena.Core.Auth
         /// <summary>Datos de identidad del usuario.</summary>
         public AuthUserDto user;
 
-        /// <summary>Token de sesiÃ³n opaco generado por el backend.</summary>
+        /// <summary>Token de sesión opaco generado por el backend.</summary>
         public string token;
 
-        /// <summary>Fecha de expiraciÃ³n del token en formato ISO-8601.</summary>
+        /// <summary>Fecha de expiración del token en formato ISO-8601.</summary>
         public string expiresAt;
 
-        /// <summary>CÃ¡psulas y cosmÃ©ticos asociados al perfil del usuario.</summary>
+        /// <summary>Cápsulas y cosméticos asociados al perfil del usuario.</summary>
         public CapsulesDto capsules;
     }
 
     /// <summary>
-    /// Respuesta del endpoint de validaciÃ³n y sincronizaciÃ³n de perfil GET /me.
+    /// Respuesta del endpoint de validación y sincronización de perfil GET /me.
     /// </summary>
     [Serializable]
     public sealed class MeResponseDto
@@ -169,15 +169,15 @@ namespace CapsuleArena.Core.Auth
         /// <summary>Datos de identidad del usuario.</summary>
         public AuthUserDto user;
 
-        /// <summary>ConfiguraciÃ³n de cÃ¡psulas del usuario.</summary>
+        /// <summary>Configuración de cápsulas del usuario.</summary>
         public CapsulesDto capsules;
 
-        /// <summary>EstadÃ­sticas acumuladas de juego y ranking.</summary>
+        /// <summary>Estadísticas acumuladas de juego y ranking.</summary>
         public UserStatsDto stats;
     }
 
     /// <summary>
-    /// Registro estadÃ­stico y mÃ©tricas competitivas de un jugador en el backend.
+    /// Registro estadístico y métricas competitivas de un jugador en el backend.
     /// </summary>
     [Serializable]
     public sealed class UserStatsDto
@@ -197,23 +197,23 @@ namespace CapsuleArena.Core.Auth
         /// <summary>Total de desconexiones o abandonos prematuros.</summary>
         public int disconnects;
 
-        /// <summary>Puntos competitivos de clasificaciÃ³n acumulados (ELO/MMR).</summary>
+        /// <summary>Puntos competitivos de clasificación acumulados (ELO/MMR).</summary>
         public int points;
 
-        /// <summary>Continente asignado al jugador para las tablas de clasificaciÃ³n.</summary>
+        /// <summary>Continente asignado al jugador para las tablas de clasificación.</summary>
         public string continent;
     }
 
     /// <summary>
-    /// PeticiÃ³n enviada al finalizar un partido para reportar el resultado al backend (POST /matches/report).
+    /// Petición enviada al finalizar un partido para reportar el resultado al backend (POST /matches/report).
     /// </summary>
     [Serializable]
     public sealed class ReportMatchRequestDto
     {
-        /// <summary>Identificador Ãºnico generado en el cliente o por el host para evitar duplicados.</summary>
+        /// <summary>Identificador único generado en el cliente o por el host para evitar duplicados.</summary>
         public string clientMatchId;
 
-        /// <summary>Causa de terminaciÃ³n del partido ("TIME_EXPIRED", "TARGET_GOALS_REACHED", "PLAYER_SURRENDER").</summary>
+        /// <summary>Causa de terminación del partido ("TIME_EXPIRED", "TARGET_GOALS_REACHED", "PLAYER_SURRENDER").</summary>
         public string endReason;
 
         /// <summary>Indica si el partido es clasificatorio y debe alterar los puntos del jugador.</summary>
@@ -241,29 +241,29 @@ namespace CapsuleArena.Core.Auth
         /// <summary>Estado del reporte (por ejemplo "OK" o "DUPLICATE").</summary>
         public string status;
 
-        /// <summary>EstadÃ­sticas actualizadas del jugador tras procesar el encuentro.</summary>
+        /// <summary>Estadísticas actualizadas del jugador tras procesar el encuentro.</summary>
         public UserStatsDto stats;
     }
 
     /// <summary>
-    /// Fila individual en una tabla de clasificaciÃ³n o leaderboard.
+    /// Fila individual en una tabla de clasificación o leaderboard.
     /// </summary>
     [Serializable]
     public sealed class RankingEntryDto
     {
-        /// <summary>PosiciÃ³n ordinal del jugador en el ranking (1 = primer puesto).</summary>
+        /// <summary>Posición ordinal del jugador en el ranking (1 = primer puesto).</summary>
         public int rank;
 
         /// <summary>Identificador UUID del usuario.</summary>
         public string userId;
 
-        /// <summary>Nombre de usuario pÃºblico mostrado en la tabla.</summary>
+        /// <summary>Nombre de usuario público mostrado en la tabla.</summary>
         public string displayName;
 
         /// <summary>Continente del jugador.</summary>
         public string continent;
 
-        /// <summary>Puntos totales en la clasificaciÃ³n.</summary>
+        /// <summary>Puntos totales en la clasificación.</summary>
         public int points;
 
         /// <summary>Partidos ganados.</summary>
@@ -280,23 +280,23 @@ namespace CapsuleArena.Core.Auth
     }
 
     /// <summary>
-    /// Respuesta que contiene la lista de clasificaciÃ³n global o regional (GET /rankings/*).
+    /// Respuesta que contiene la lista de clasificación global o regional (GET /rankings/*).
     /// </summary>
     [Serializable]
     public sealed class RankingResponseDto
     {
-        /// <summary>Ãmbito del ranking ("international" o "regional").</summary>
+        /// <summary>Ámbito del ranking ("international" o "regional").</summary>
         public string scope;
 
         /// <summary>Continente filtrado en caso de ranking regional.</summary>
         public string continent;
 
-        /// <summary>Lista de mejores jugadores ordenados por puntuaciÃ³n.</summary>
+        /// <summary>Lista de mejores jugadores ordenados por puntuación.</summary>
         public RankingEntryDto[] entries;
     }
 
     /// <summary>
-    /// PeticiÃ³n para actualizar datos del perfil del usuario (PUT /me/profile).
+    /// Petición para actualizar datos del perfil del usuario (PUT /me/profile).
     /// </summary>
     [Serializable]
     public sealed class UpdateProfileRequestDto
@@ -304,12 +304,12 @@ namespace CapsuleArena.Core.Auth
         /// <summary>Nuevo nombre de usuario deseado.</summary>
         public string displayName;
 
-        /// <summary>Nueva configuraciÃ³n de cÃ¡psulas y cosmÃ©ticos.</summary>
+        /// <summary>Nueva configuración de cápsulas y cosméticos.</summary>
         public CapsulesDto capsules;
     }
 
     /// <summary>
-    /// Respuesta del servidor confirmando la actualizaciÃ³n del perfil.
+    /// Respuesta del servidor confirmando la actualización del perfil.
     /// </summary>
     [Serializable]
     public sealed class UpdateProfileResponseDto
@@ -317,7 +317,7 @@ namespace CapsuleArena.Core.Auth
         /// <summary>Datos del usuario con los cambios aplicados.</summary>
         public AuthUserDto user;
 
-        /// <summary>ConfiguraciÃ³n de cÃ¡psulas guardada en el backend.</summary>
+        /// <summary>Configuración de cápsulas guardada en el backend.</summary>
         public CapsulesDto capsules;
     }
 
@@ -327,25 +327,25 @@ namespace CapsuleArena.Core.Auth
     [Serializable]
     public sealed class RoomDto
     {
-        /// <summary>Identificador Ãºnico de la sala en la base de datos.</summary>
+        /// <summary>Identificador único de la sala en la base de datos.</summary>
         public string id;
 
-        /// <summary>Nombre asignado a la sala por el anfitriÃ³n.</summary>
+        /// <summary>Nombre asignado a la sala por el anfitrión.</summary>
         public string name;
 
-        /// <summary>Capacidad mÃ¡xima permitida de jugadores.</summary>
+        /// <summary>Capacidad máxima permitida de jugadores.</summary>
         public int maxPlayers;
 
         /// <summary>Cantidad de jugadores actualmente conectados en la sala.</summary>
         public int currentPlayers;
 
-        /// <summary>Indica si se requiere una contraseÃ±a de acceso para unirse.</summary>
+        /// <summary>Indica si se requiere una contraseña de acceso para unirse.</summary>
         public bool requiresPassword;
 
-        /// <summary>Indica si el partido ya estÃ¡ en curso (bloqueando nuevas uniones).</summary>
+        /// <summary>Indica si el partido ya está en curso (bloqueando nuevas uniones).</summary>
         public bool inProgress;
 
-        /// <summary>DirecciÃ³n IP o cÃ³digo Unity Relay del host ("relay:JOIN_CODE").</summary>
+        /// <summary>Dirección IP o código Unity Relay del host ("relay:JOIN_CODE").</summary>
         public string address;
 
         /// <summary>Puerto de red en el que escucha el host (7777 por defecto).</summary>
@@ -356,7 +356,7 @@ namespace CapsuleArena.Core.Auth
     }
 
     /// <summary>
-    /// Respuesta a la consulta de salas pÃºblicas activas (GET /rooms).
+    /// Respuesta a la consulta de salas públicas activas (GET /rooms).
     /// </summary>
     [Serializable]
     public sealed class RoomListResponseDto
@@ -376,7 +376,7 @@ namespace CapsuleArena.Core.Auth
     }
 
     /// <summary>
-    /// PeticiÃ³n para crear y registrar una nueva sala de juego en el backend (POST /rooms).
+    /// Petición para crear y registrar una nueva sala de juego en el backend (POST /rooms).
     /// </summary>
     [Serializable]
     public sealed class CreateRoomRequestDto
@@ -384,13 +384,13 @@ namespace CapsuleArena.Core.Auth
         /// <summary>Nombre descriptivo para la sala.</summary>
         public string name;
 
-        /// <summary>Cantidad mÃ¡xima de participantes admitidos.</summary>
+        /// <summary>Cantidad máxima de participantes admitidos.</summary>
         public int maxPlayers;
 
-        /// <summary>ContraseÃ±a opcional de acceso privado.</summary>
+        /// <summary>Contraseña opcional de acceso privado.</summary>
         public string password;
 
-        /// <summary>DirecciÃ³n de conexiÃ³n del Host (IP local o cÃ³digo Relay "relay:XXXX").</summary>
+        /// <summary>Dirección de conexión del Host (IP local o código Relay "relay:XXXX").</summary>
         public string address;
 
         /// <summary>Puerto de escucha del Host.</summary>
@@ -398,73 +398,73 @@ namespace CapsuleArena.Core.Auth
     }
 
     /// <summary>
-    /// PeticiÃ³n para solicitar acceso a una sala protegida (POST /rooms/{id}/join).
+    /// Petición para solicitar acceso a una sala protegida (POST /rooms/{id}/join).
     /// </summary>
     [Serializable]
     public sealed class JoinRoomRequestDto
     {
-        /// <summary>ContraseÃ±a de acceso a la sala.</summary>
+        /// <summary>Contraseña de acceso a la sala.</summary>
         public string password;
     }
 
     /// <summary>
-    /// Respuesta confirmando el cierre de sesiÃ³n en el backend (POST /auth/logout).
+    /// Respuesta confirmando el cierre de sesión en el backend (POST /auth/logout).
     /// </summary>
     [Serializable]
     public sealed class LogoutResponseDto
     {
-        /// <summary>Estado de la operaciÃ³n ("OK").</summary>
+        /// <summary>Estado de la operación ("OK").</summary>
         public string status;
     }
 
     /// <summary>
-    /// Estructura estÃ¡ndar devuelta por el backend cuando ocurre un error en la llamada HTTP.
+    /// Estructura estándar devuelta por el backend cuando ocurre un error en la llamada HTTP.
     /// </summary>
     [Serializable]
     public sealed class ApiErrorDto
     {
-        /// <summary>CÃ³digo de error en formato UPPER_SNAKE_CASE (ej: "INVALID_CREDENTIALS").</summary>
+        /// <summary>Código de error en formato UPPER_SNAKE_CASE (ej: "INVALID_CREDENTIALS").</summary>
         public string error;
     }
 
     /// <summary>
-    /// Respuesta al endpoint de comprobaciÃ³n de salud del servidor (GET /health).
+    /// Respuesta al endpoint de comprobación de salud del servidor (GET /health).
     /// </summary>
     [Serializable]
     public sealed class HealthResponseDto
     {
-        /// <summary>Indica si el servicio backend estÃ¡ operativo y saludable.</summary>
+        /// <summary>Indica si el servicio backend está operativo y saludable.</summary>
         public bool ok;
 
-        /// <summary>Nombre o versiÃ³n del microservicio backend.</summary>
+        /// <summary>Nombre o versión del microservicio backend.</summary>
         public string service;
     }
 
     /// <summary>
-    /// Envoltorio genÃ©rico que homogeneiza el resultado de cualquier llamada HTTP hacia la API REST.
-    /// Contiene tanto el estado HTTP, datos deserializados y cÃ³digos internos de error,
+    /// Envoltorio genérico que homogeneiza el resultado de cualquier llamada HTTP hacia la API REST.
+    /// Contiene tanto el estado HTTP, datos deserializados y códigos internos de error,
     /// como mensajes de texto amigables aptos para ser presentados directamente en la interfaz.
     /// </summary>
     /// <typeparam name="T">Tipo del DTO esperado en caso de respuesta exitosa.</typeparam>
     public sealed class AccountApiResult<T>
     {
-        /// <summary>Indica si la solicitud HTTP devolviÃ³ un cÃ³digo de Ã©xito (2xx) y se deserializÃ³ el JSON esperado.</summary>
+        /// <summary>Indica si la solicitud HTTP devolvió un código de éxito (2xx) y se deserializó el JSON esperado.</summary>
         public bool ok;
 
-        /// <summary>CÃ³digo de estado HTTP devuelto por el servidor (200, 400, 401, 500, etc.).</summary>
+        /// <summary>Código de estado HTTP devuelto por el servidor (200, 400, 401, 500, etc.).</summary>
         public int httpStatus;
 
-        /// <summary>CÃ³digo de error interno del backend o error de capa de red/transporte.</summary>
+        /// <summary>Código de error interno del backend o error de capa de red/transporte.</summary>
         public string errorCode;
 
-        /// <summary>Mensaje legible traducido al espaÃ±ol para presentar al usuario en la interfaz grÃ¡fica.</summary>
+        /// <summary>Mensaje legible traducido al español para presentar al usuario en la interfaz gráfica.</summary>
         public string userMessage;
 
-        /// <summary>Datos tipados resultantes de la operaciÃ³n en caso de Ã©xito.</summary>
+        /// <summary>Datos tipados resultantes de la operación en caso de éxito.</summary>
         public T data;
 
         /// <summary>
-        /// Construye un resultado exitoso con el cÃ³digo HTTP y los datos recibidos.
+        /// Construye un resultado exitoso con el código HTTP y los datos recibidos.
         /// </summary>
         public static AccountApiResult<T> Success(int status, T data)
         {
@@ -479,7 +479,7 @@ namespace CapsuleArena.Core.Auth
         }
 
         /// <summary>
-        /// Construye un resultado fallido asociando el cÃ³digo de estado, cÃ³digo de error y mensaje amigable.
+        /// Construye un resultado fallido asociando el código de estado, código de error y mensaje amigable.
         /// </summary>
         public static AccountApiResult<T> Fail(int status, string errorCode, string userMessage)
         {
@@ -495,8 +495,8 @@ namespace CapsuleArena.Core.Auth
     }
 
     /// <summary>
-    /// CatÃ¡logo central de traducciÃ³n que convierte cÃ³digos de error crudos emitidos por el backend
-    /// o excepciones de red locales en mensajes claros en espaÃ±ol para presentar al jugador.
+    /// Catálogo central de traducción que convierte códigos de error crudos emitidos por el backend
+    /// o excepciones de red locales en mensajes claros en español para presentar al jugador.
     /// </summary>
     public static class AccountApiErrorMessages
     {
@@ -506,10 +506,10 @@ namespace CapsuleArena.Core.Auth
         public const string Config = "CONFIG";
 
         /// <summary>
-        /// Traduce un cÃ³digo de error especÃ­fico a su correspondiente mensaje explicativo en espaÃ±ol.
+        /// Traduce un código de error específico a su correspondiente mensaje explicativo en español.
         /// </summary>
-        /// <param name="errorCode">CÃ³digo de error emitido por el backend o constante local.</param>
-        /// <returns>Cadena de texto descriptiva lista para mostrar en el panel de diÃ¡logo o HUD.</returns>
+        /// <param name="errorCode">Código de error emitido por el backend o constante local.</param>
+        /// <returns>Cadena de texto descriptiva lista para mostrar en el panel de diálogo o HUD.</returns>
         public static string ForCode(string errorCode)
         {
             switch (errorCode)

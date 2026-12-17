@@ -3,16 +3,16 @@ using UnityEngine;
 namespace Gameplay.Match
 {
     /// <summary>
-    /// PROPÃ“SITO:
-    /// ScriptableObject catÃ¡logo que contiene las referencias a los materiales de Skybox
+    /// PROPÓSITO:
+    /// ScriptableObject catálogo que contiene las referencias a los materiales de Skybox
     /// utilizados durante las diferentes fases temporales del partido (cielo diurno y cielo de puesta de sol).
     ///
-    /// DÃ“NDE SE COLOCA (UNITY):
+    /// DÓNDE SE COLOCA (UNITY):
     /// Como asset de proyecto en la ruta `Assets/Resources/MatchAtmosphereCatalog.asset`.
-    /// Se crea o edita desde el menÃº contextual `CapsuleArena/Match/Atmosphere Catalog`.
+    /// Se crea o edita desde el menú contextual `CapsuleArena/Match/Atmosphere Catalog`.
     ///
     /// DEPENDENCIAS:
-    /// - Consumido sÃ­ncronamente por <see cref="MatchAtmosphere"/> mediante su mÃ©todo <see cref="Load"/>.
+    /// - Consumido síncronamente por <see cref="MatchAtmosphere"/> mediante su método <see cref="Load"/>.
     /// </summary>
     [CreateAssetMenu(fileName = "MatchAtmosphereCatalog", menuName = "CapsuleArena/Match/Atmosphere Catalog")]
     public sealed class MatchAtmosphereCatalog : ScriptableObject
@@ -27,7 +27,7 @@ namespace Gameplay.Match
         public Material skyboxNight;
 
         /// <summary>
-        /// Carga sÃ­ncronamente el asset de catÃ¡logo desde la carpeta Resources.
+        /// Carga síncronamente el asset de catálogo desde la carpeta Resources.
         /// </summary>
         /// <returns>Instancia de <see cref="MatchAtmosphereCatalog"/> o null si no se encuentra.</returns>
         public static MatchAtmosphereCatalog Load()

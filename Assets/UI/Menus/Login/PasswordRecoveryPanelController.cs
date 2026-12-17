@@ -9,15 +9,15 @@ namespace CapsuleArena.UI.Menus.Login
 {
     /// <summary>
     /// =================================================================================================
-    /// PROPÃ“SITO:
-    /// Controlador del formulario de restablecimiento de contraseÃ±a en Scene_Login (Fase 9.3).
+    /// PROPÓSITO:
+    /// Controlador del formulario de restablecimiento de contraseña en Scene_Login (Fase 9.3).
     /// Permite al usuario recuperar el acceso a su cuenta en dos pasos:
-    /// 1. Solicitud de cÃ³digo: EnvÃ­a el email a POST /auth/forgot-password.
-    /// 2. ConfirmaciÃ³n de nueva contraseÃ±a: EnvÃ­a email, cÃ³digo de verificaciÃ³n y la nueva clave
+    /// 1. Solicitud de código: Envía el email a POST /auth/forgot-password.
+    /// 2. Confirmación de nueva contraseña: Envía email, código de verificación y la nueva clave
     ///    a POST /auth/reset-password.
-    /// Para el entorno de desarrollo y pruebas de TFG, utiliza el cÃ³digo mock 1983 sin envÃ­o de email.
+    /// Para el entorno de desarrollo y pruebas de TFG, utiliza el código mock 1983 sin envío de email.
     ///
-    /// DÃ“NDE SE COLOCA (UNITY):
+    /// DÓNDE SE COLOCA (UNITY):
     /// Se ubica en el GameObject "PanelPasswordRecovery" hijo del Canvas en Scene_Login.
     ///
     /// DEPENDENCIAS E INSPECTOR:
@@ -28,7 +28,7 @@ namespace CapsuleArena.UI.Menus.Login
     /// </summary>
     public sealed class PasswordRecoveryPanelController : MonoBehaviour
     {
-        /// <summary>CÃ³digo mock de recuperaciÃ³n utilizado en el backend durante el desarrollo del TFG.</summary>
+        /// <summary>Código mock de recuperación utilizado en el backend durante el desarrollo del TFG.</summary>
         public const string MockResetCode = "1983";
 
         private const string PanelObjectName = "PanelPasswordRecovery";
@@ -62,11 +62,11 @@ namespace CapsuleArena.UI.Menus.Login
             ClearMessages();
         }
 
-        /// <summary>Indica si el panel de recuperaciÃ³n estÃ¡ actualmente abierto.</summary>
+        /// <summary>Indica si el panel de recuperación está actualmente abierto.</summary>
         public bool IsOpen => panelRoot != null && panelRoot.activeSelf;
 
         /// <summary>
-        /// Garantiza la existencia del controlador en la escena buscÃ¡ndolo o agregÃ¡ndolo al Canvas de Login.
+        /// Garantiza la existencia del controlador en la escena buscándolo o agregándolo al Canvas de Login.
         /// </summary>
         public static PasswordRecoveryPanelController EnsureInstance()
         {
@@ -98,7 +98,7 @@ namespace CapsuleArena.UI.Menus.Login
         }
 
         /// <summary>
-        /// Despliega el panel de recuperaciÃ³n ocultando el panel de login.
+        /// Despliega el panel de recuperación ocultando el panel de login.
         /// </summary>
         public void Open()
         {
@@ -148,7 +148,7 @@ namespace CapsuleArena.UI.Menus.Login
         }
 
         /// <summary>
-        /// EnvÃ­a la peticiÃ³n para solicitar el cÃ³digo de recuperaciÃ³n al backend.
+        /// Envía la petición para solicitar el código de recuperación al backend.
         /// </summary>
         private void OnSendCode()
         {
@@ -182,7 +182,7 @@ namespace CapsuleArena.UI.Menus.Login
         }
 
         /// <summary>
-        /// Valida y confirma la nueva contraseÃ±a junto con el cÃ³digo recibido.
+        /// Valida y confirma la nueva contraseña junto con el código recibido.
         /// </summary>
         private void OnConfirm()
         {
@@ -261,7 +261,7 @@ namespace CapsuleArena.UI.Menus.Login
                 errorText = FindTmp(root, "ErrorText");
         }
 
-        /// <summary>Resuelve los campos de entrada de contraseÃ±as por posiciÃ³n vertical si comparten nombre.</summary>
+        /// <summary>Resuelve los campos de entrada de contraseñas por posición vertical si comparten nombre.</summary>
         private void ResolvePasswordInputs(Transform root)
         {
             if (newPasswordInput != null && confirmPasswordInput != null)

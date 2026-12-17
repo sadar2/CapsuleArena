@@ -3,23 +3,23 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 /// <summary>
-/// PROPÃ“SITO:
-/// Controlador orbital de cÃ¡mara (Yaw y Pitch) para la perspectiva del jugador.
-/// Gestiona la rotaciÃ³n horizontal (Yaw sobre el pivot de la cÃ¡mara) y vertical (Pitch sobre el transform
-/// de la cÃ¡mara fÃ­sica), suavizado con amortiguaciÃ³n exponencial (smoothing), protecciÃ³n contra picos
-/// de cursor (lock/alt-tab) y efectos de sacudida sÃ­smica (<see cref="ApplyEarthquakeShake"/>) durante
+/// PROPÓSITO:
+/// Controlador orbital de cámara (Yaw y Pitch) para la perspectiva del jugador.
+/// Gestiona la rotación horizontal (Yaw sobre el pivot de la cámara) y vertical (Pitch sobre el transform
+/// de la cámara física), suavizado con amortiguación exponencial (smoothing), protección contra picos
+/// de cursor (lock/alt-tab) y efectos de sacudida sísmica (<see cref="ApplyEarthquakeShake"/>) durante
 /// eventos de terremoto en la arena.
 ///
-/// DÃ“NDE SE COLOCA (UNITY):
-/// Adjunto al objeto pivot orbital de la cÃ¡mara (comÃºnmente llamado <c>Cameras</c> o <c>CameraPivot</c>)
-/// situado en la jerarquÃ­a del prefab del jugador (<c>Player_Red.prefab</c>, <c>Player_Blue.prefab</c>).
-/// El transform de la cÃ¡mara real (<c>MainCamera</c>) debe asignarse en el campo <see cref="cameraTransform"/>.
+/// DÓNDE SE COLOCA (UNITY):
+/// Adjunto al objeto pivot orbital de la cámara (comúnmente llamado <c>Cameras</c> o <c>CameraPivot</c>)
+/// situado en la jerarquía del prefab del jugador (<c>Player_Red.prefab</c>, <c>Player_Blue.prefab</c>).
+/// El transform de la cámara real (<c>MainCamera</c>) debe asignarse en el campo <see cref="cameraTransform"/>.
 ///
 /// DEPENDENCIAS E INSPECTOR:
-/// - <see cref="cameraTransform"/>: Transform de la cÃ¡mara real hija que recibe la inclinaciÃ³n vertical (Pitch).
-/// - <see cref="PlayerInputHandler"/>: Localizado automÃ¡ticamente en el padre para leer la entrada de mirada (<c>Look</c>).
+/// - <see cref="cameraTransform"/>: Transform de la cámara real hija que recibe la inclinación vertical (Pitch).
+/// - <see cref="PlayerInputHandler"/>: Localizado automáticamente en el padre para leer la entrada de mirada (<c>Look</c>).
 /// - <see cref="ArenaHazardRuntime"/>: Consulta el estado global del peligro ambiental para aplicar el efecto de terremoto.
-/// - <see cref="CapsuleArena.Core.Platform.MobilePlay.IsTouchPlay"/>: Ajusta el bloqueo y visibilidad del cursor segÃºn plataforma.
+/// - <see cref="CapsuleArena.Core.Platform.MobilePlay.IsTouchPlay"/>: Ajusta el bloqueo y visibilidad del cursor según plataforma.
 /// </summary>
 public class CameraController : MonoBehaviour
 {
@@ -67,18 +67,18 @@ public class CameraController : MonoBehaviour
     /// <summary>Ángulo vertical Pitch actual en grados.</summary>
     public float CurrentPitch => pitch;
 
-    // Buffer de entrada suavizada mediante amortiguaciÃ³n exponencial
+    // Buffer de entrada suavizada mediante amortiguación exponencial
     private Vector2 smoothDelta = Vector2.zero;
 
-    // Entrada puntual recibida vÃ­a OnLook (SendMessage / PlayerInput Invoke)
+    // Entrada puntual recibida vía OnLook (SendMessage / PlayerInput Invoke)
     private Vector2 lookInput;
 
     // Referencia al PlayerInputHandler del jugador para lectura directa
     private PlayerInputHandler inputHandler;
 
     /// <summary>
-    /// Configura el estado inicial del cursor segÃºn la plataforma (mÃ³vil vs escritorio)
-    /// y sincroniza los Ã¡ngulos iniciales de Yaw y Pitch con la orientaciÃ³n actual del rig.
+    /// Configura el estado inicial del cursor según la plataforma (móvil vs escritorio)
+    /// y sincroniza los ángulos iniciales de Yaw y Pitch con la orientación actual del rig.
     /// </summary>
     private void Start()
     {
@@ -97,8 +97,8 @@ public class CameraController : MonoBehaviour
     }
 
     /// <summary>
-    /// Sincroniza la orientaciÃ³n de la cÃ¡mara con la rotaciÃ³n del cuerpo del jugador al activarse
-    /// (por ejemplo, tras el spawn de red para evitar desorientaciÃ³n instantÃ¡nea).
+    /// Sincroniza la orientación de la cámara con la rotación del cuerpo del jugador al activarse
+    /// (por ejemplo, tras el spawn de red para evitar desorientación instantánea).
     /// </summary>
     private void OnEnable()
     {
@@ -110,9 +110,9 @@ public class CameraController : MonoBehaviour
     }
 
     /// <summary>
-    /// Restablece el Yaw y Pitch a una rotaciÃ³n de spawn dada y limpia los deltas acumulados.
+    /// Restablece el Yaw y Pitch a una rotación de spawn dada y limpia los deltas acumulados.
     /// </summary>
-    /// <param name="spawnRotation">RotaciÃ³n autoritativa de spawn del jugador.</param>
+    /// <param name="spawnRotation">Rotación autoritativa de spawn del jugador.</param>
     public void ResetLookToSpawn(Quaternion spawnRotation)
     {
         yaw = spawnRotation.eulerAngles.y;
@@ -130,7 +130,7 @@ public class CameraController : MonoBehaviour
     }
 
     /// <summary>
-    /// Extrae los valores iniciales de rotaciÃ³n Euler de los componentes de escena.
+    /// Extrae los valores iniciales de rotación Euler de los componentes de escena.
     /// </summary>
     private void SyncYawPitchFromTransforms()
     {
@@ -144,13 +144,13 @@ public class CameraController : MonoBehaviour
     }
 
     /// <summary>
-    /// Procesa la entrada acumulada, aplica escalado de pÃ­xeles/stick, clamping de seguridad,
+    /// Procesa la entrada acumulada, aplica escalado de píxeles/stick, clamping de seguridad,
     /// suavizado exponencial y rota los transforms respectivos de Yaw y Pitch.
     /// 
     /// FLUJO Y POR QUÃ‰:
     /// - Prioriza <see cref="lookInput"/> (disparado por callback de Input System) y como respaldo
     ///   consulta <see cref="PlayerInputHandler.Look"/>.
-    /// - Si la magnitud excede 1, se trata de un delta de ratÃ³n/tÃ¡ctil en pÃ­xeles y se aplica
+    /// - Si la magnitud excede 1, se trata de un delta de ratón/táctil en píxeles y se aplica
     ///   un factor de escala atenuado (0.02) y un clamp de seguridad (<see cref="maxMouseDelta"/>).
     /// - Aplica suavizado exponencial mediante <c>Vector2.Lerp</c> con decaimiento temporal.
     /// - Actualiza <see cref="yaw"/> sobre este transform y <see cref="pitch"/> sobre <see cref="cameraTransform"/>.
@@ -230,7 +230,7 @@ public class CameraController : MonoBehaviour
     }
 
     /// <summary>
-    /// En la fase tardÃ­a del frame, evalÃºa y aplica efectos de vibraciÃ³n o sacudida ambiental.
+    /// En la fase tardía del frame, evalúa y aplica efectos de vibración o sacudida ambiental.
     /// </summary>
     private void LateUpdate()
     {
@@ -241,14 +241,14 @@ public class CameraController : MonoBehaviour
     }
 
     /// <summary>
-    /// Aplica un desplazamiento rÃ¡pido en los ejes locales X e Y de la cÃ¡mara simulando una sacudida
-    /// de terremoto sÃ­smico cuando la arena activa desata el peligro de rocas/terremoto.
+    /// Aplica un desplazamiento rápido en los ejes locales X e Y de la cámara simulando una sacudida
+    /// de terremoto sísmico cuando la arena activa desata el peligro de rocas/terremoto.
     /// 
     /// FLUJO Y POR QUÃ‰:
     /// - Comprueba si <see cref="ArenaHazardRuntime.Unique"/> corresponde a <see cref="UniqueScenarioHazard.Rocks"/>
     ///   y si la fase de aviso previo ha concluido (<c>!ArenaHazardRuntime.UniqueWarning</c>).
     /// - Utiliza <see cref="Mathf.PerlinNoise"/> con muestras no correlacionadas para generar un desplazamiento
-    ///   orgÃ¡nico y continuo a alta frecuencia.
+    ///   orgánico y continuo a alta frecuencia.
     /// - Si el peligro concluye, restaura <c>cameraTransform.localPosition</c> a <see cref="Vector3.zero"/>.
     /// </summary>
     private void ApplyEarthquakeShake()

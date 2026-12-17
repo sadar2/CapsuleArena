@@ -5,35 +5,35 @@ using UnityEngine;
 namespace CapsuleArena.Core.GameLoop.Pause
 {
     /// <summary>
-    /// PROPÃ“SITO:
-    /// Controlador central de la pausa de sesiÃ³n y despliegue del menÃº Escape.
-    /// Implementa una polÃ­tica estricta de dos comportamientos:
-    /// - Partidas Locales (pantalla dividida / entrenamiento): congela fÃ­sicamente el mundo (<see cref="Time.timeScale"/> = 0)
+    /// PROPÓSITO:
+    /// Controlador central de la pausa de sesión y despliegue del menú Escape.
+    /// Implementa una política estricta de dos comportamientos:
+    /// - Partidas Locales (pantalla dividida / entrenamiento): congela físicamente el mundo (<see cref="Time.timeScale"/> = 0)
     ///   y opcionalmente pausa el <see cref="AudioListener"/>.
-    /// - Partidas Multijugador Online: NO congela el tiempo ni las fÃ­sicas (anti-abuso / anti-desincronizaciÃ³n),
-    ///   Ãºnicamente abre el menÃº de opciones/salida y libera el cursor del ratÃ³n mientras la partida continÃºa en segundo plano.
+    /// - Partidas Multijugador Online: NO congela el tiempo ni las físicas (anti-abuso / anti-desincronización),
+    ///   únicamente abre el menú de opciones/salida y libera el cursor del ratón mientras la partida continúa en segundo plano.
     ///
-    /// DÃ“NDE SE COLOCA (UNITY):
+    /// DÓNDE SE COLOCA (UNITY):
     /// En el GameObject gestor de interfaz o sistemas de juego ("LocalPauseController") en las escenas de juego.
     ///
     /// DEPENDENCIAS:
-    /// - Singleton pÃºblico <see cref="Instance"/>.
-    /// - MÃ©todos <see cref="CapsuleArena.Core.Platform.MobilePlay.ApplyCursorForMenus"/> y <see cref="CapsuleArena.Core.Platform.MobilePlay.ApplyCursorForGameplay"/>.
+    /// - Singleton público <see cref="Instance"/>.
+    /// - Métodos <see cref="CapsuleArena.Core.Platform.MobilePlay.ApplyCursorForMenus"/> y <see cref="CapsuleArena.Core.Platform.MobilePlay.ApplyCursorForGameplay"/>.
     /// </summary>
     public sealed class LocalPauseController : MonoBehaviour
     {
         /// <summary>Instancia singleton accesible en la escena activa.</summary>
         public static LocalPauseController Instance { get; private set; }
 
-        /// <summary>True mientras el menÃº de pausa o desconexiÃ³n permanece abierto en pantalla.</summary>
+        /// <summary>True mientras el menú de pausa o desconexión permanece abierto en pantalla.</summary>
         public bool IsPaused { get; private set; }
 
-        /// <summary>True si la pausa actual ha congelado la escala temporal (Ãºnicamente en local).</summary>
+        /// <summary>True si la pausa actual ha congelado la escala temporal (únicamente en local).</summary>
         public bool IsWorldFrozen { get; private set; }
 
-        /// <summary>Evento emitido al pausar el juego o abrir el menÃº.</summary>
+        /// <summary>Evento emitido al pausar el juego o abrir el menú.</summary>
         public event Action OnPaused;
-        /// <summary>Evento emitido al reanudar la partida o cerrar el menÃº.</summary>
+        /// <summary>Evento emitido al reanudar la partida o cerrar el menú.</summary>
         public event Action OnResumed;
 
         [Header("Policy")]
@@ -57,7 +57,7 @@ namespace CapsuleArena.Core.GameLoop.Pause
         }
 
         /// <summary>
-        /// Comprueba si existe una sesiÃ³n de Netcode activa conectada a la red.
+        /// Comprueba si existe una sesión de Netcode activa conectada a la red.
         /// </summary>
         public static bool IsOnlineSessionActive()
         {
@@ -67,7 +67,7 @@ namespace CapsuleArena.Core.GameLoop.Pause
         }
 
         /// <summary>
-        /// Alterna entre los estados de pausa y reanudaciÃ³n.
+        /// Alterna entre los estados de pausa y reanudación.
         /// </summary>
         public void TogglePause()
         {
@@ -76,9 +76,9 @@ namespace CapsuleArena.Core.GameLoop.Pause
         }
 
         /// <summary>
-        /// Despliega el menÃº de pausa:
+        /// Despliega el menú de pausa:
         /// Si la partida es local, almacena la escala temporal y congela el mundo (<c>Time.timeScale = 0</c>).
-        /// Habilita el cursor del ratÃ³n para interactuar con la UI.
+        /// Habilita el cursor del ratón para interactuar con la UI.
         /// </summary>
         public void Pause()
         {
@@ -107,7 +107,7 @@ namespace CapsuleArena.Core.GameLoop.Pause
         }
 
         /// <summary>
-        /// Cierra el menÃº de pausa y devuelve el control:
+        /// Cierra el menú de pausa y devuelve el control:
         /// Restaura la escala de tiempo previa y bloquea nuevamente el cursor para el gameplay.
         /// </summary>
         public void Resume()
@@ -130,7 +130,7 @@ namespace CapsuleArena.Core.GameLoop.Pause
         }
 
         /// <summary>
-        /// Limpia el estado de congelaciÃ³n y asegura que el cursor no quede atrapado al salir de la escena.
+        /// Limpia el estado de congelación y asegura que el cursor no quede atrapado al salir de la escena.
         /// </summary>
         private void OnDisable()
         {
@@ -146,7 +146,7 @@ namespace CapsuleArena.Core.GameLoop.Pause
                 IsWorldFrozen = false;
             }
 
-            // Al salir de la escena de match, no dejar el cursor atrapado en el menÃº
+            // Al salir de la escena de match, no dejar el cursor atrapado en el menú
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
         }

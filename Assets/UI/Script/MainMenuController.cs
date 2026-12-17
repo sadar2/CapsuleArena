@@ -4,23 +4,23 @@ using CapsuleArena.UI.Menus.Rankings;
 using CapsuleArena.UI.Menus.Configuration;
 
 /// <summary>
-/// PROPÃ“SITO:
-/// Controlador principal del menÃº de inicio (PanelMainMenu). Gobierna la navegaciÃ³n hacia
-/// los paneles de creaciÃ³n de partida, rankings, configuraciÃ³n de usuario/audio y la salida
+/// PROPÓSITO:
+/// Controlador principal del menú de inicio (PanelMainMenu). Gobierna la navegación hacia
+/// los paneles de creación de partida, rankings, configuración de usuario/audio y la salida
 /// del juego. Gestiona la visibilidad y bloqueo del cursor, transiciones de pantalla oscuras
-/// (PanelTransitionController) y garantiza la inicializaciÃ³n de la mÃºsica de menÃºs.
+/// (PanelTransitionController) y garantiza la inicialización de la música de menús.
 /// 
-/// DÃ“NDE SE COLOCA (UNITY):
-/// Se adjunta al GameObject raÃ­z del Canvas de interfaz de usuario en la escena de menÃºs
-/// ("Menu" o "MainMenu"), tÃ­picamente denominado "MainMenuController" o "Canvas_UI".
+/// DÓNDE SE COLOCA (UNITY):
+/// Se adjunta al GameObject raíz del Canvas de interfaz de usuario en la escena de menús
+/// ("Menu" o "MainMenu"), típicamente denominado "MainMenuController" o "Canvas_UI".
 /// 
 /// DEPENDENCIAS E INSPECTOR:
-/// - uiRoot: Transform raÃ­z donde buscar los paneles hijos (generalmente el Canvas).
+/// - uiRoot: Transform raíz donde buscar los paneles hijos (generalmente el Canvas).
 /// - panelMainMenuName / panelCreationName / panelConfirmExitName: Nombres de los subpaneles.
 /// - ConfigurationPanelController: Asegura su existencia en el GameObject para gestionar ajustes.
-/// - PanelTransitionController: Singleton de fundidos de pantalla para navegaciÃ³n suave.
-/// - AccountLogoutPresenter: Presentador global de cierre de sesiÃ³n persistente.
-/// - MusicService: Singleton de audio para arrancar la pista musical de menÃºs.
+/// - PanelTransitionController: Singleton de fundidos de pantalla para navegación suave.
+/// - AccountLogoutPresenter: Presentador global de cierre de sesión persistente.
+/// - MusicService: Singleton de audio para arrancar la pista musical de menús.
 /// </summary>
 public class MainMenuController : MonoBehaviour
 {
@@ -48,24 +48,24 @@ public class MainMenuController : MonoBehaviour
     [Tooltip("Nivel de transparencia (alpha) del menú cuando el modal de confirmación está activo.")]
     [SerializeField] private float blockedAlpha = 0.6f;
 
-    /// <summary>CanvasGroup para inhabilitar clics en el menÃº principal cuando hay un popup modal.</summary>
+    /// <summary>CanvasGroup para inhabilitar clics en el menú principal cuando hay un popup modal.</summary>
     private CanvasGroup mainMenuCanvasGroup;
-    /// <summary>Controlador hijo del panel de creaciÃ³n para resetear su estado al navegar.</summary>
+    /// <summary>Controlador hijo del panel de creación para resetear su estado al navegar.</summary>
     private MatchCreationController matchCreationController;
 
     /// <summary>
-    /// Inicializa cursores, localiza paneles en la jerarquÃ­a, aÃ±ade controladores necesarios
-    /// y arranca el estado inicial de la interfaz junto con la mÃºsica.
+    /// Inicializa cursores, localiza paneles en la jerarquía, añade controladores necesarios
+    /// y arranca el estado inicial de la interfaz junto con la música.
     /// FLUJO Y POR QUÃ‰ LLAMA A OTROS:
     /// - Libera el cursor (CursorLockMode.None) porque tras volver de partida online puede estar bloqueado.
     /// - Llama a PanelTransitionController y AccountLogoutPresenter para asegurar sus singletons.
     /// - Asegura ConfigurationPanelController para responder a clicks en ajustes.
-    /// - Desactiva el HUD de partido si estuviera presente en la jerarquÃ­a del Canvas.
-    /// - Invoca MusicService.EnsureInstance().PlayMenus() para ambientar musicalmente el menÃº.
+    /// - Desactiva el HUD de partido si estuviera presente en la jerarquía del Canvas.
+    /// - Invoca MusicService.EnsureInstance().PlayMenus() para ambientar musicalmente el menú.
     /// </summary>
     private void Awake()
     {
-        // Tras partida online el cursor puede quedar Locked; el menÃº siempre necesita ratÃ³n.
+        // Tras partida online el cursor puede quedar Locked; el menú siempre necesita ratón.
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
 
@@ -116,7 +116,7 @@ public class MainMenuController : MonoBehaviour
     }
 
     /// <summary>
-    /// Localiza el Canvas que realmente contiene los paneles del menÃº de juego,
+    /// Localiza el Canvas que realmente contiene los paneles del menú de juego,
     /// evitando falsos positivos como Canvas de overlay DontDestroyOnLoad.
     /// </summary>
     private void ResolveUiRoot()
@@ -144,7 +144,7 @@ public class MainMenuController : MonoBehaviour
     }
 
     /// <summary>
-    /// Abre el panel de creaciÃ³n de partida con transiciÃ³n de fundido.
+    /// Abre el panel de creación de partida con transición de fundido.
     /// Resetea el estado de MatchCreationController al abrirlo.
     /// </summary>
     public void OpenCreation()
@@ -163,7 +163,7 @@ public class MainMenuController : MonoBehaviour
     }
 
     /// <summary>
-    /// Abre el panel de clasificaciones y estadÃ­sticas del backend (RankingsPanelController).
+    /// Abre el panel de clasificaciones y estadísticas del backend (RankingsPanelController).
     /// </summary>
     public void OpenRankings()
     {
@@ -198,7 +198,7 @@ public class MainMenuController : MonoBehaviour
     }
 
     /// <summary>
-    /// Abre la ventana modal de configuraciÃ³n general (volÃºmenes de audio, controles, etc.).
+    /// Abre la ventana modal de configuración general (volúmenes de audio, controles, etc.).
     /// </summary>
     public void OpenConfiguration()
     {
@@ -271,8 +271,8 @@ public class MainMenuController : MonoBehaviour
     }
 
     /// <summary>
-    /// Abre la ventana modal para confirmar el cierre de la aplicaciÃ³n.
-    /// Bloquea los raycasts del menÃº principal para evitar clicks accidentales de fondo.
+    /// Abre la ventana modal para confirmar el cierre de la aplicación.
+    /// Bloquea los raycasts del menú principal para evitar clicks accidentales de fondo.
     /// </summary>
     public void OpenConfirmExit()
     {
@@ -283,7 +283,7 @@ public class MainMenuController : MonoBehaviour
     }
 
     /// <summary>
-    /// Cierra la ventana modal de confirmaciÃ³n y restaura la interacciÃ³n del menÃº principal.
+    /// Cierra la ventana modal de confirmación y restaura la interacción del menú principal.
     /// </summary>
     public void CloseConfirmExit()
     {
@@ -292,9 +292,9 @@ public class MainMenuController : MonoBehaviour
     }
 
     /// <summary>
-    /// Configura el CanvasGroup del menÃº para bloquear o permitir interacciÃ³n visual y raycasts.
+    /// Configura el CanvasGroup del menú para bloquear o permitir interacción visual y raycasts.
     /// </summary>
-    /// <param name="blocked">True si se debe bloquear y atenuar el menÃº principal.</param>
+    /// <param name="blocked">True si se debe bloquear y atenuar el menú principal.</param>
     private void SetMainMenuBlocked(bool blocked)
     {
         if (mainMenuCanvasGroup == null) return;
@@ -305,7 +305,7 @@ public class MainMenuController : MonoBehaviour
     }
 
     /// <summary>
-    /// Cierra completamente la aplicaciÃ³n. Invocado al confirmar en el modal de salida.
+    /// Cierra completamente la aplicación. Invocado al confirmar en el modal de salida.
     /// </summary>
     public void ExitGame()
     {
@@ -313,7 +313,7 @@ public class MainMenuController : MonoBehaviour
     }
 
     /// <summary>
-    /// Helper seguro para buscar GameObjects por nombre en la jerarquÃ­a de un Transform sin lanzar excepciones nulas.
+    /// Helper seguro para buscar GameObjects por nombre en la jerarquía de un Transform sin lanzar excepciones nulas.
     /// </summary>
     private static GameObject FindGOInChildrenSafe(Transform root, string name)
     {
@@ -333,7 +333,7 @@ public class MainMenuController : MonoBehaviour
     }
 
     /// <summary>
-    /// BÃºsqueda recursiva en profundidad de un Transform por nombre exacto.
+    /// Búsqueda recursiva en profundidad de un Transform por nombre exacto.
     /// </summary>
     private static Transform FindTransformDeep(Transform root, string targetName)
     {

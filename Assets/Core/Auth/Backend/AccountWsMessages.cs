@@ -4,13 +4,13 @@ namespace CapsuleArena.Core.Auth
 {
     /// <summary>
     /// =================================================================================================
-    /// PROPÃ“SITO:
-    /// Define el contrato de datos JSON para la comunicaciÃ³n bidireccional sobre WebSocket en la ruta
-    /// /ws del backend (Fase 8.2). Implementa el protocolo de sesiÃ³n Ãºnica concurrente (Single Active Session),
-    /// permitiendo enviar y recibir notificaciones de autenticaciÃ³n, desafÃ­os de sustituciÃ³n de sesiÃ³n
-    /// (session_challenge) y Ã³rdenes de desconexiÃ³n forzada (session_replaced).
+    /// PROPÓSITO:
+    /// Define el contrato de datos JSON para la comunicación bidireccional sobre WebSocket en la ruta
+    /// /ws del backend (Fase 8.2). Implementa el protocolo de sesión única concurrente (Single Active Session),
+    /// permitiendo enviar y recibir notificaciones de autenticación, desafíos de sustitución de sesión
+    /// (session_challenge) y órdenes de desconexión forzada (session_replaced).
     ///
-    /// DÃ“NDE SE COLOCA (UNITY):
+    /// DÓNDE SE COLOCA (UNITY):
     /// Clase de contratos y constantes en C# puro (no MonoBehaviour). Es utilizada exclusivamente por
     /// AccountSessionWebSocketClient para serializar y deserializar tramas de texto WebSocket.
     /// =================================================================================================
@@ -18,52 +18,52 @@ namespace CapsuleArena.Core.Auth
     [Serializable]
     public sealed class AccountWsMessage
     {
-        /// <summary>Tipo de mensaje WebSocket segÃºn las constantes definidas en AccountWsTypes.</summary>
+        /// <summary>Tipo de mensaje WebSocket según las constantes definidas en AccountWsTypes.</summary>
         public string type;
 
-        /// <summary>Mensaje o cÃ³digo de error en caso de fallo de autenticaciÃ³n de socket.</summary>
+        /// <summary>Mensaje o código de error en caso de fallo de autenticación de socket.</summary>
         public string error;
 
-        /// <summary>Token opaco de sesiÃ³n enviado en la trama de autenticaciÃ³n inicial.</summary>
+        /// <summary>Token opaco de sesión enviado en la trama de autenticación inicial.</summary>
         public string token;
 
-        /// <summary>Identificador del desafÃ­o generado cuando otro dispositivo solicita acceso con la misma cuenta.</summary>
+        /// <summary>Identificador del desafío generado cuando otro dispositivo solicita acceso con la misma cuenta.</summary>
         public string challengeId;
 
-        /// <summary>Fecha y hora en que se solicitÃ³ el desafÃ­o de reemplazo.</summary>
+        /// <summary>Fecha y hora en que se solicitó el desafío de reemplazo.</summary>
         public string requestedAt;
 
-        /// <summary>Fecha y hora en que caduca la ventana de decisiÃ³n del desafÃ­o.</summary>
+        /// <summary>Fecha y hora en que caduca la ventana de decisión del desafío.</summary>
         public string expiresAt;
 
-        /// <summary>DecisiÃ³n tomada por el usuario respecto al desafÃ­o ("accept" o "reject").</summary>
+        /// <summary>Decisión tomada por el usuario respecto al desafío ("accept" o "reject").</summary>
         public string decision;
     }
 
     /// <summary>
-    /// Identificadores constantes de tipos de mensaje WebSocket reconocidos por el protocolo de sesiÃ³n Ãºnica.
+    /// Identificadores constantes de tipos de mensaje WebSocket reconocidos por el protocolo de sesión única.
     /// </summary>
     public static class AccountWsTypes
     {
-        /// <summary>NotificaciÃ³n emitida por el servidor al aceptar la conexiÃ³n de socket inicial.</summary>
+        /// <summary>Notificación emitida por el servidor al aceptar la conexión de socket inicial.</summary>
         public const string Connected = "connected";
 
-        /// <summary>Trama enviada por el cliente con su token para autenticar la conexiÃ³n de socket.</summary>
+        /// <summary>Trama enviada por el cliente con su token para autenticar la conexión de socket.</summary>
         public const string Auth = "auth";
 
-        /// <summary>ConfirmaciÃ³n del servidor de que el socket quedÃ³ asociado exitosamente a la sesiÃ³n del usuario.</summary>
+        /// <summary>Confirmación del servidor de que el socket quedó asociado exitosamente a la sesión del usuario.</summary>
         public const string AuthOk = "auth_ok";
 
-        /// <summary>NotificaciÃ³n de error si el token de autenticaciÃ³n del socket fue rechazado.</summary>
+        /// <summary>Notificación de error si el token de autenticación del socket fue rechazado.</summary>
         public const string AuthError = "auth_error";
 
-        /// <summary>DesafÃ­o enviado al cliente activo advirtiÃ©ndole que otro cliente intenta iniciar sesiÃ³n.</summary>
+        /// <summary>Desafío enviado al cliente activo advirtiéndole que otro cliente intenta iniciar sesión.</summary>
         public const string SessionChallenge = "session_challenge";
 
-        /// <summary>Respuesta enviada por el cliente activo aceptando o denegando la sustituciÃ³n de sesiÃ³n.</summary>
+        /// <summary>Respuesta enviada por el cliente activo aceptando o denegando la sustitución de sesión.</summary>
         public const string SessionChallengeResponse = "session_challenge_response";
 
-        /// <summary>Orden del servidor indicando que la sesiÃ³n ha sido transferida a otro dispositivo y este cliente debe desconectarse.</summary>
+        /// <summary>Orden del servidor indicando que la sesión ha sido transferida a otro dispositivo y este cliente debe desconectarse.</summary>
         public const string SessionReplaced = "session_replaced";
     }
 }

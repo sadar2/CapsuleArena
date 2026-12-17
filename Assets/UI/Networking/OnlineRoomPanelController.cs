@@ -11,20 +11,20 @@ using CapsuleArena.UI;
 namespace CapsuleArena.UI.Networking
 {
     /// <summary>
-    /// PROPÃ“SITO:
-    /// Controlador principal del panel de salas online (PanelOnlineRoom). Gestiona dos pestaÃ±as
-    /// de interacciÃ³n: "Host" (creaciÃ³n de sala con nombre validado por regex, contraseÃ±a opcional
-    /// y modalidad 1vs1 o 2vs2) y "Join" (bÃºsqueda y listado de salas disponibles mediante
-    /// OnlineLobbyService2, filtrado por modo, selecciÃ³n en dropdown y uniÃ³n con clave).
+    /// PROPÓSITO:
+    /// Controlador principal del panel de salas online (PanelOnlineRoom). Gestiona dos pestañas
+    /// de interacción: "Host" (creación de sala con nombre validado por regex, contraseña opcional
+    /// y modalidad 1vs1 o 2vs2) y "Join" (búsqueda y listado de salas disponibles mediante
+    /// OnlineLobbyService2, filtrado por modo, selección en dropdown y unión con clave).
     /// 
-    /// DÃ“NDE SE COLOCA (UNITY):
-    /// Se adjunta al GameObject "PanelOnlineRoom" en la jerarquÃ­a del Canvas de menÃºs.
+    /// DÓNDE SE COLOCA (UNITY):
+    /// Se adjunta al GameObject "PanelOnlineRoom" en la jerarquía del Canvas de menús.
     /// 
     /// DEPENDENCIAS E INSPECTOR:
-    /// - OnlineLobbyService2: Servicio de comunicaciÃ³n con backend y Relay para salas.
+    /// - OnlineLobbyService2: Servicio de comunicación con backend y Relay para salas.
     /// - MatchCreationController: Controlador padre para coordinar transiciones y retorno.
     /// - PanelTransitionController: Transiciones de fundido suave al abrir y cerrar.
-    /// - Inputs TMP y botones para creaciÃ³n y uniÃ³n.
+    /// - Inputs TMP y botones para creación y unión.
     /// </summary>
     public sealed class OnlineRoomPanelController : MonoBehaviour
     {
@@ -370,7 +370,7 @@ namespace CapsuleArena.UI.Networking
         }
 
         /// <summary>
-        /// Callback al pulsar crear sala: valida nombre y solicita creaciÃ³n a OnlineLobbyService2.
+        /// Callback al pulsar crear sala: valida nombre y solicita creación a OnlineLobbyService2.
         /// </summary>
         private void OnCreateClicked()
         {
@@ -468,7 +468,7 @@ namespace CapsuleArena.UI.Networking
         }
 
         /// <summary>
-        /// Callback al pulsar unirse: verifica la selecciÃ³n y envÃ­a la peticiÃ³n a OnlineLobbyService2.
+        /// Callback al pulsar unirse: verifica la selección y envía la petición a OnlineLobbyService2.
         /// </summary>
         private void OnJoinClicked()
         {
@@ -501,7 +501,7 @@ namespace CapsuleArena.UI.Networking
         }
 
         /// <summary>
-        /// Recibe la lista actualizada de salas desde el servicio y actualiza la cachÃ© y la UI.
+        /// Recibe la lista actualizada de salas desde el servicio y actualiza la caché y la UI.
         /// </summary>
         private void HandleRoomsChanged(IReadOnlyList<RoomDescriptor> rooms)
         {
@@ -524,7 +524,7 @@ namespace CapsuleArena.UI.Networking
         }
 
         /// <summary>
-        /// Actualiza los mensajes de estado segÃºn las transiciones del lobby online.
+        /// Actualiza los mensajes de estado según las transiciones del lobby online.
         /// </summary>
         private void HandleStateChanged(OnlineLobbyState2 st)
         {
@@ -552,8 +552,8 @@ namespace CapsuleArena.UI.Networking
         }
 
         /// <summary>
-        /// Cierra el panel de sala online y regresa a la selecciÃ³n de creaciÃ³n de partida.
-        /// Destruye o abandona la sala actual si habÃ­a alguna creada.
+        /// Cierra el panel de sala online y regresa a la selección de creación de partida.
+        /// Destruye o abandona la sala actual si había alguna creada.
         /// </summary>
         private void ClosePanel()
         {
@@ -704,7 +704,7 @@ namespace CapsuleArena.UI.Networking
         }
 
         /// <summary>
-        /// Valida que el nombre de la sala cumpla las restricciones de longitud y caracteres alfanumÃ©ricos.
+        /// Valida que el nombre de la sala cumpla las restricciones de longitud y caracteres alfanuméricos.
         /// </summary>
         private bool ValidateName(string name, out string error)
         {

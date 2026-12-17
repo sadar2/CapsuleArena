@@ -15,23 +15,23 @@ using Gameplay.Match.Arenas;
 namespace CapsuleArena.UI.Networking
 {
     /// <summary>
-    /// PROPÃ“SITO:
+    /// PROPÓSITO:
     /// Controlador del panel de sala PRE-PARTIDA (Fase C / PanelPreMatch).
-    /// Muestra el roster de jugadores conectados (hasta 4 slots con retrato de cÃ¡psula
-    /// segÃºn su modelo en CapsuleModelCatalog y sus nombres de usuario), chat bidireccional
-    /// en tiempo real, controles de configuraciÃ³n exclusivos del Host (sliders de duraciÃ³n
-    /// y de selecciÃ³n/previsualizaciÃ³n de estadio con ArenaCatalog) y el botÃ³n de inicio de partido.
+    /// Muestra el roster de jugadores conectados (hasta 4 slots con retrato de cápsula
+    /// según su modelo en CapsuleModelCatalog y sus nombres de usuario), chat bidireccional
+    /// en tiempo real, controles de configuración exclusivos del Host (sliders de duración
+    /// y de selección/previsualización de estadio con ArenaCatalog) y el botón de inicio de partido.
     /// 
-    /// DÃ“NDE SE COLOCA (UNITY):
+    /// DÓNDE SE COLOCA (UNITY):
     /// Se adjunta al GameObject UIController en Scene_MainMenu o directamente sobre PanelPreMatch.
     /// 
     /// DEPENDENCIAS E INSPECTOR:
     /// - panelRoot: GameObject PanelPreMatch (desactivado por defecto).
     /// - playerPortraitImages / playerNameLabels / emptySlotMarkers: Elementos de los slots de jugador.
-    /// - startMatchImage: BotÃ³n visible exclusivamente para el Host para arrancar el encuentro.
-    /// - gameDurationSlider / gameStageSlider: Sliders para duraciÃ³n y estadio.
+    /// - startMatchImage: Botón visible exclusivamente para el Host para arrancar el encuentro.
+    /// - gameDurationSlider / gameStageSlider: Sliders para duración y estadio.
     /// - OnlinePreMatchService: Servicio singleton que gestiona el estado y RPCs de la sala.
-    /// - CapsuleModelCatalog: CatÃ¡logo para obtener el sprite miniatura de cada modelo de cÃ¡psula.
+    /// - CapsuleModelCatalog: Catálogo para obtener el sprite miniatura de cada modelo de cápsula.
     /// </summary>
     public sealed class OnlinePreMatchPanelController : MonoBehaviour
     {
@@ -105,7 +105,7 @@ namespace CapsuleArena.UI.Networking
         private bool _suppressSliderEvents;
 
         /// <summary>
-        /// Inicializa catÃ¡logos, resuelve la jerarquÃ­a y enlaza los eventos de clicks y sliders.
+        /// Inicializa catálogos, resuelve la jerarquía y enlaza los eventos de clicks y sliders.
         /// </summary>
         private void Awake()
         {
@@ -158,7 +158,7 @@ namespace CapsuleArena.UI.Networking
         }
 
         /// <summary>
-        /// Desuscribe eventos para prevenir referencias huÃ©rfanas al desactivarse.
+        /// Desuscribe eventos para prevenir referencias huérfanas al desactivarse.
         /// </summary>
         private void OnDisable()
         {
@@ -236,7 +236,7 @@ namespace CapsuleArena.UI.Networking
                 panelRoot.SetActive(false);
         }
 
-        /// <summary>Comprueba si el panel pre-partida estÃ¡ actualmente visible.</summary>
+        /// <summary>Comprueba si el panel pre-partida está actualmente visible.</summary>
         public bool IsOpen => panelRoot != null && panelRoot.activeSelf;
 
         private void HandlePreMatchStarted()
@@ -272,7 +272,7 @@ namespace CapsuleArena.UI.Networking
         }
 
         /// <summary>
-        /// Callback del botÃ³n de enviar chat: extrae el texto y lo remite al servicio.
+        /// Callback del botón de enviar chat: extrae el texto y lo remite al servicio.
         /// </summary>
         private void OnSendChatClicked()
         {
@@ -286,7 +286,7 @@ namespace CapsuleArena.UI.Networking
         }
 
         /// <summary>
-        /// Callback del botÃ³n de iniciar partida: invocado exclusivamente por el Host.
+        /// Callback del botón de iniciar partida: invocado exclusivamente por el Host.
         /// </summary>
         private void OnStartMatchClicked()
         {
@@ -302,7 +302,7 @@ namespace CapsuleArena.UI.Networking
         }
 
         /// <summary>
-        /// Callback del botÃ³n de abandono de la sala de espera.
+        /// Callback del botón de abandono de la sala de espera.
         /// </summary>
         private void OnLeaveClicked()
         {
@@ -314,7 +314,7 @@ namespace CapsuleArena.UI.Networking
         }
 
         /// <summary>
-        /// Callback del slider de duraciÃ³n: notifica el cambio al servicio de pre-match.
+        /// Callback del slider de duración: notifica el cambio al servicio de pre-match.
         /// </summary>
         private void OnDurationSliderChanged(float value)
         {
@@ -332,7 +332,7 @@ namespace CapsuleArena.UI.Networking
         }
 
         /// <summary>
-        /// Callback del slider de selecciÃ³n de estadio: notifica la arena elegida al servicio.
+        /// Callback del slider de selección de estadio: notifica la arena elegida al servicio.
         /// </summary>
         private void OnStageSliderChanged(float value)
         {
@@ -392,7 +392,7 @@ namespace CapsuleArena.UI.Networking
         }
 
         /// <summary>
-        /// Sincroniza los sliders visuales con la configuraciÃ³n almacenada en el servicio.
+        /// Sincroniza los sliders visuales con la configuración almacenada en el servicio.
         /// </summary>
         private void PaintSettingsFromService()
         {
@@ -425,7 +425,7 @@ namespace CapsuleArena.UI.Networking
         }
 
         /// <summary>
-        /// Proyecta la miniatura del estadio segÃºn ArenaCatalog o miniaturas de respaldo.
+        /// Proyecta la miniatura del estadio según ArenaCatalog o miniaturas de respaldo.
         /// </summary>
         private void ApplyStagePreview(int stageIndex)
         {
@@ -458,7 +458,7 @@ namespace CapsuleArena.UI.Networking
         }
 
         /// <summary>
-        /// Modifica la interactividad de los controles segÃºn si el usuario actual es Host o Cliente.
+        /// Modifica la interactividad de los controles según si el usuario actual es Host o Cliente.
         /// </summary>
         private void RefreshHostControls()
         {
@@ -482,7 +482,7 @@ namespace CapsuleArena.UI.Networking
         }
 
         /// <summary>
-        /// Agrega una lÃ­nea al cuadro de texto de chat respetando el lÃ­mite mÃ¡ximo.
+        /// Agrega una línea al cuadro de texto de chat respetando el límite máximo.
         /// </summary>
         private void AppendChatLine(string line)
         {
@@ -528,7 +528,7 @@ namespace CapsuleArena.UI.Networking
         }
 
         /// <summary>
-        /// Configura los rangos y listeners para los sliders de duraciÃ³n y estadio.
+        /// Configura los rangos y listeners para los sliders de duración y estadio.
         /// </summary>
         private void WireSliders()
         {

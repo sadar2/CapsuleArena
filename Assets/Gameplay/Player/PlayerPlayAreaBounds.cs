@@ -2,24 +2,24 @@ using Gameplay.Match;
 using UnityEngine;
 
 /// <summary>
-/// PROPÃ“SITO:
-/// Vigilancia perimÃ©trica y detecciÃ³n de caÃ­das al vacÃ­o para la cÃ¡psula del jugador.
-/// EvalÃºa periÃ³dicamente si el personaje se encuentra fuera del rectÃ¡ngulo jugable delimitado
+/// PROPÓSITO:
+/// Vigilancia perimétrica y detección de caídas al vacío para la cápsula del jugador.
+/// Evalúa periódicamente si el personaje se encuentra fuera del rectángulo jugable delimitado
 /// por la arena actual (<see cref="ArenaConfigurator.TryGetPlayRect"/>) o si su coordenada Y
-/// ha descendido por debajo del umbral de muerte/caÃ­da (<see cref="fallY"/>). En caso de infracciÃ³n,
-/// delega la recolocaciÃ³n segura en <see cref="PlayerRespawnManager"/>.
+/// ha descendido por debajo del umbral de muerte/caída (<see cref="fallY"/>). En caso de infracción,
+/// delega la recolocación segura en <see cref="PlayerRespawnManager"/>.
 ///
-/// DÃ“NDE SE COLOCA (UNITY):
+/// DÓNDE SE COLOCA (UNITY):
 /// Componente obligatorio en los prefabs de jugador jugables (<c>Player_Red.prefab</c>, <c>Player_Blue.prefab</c>)
-/// o en el objeto raÃ­z de la cÃ¡psula instanciada en partidos locales y online.
+/// o en el objeto raíz de la cápsula instanciada en partidos locales y online.
 ///
 /// DEPENDENCIAS E INSPECTOR:
 /// - <see cref="PlayerTeam"/>: Componente en el mismo GameObject o en el padre que identifica al equipo.
-/// - <see cref="ArenaConfigurator"/>: Localizado dinÃ¡micamente vÃ­a <see cref="ArenaThemeRuntime.ActiveThemeRoot"/>
-///   o bÃºsqueda en escena para consultar los lÃ­mites XZ de la arena activa.
-/// - <see cref="GameStateManager"/>: Inhabilita comprobaciones si el partido estÃ¡ en pausa.
+/// - <see cref="ArenaConfigurator"/>: Localizado dinámicamente vía <see cref="ArenaThemeRuntime.ActiveThemeRoot"/>
+///   o búsqueda en escena para consultar los límites XZ de la arena activa.
+/// - <see cref="GameStateManager"/>: Inhabilita comprobaciones si el partido está en pausa.
 /// - <see cref="PlayerRespawnManager"/>: Gestor de reposicionamiento en puntos de spawn autoritativos.
-/// - <see cref="Unity.Netcode.NetworkObject"/>: En partidas multijugador, la comprobaciÃ³n se filtra para
+/// - <see cref="Unity.Netcode.NetworkObject"/>: En partidas multijugador, la comprobación se filtra para
 ///   ejecutarse exclusivamente en el cliente propietario (<c>IsOwner</c>).
 /// </summary>
 public sealed class PlayerPlayAreaBounds : MonoBehaviour
@@ -48,16 +48,16 @@ public sealed class PlayerPlayAreaBounds : MonoBehaviour
     }
 
     /// <summary>
-    /// ComprobaciÃ³n periÃ³dica de lÃ­mites perimÃ©tricos y de altura.
+    /// Comprobación periódica de límites perimétricos y de altura.
     /// 
     /// FLUJO Y POR QUÃ‰ LLAMA A OTROS:
     /// 1. Comprueba temporizador de enfriamiento (<see cref="_nextCheck"/>).
     /// 2. Filtra propiedad en red: en entorno multijugador (<see cref="Unity.Netcode.NetworkManager.IsListening"/>),
-    ///    Ãºnicamente el cliente dueÃ±o (<see cref="Unity.Netcode.NetworkObject.IsOwner"/>) procesa y solicita su respawn.
-    /// 3. Consulta <see cref="GameStateManager.IsPaused"/> para suspender detecciÃ³n durante pausas de UI/partido.
-    /// 4. Resuelve la arena activa mediante <see cref="ArenaThemeRuntime.ActiveThemeRoot"/> y obtiene los lÃ­mites
+    ///    únicamente el cliente dueño (<see cref="Unity.Netcode.NetworkObject.IsOwner"/>) procesa y solicita su respawn.
+    /// 3. Consulta <see cref="GameStateManager.IsPaused"/> para suspender detección durante pausas de UI/partido.
+    /// 4. Resuelve la arena activa mediante <see cref="ArenaThemeRuntime.ActiveThemeRoot"/> y obtiene los límites
     ///    XZ mediante <see cref="ArenaConfigurator.TryGetPlayRect"/>.
-    /// 5. Si la posiciÃ³n X/Z rebasa los lÃ­mites o Y es inferior a <see cref="fallY"/>, invoca
+    /// 5. Si la posición X/Z rebasa los límites o Y es inferior a <see cref="fallY"/>, invoca
     ///    <see cref="PlayerRespawnManager.RespawnPlayer"/> para reubicar al jugador en su spawn asignado.
     /// </summary>
     private void Update()

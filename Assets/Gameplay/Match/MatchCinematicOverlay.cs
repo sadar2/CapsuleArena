@@ -5,19 +5,19 @@ using UnityEngine.UI;
 namespace Gameplay.Match
 {
     /// <summary>
-    /// PROPÃ“SITO:
-    /// Gestor estÃ¡tico de secuencias cinemÃ¡ticas textuales a pantalla completa con velo oscurecedor.
-    /// Crea en tiempo de ejecuciÃ³n un Canvas superpuesto en el nivel mÃ¡s alto de renderizado (<see cref="Canvas.sortingOrder"/> = 5300)
-    /// marcado con <see cref="Object.DontDestroyOnLoad"/> para mostrar rÃ³tulos impactantes y bloquear la vista:
-    /// - Cuenta atrÃ¡s e inicio: "Ready!" y "Go!".
+    /// PROPÓSITO:
+    /// Gestor estático de secuencias cinemáticas textuales a pantalla completa con velo oscurecedor.
+    /// Crea en tiempo de ejecución un Canvas superpuesto en el nivel más alto de renderizado (<see cref="Canvas.sortingOrder"/> = 5300)
+    /// marcado con <see cref="Object.DontDestroyOnLoad"/> para mostrar rótulos impactantes y bloquear la vista:
+    /// - Cuenta atrás e inicio: "Ready!" y "Go!".
     /// - Cierre de partido: "GAME OVER!".
     ///
-    /// DÃ“NDE SE COLOCA (UNITY):
-    /// No se aÃ±ade manualmente a ningÃºn GameObject. Se genera procedimentalmente en tiempo de ejecuciÃ³n
-    /// la primera vez que se invoca cualquiera de sus mÃ©todos estÃ¡ticos (<see cref="ShowReady"/>, etc.).
+    /// DÓNDE SE COLOCA (UNITY):
+    /// No se añade manualmente a ningún GameObject. Se genera procedimentalmente en tiempo de ejecución
+    /// la primera vez que se invoca cualquiera de sus métodos estáticos (<see cref="ShowReady"/>, etc.).
     ///
     /// DEPENDENCIAS:
-    /// - <see cref="TextMeshProUGUI"/> para tipografÃ­a de gran tamaÃ±o y contorno de alto contraste.
+    /// - <see cref="TextMeshProUGUI"/> para tipografía de gran tamaño y contorno de alto contraste.
     /// - <see cref="Image"/> como velo semitransparente u opaco con raycast bloqueador.
     /// </summary>
     public static class MatchCinematicOverlay
@@ -26,17 +26,17 @@ namespace Gameplay.Match
         private static Image _veil;
         private static TextMeshProUGUI _label;
 
-        /// <summary>Muestra el rÃ³tulo cinemÃ¡tico "Ready!" con velo negro al 92% de opacidad.</summary>
+        /// <summary>Muestra el rótulo cinemático "Ready!" con velo negro al 92% de opacidad.</summary>
         public static void ShowReady() => Show("Ready!", new Color(0f, 0f, 0f, 0.92f));
 
-        /// <summary>Muestra el rÃ³tulo cinemÃ¡tico "Go!" con velo negro al 88% de opacidad.</summary>
+        /// <summary>Muestra el rótulo cinemático "Go!" con velo negro al 88% de opacidad.</summary>
         public static void ShowGo() => Show("Go!", new Color(0f, 0f, 0f, 0.88f));
 
-        /// <summary>Muestra el rÃ³tulo cinemÃ¡tico "GAME OVER!" con pantalla en negro absoluto.</summary>
+        /// <summary>Muestra el rótulo cinemático "GAME OVER!" con pantalla en negro absoluto.</summary>
         public static void ShowGameOver() => Show("GAME OVER!", Color.black);
 
         /// <summary>
-        /// Oculta el rÃ³tulo cinemÃ¡tico y devuelve la visibilidad al juego.
+        /// Oculta el rótulo cinemático y devuelve la visibilidad al juego.
         /// </summary>
         public static void Hide()
         {
@@ -44,11 +44,11 @@ namespace Gameplay.Match
                 _root.SetActive(false);
         }
 
-        /// <summary>Indica si el overlay cinemÃ¡tico se encuentra visible actualmente en pantalla.</summary>
+        /// <summary>Indica si el overlay cinemático se encuentra visible actualmente en pantalla.</summary>
         public static bool IsVisible => _root != null && _root.activeInHierarchy;
 
         /// <summary>
-        /// Construye el overlay si aÃºn no existe, asigna el texto y color del velo y lo activa.
+        /// Construye el overlay si aún no existe, asigna el texto y color del velo y lo activa.
         /// </summary>
         private static void Show(string text, Color veil)
         {
@@ -61,8 +61,8 @@ namespace Gameplay.Match
         }
 
         /// <summary>
-        /// Instancia procedimentalmente la jerarquÃ­a de UI completa:
-        /// GameObject raÃ­z inmortal -> Canvas en espacio de pantalla con sorting order 5300 -> CanvasScaler 1080p ->
+        /// Instancia procedimentalmente la jerarquía de UI completa:
+        /// GameObject raíz inmortal -> Canvas en espacio de pantalla con sorting order 5300 -> CanvasScaler 1080p ->
         /// Panel Image 'Veil' -> TextMeshProUGUI 'Headline' centrado de 120pt con borde grueso.
         /// </summary>
         private static void EnsureBuilt()

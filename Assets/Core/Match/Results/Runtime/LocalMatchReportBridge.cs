@@ -9,14 +9,14 @@ using UnityEngine;
 namespace CapsuleArena.Core.Match.Results.Runtime
 {
     /// <summary>
-    /// PROPÃ“SITO:
-    /// Puente que conecta la finalizaciÃ³n del tiempo reglamentario en partidas locales
-    /// con el despliegue del panel de reporte de estadÃ­sticas finales (<see cref="OnlineMatchReportEndPanelController"/>).
+    /// PROPÓSITO:
+    /// Puente que conecta la finalización del tiempo reglamentario en partidas locales
+    /// con el despliegue del panel de reporte de estadísticas finales (<see cref="OnlineMatchReportEndPanelController"/>).
     /// Espera a que el temporizador de partido expire o a que <see cref="MatchEndCoordinator"/> guarde el acta,
     /// extrae el marcador de goles de ambos equipos desde <see cref="ScoreManager"/>
     /// y abre el panel <c>PanelReportEndGame</c> en pantalla.
     ///
-    /// DÃ“NDE SE COLOCA (UNITY):
+    /// DÓNDE SE COLOCA (UNITY):
     /// En el GameObject "MatchSystems" de la escena local de entrenamiento/partida ("Training2players").
     ///
     /// DEPENDENCIAS:
@@ -31,7 +31,7 @@ namespace CapsuleArena.Core.Match.Results.Runtime
         private bool _shown;
 
         /// <summary>
-        /// Comprueba que no sea una sesiÃ³n online y busca enlazarse al timer y coordinador durante un timeout de 2 segundos.
+        /// Comprueba que no sea una sesión online y busca enlazarse al timer y coordinador durante un timeout de 2 segundos.
         /// </summary>
         private IEnumerator Start()
         {
@@ -104,7 +104,7 @@ namespace CapsuleArena.Core.Match.Results.Runtime
         }
 
         /// <summary>
-        /// NotificaciÃ³n de tiempo agotado: lee los goles actuales y muestra el panel.
+        /// Notificación de tiempo agotado: lee los goles actuales y muestra el panel.
         /// </summary>
         private void HandleTimeExpired()
         {
@@ -121,7 +121,7 @@ namespace CapsuleArena.Core.Match.Results.Runtime
         }
 
         /// <summary>
-        /// NotificaciÃ³n de acta guardada por el coordinador: si finalizÃ³ por tiempo, asegura el despliegue del panel.
+        /// Notificación de acta guardada por el coordinador: si finalizó por tiempo, asegura el despliegue del panel.
         /// </summary>
         private void HandleMatchRecordSaved(MatchRecord record)
         {
@@ -135,7 +135,7 @@ namespace CapsuleArena.Core.Match.Results.Runtime
         }
 
         /// <summary>
-        /// Invoca de forma Ãºnica el controlador del panel de fin de partida.
+        /// Invoca de forma única el controlador del panel de fin de partida.
         /// </summary>
         private void ShowOnce(int teamAScore, int teamBScore, int durationMinutes)
         {
@@ -163,7 +163,7 @@ namespace CapsuleArena.Core.Match.Results.Runtime
         }
 
         /// <summary>
-        /// Verifica si existe una sesiÃ³n de Netcode activa para descartar la lÃ³gica local.
+        /// Verifica si existe una sesión de Netcode activa para descartar la lógica local.
         /// </summary>
         private static bool IsOnlineSession()
         {

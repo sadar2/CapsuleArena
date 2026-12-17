@@ -9,13 +9,13 @@ using UnityEngine;
 namespace CapsuleArena.Core.Networking.Services
 {
     /// <summary>
-    /// PROPÃ“SITO:
-    /// ImplementaciÃ³n de <see cref="IRoomDirectory"/> basada en un archivo JSON compartido en disco local.
-    /// Permite el descubrimiento y sincronizaciÃ³n de salas entre mÃºltiples procesos de Unity que se ejecutan
-    /// en la misma mÃ¡quina (Editor + Build ejecutable) o en entornos LAN compartidos sin requerir un backend centralizado.
-    /// Incorpora limpieza automÃ¡tica de salas caducadas / huÃ©rfanas (Stale Rooms) mediante marcas de tiempo UTC.
+    /// PROPÓSITO:
+    /// Implementación de <see cref="IRoomDirectory"/> basada en un archivo JSON compartido en disco local.
+    /// Permite el descubrimiento y sincronización de salas entre múltiples procesos de Unity que se ejecutan
+    /// en la misma máquina (Editor + Build ejecutable) o en entornos LAN compartidos sin requerir un backend centralizado.
+    /// Incorpora limpieza automática de salas caducadas / huérfanas (Stale Rooms) mediante marcas de tiempo UTC.
     ///
-    /// DÃ“NDE SE COLOCA:
+    /// DÓNDE SE COLOCA:
     /// Clase de servicio instanciada por <see cref="CapsuleArena.Core.Networking.Runtime.OnlineLobbyService2"/>
     /// cuando se opera en modo LAN / Local Shared File.
     ///
@@ -46,7 +46,7 @@ namespace CapsuleArena.Core.Networking.Services
             public string address;
             public ushort port;
 
-            // Ticks UTC para evaluaciÃ³n de caducidad
+            // Ticks UTC para evaluación de caducidad
             public long lastSeenUtcTicks;
         }
 
@@ -57,8 +57,8 @@ namespace CapsuleArena.Core.Networking.Services
         }
 
         /// <summary>
-        /// Registra una nueva sala con endpoint explÃ­cito en el archivo JSON.
-        /// Elimina previamente cualquier sala fantasma que coincidiera en direcciÃ³n y puerto.
+        /// Registra una nueva sala con endpoint explícito en el archivo JSON.
+        /// Elimina previamente cualquier sala fantasma que coincidiera en dirección y puerto.
         /// </summary>
         public RoomDescriptor CreateRoom(string matchName, OnlineQueueMode mode, string password, string address, ushort port)
         {
@@ -98,7 +98,7 @@ namespace CapsuleArena.Core.Networking.Services
         }
 
         /// <summary>
-        /// Sobrecarga con direcciÃ³n loopback por defecto para pruebas locales.
+        /// Sobrecarga con dirección loopback por defecto para pruebas locales.
         /// </summary>
         public RoomDescriptor CreateRoom(string matchName, OnlineQueueMode mode, string password)
         {
@@ -106,7 +106,7 @@ namespace CapsuleArena.Core.Networking.Services
         }
 
         /// <summary>
-        /// Registra la uniÃ³n a una sala persistida en el archivo y actualiza su contador y marca de tiempo.
+        /// Registra la unión a una sala persistida en el archivo y actualiza su contador y marca de tiempo.
         /// </summary>
         public bool JoinRoom(string roomId, string password)
         {
@@ -147,7 +147,7 @@ namespace CapsuleArena.Core.Networking.Services
         }
 
         /// <summary>
-        /// Reduce el conteo de jugadores de la sala o la elimina por completo si queda vacÃ­a.
+        /// Reduce el conteo de jugadores de la sala o la elimina por completo si queda vacía.
         /// </summary>
         public void LeaveRoom(string roomId)
         {
@@ -167,7 +167,7 @@ namespace CapsuleArena.Core.Networking.Services
         }
 
         /// <summary>
-        /// Elimina explÃ­citamente una sala del archivo JSON.
+        /// Elimina explícitamente una sala del archivo JSON.
         /// </summary>
         public void DeleteRoom(string roomId)
         {
@@ -228,7 +228,7 @@ namespace CapsuleArena.Core.Networking.Services
         }
 
         /// <summary>
-        /// Guarda el contenido serializado en disco de manera atÃ³mica mediante un archivo temporal.
+        /// Guarda el contenido serializado en disco de manera atómica mediante un archivo temporal.
         /// </summary>
         private void SaveFile(RoomFile file, bool quiet = false)
         {
@@ -258,7 +258,7 @@ namespace CapsuleArena.Core.Networking.Services
         }
 
         /// <summary>
-        /// Purga aquellas salas cuya Ãºltima seÃ±al de vida supere el lÃ­mite de tiempo <see cref="StaleTimeout"/>.
+        /// Purga aquellas salas cuya última señal de vida supere el límite de tiempo <see cref="StaleTimeout"/>.
         /// </summary>
         private void CleanupStale(RoomFile file)
         {
@@ -274,7 +274,7 @@ namespace CapsuleArena.Core.Networking.Services
         }
 
         /// <summary>
-        /// Convierte un registro interno de disco al DTO pÃºblico <see cref="RoomDescriptor"/>.
+        /// Convierte un registro interno de disco al DTO público <see cref="RoomDescriptor"/>.
         /// </summary>
         private static RoomDescriptor ToDescriptor(RoomRecord r)
         {

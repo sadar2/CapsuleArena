@@ -10,19 +10,19 @@ namespace CapsuleArena.Core.Audio
 {
     /// <summary>
     /// =================================================================================================
-    /// PROPÃ“SITO:
-    /// Servicio global de reproducciÃ³n de efectos sonoros 2D (Singleton persistente con DontDestroyOnLoad).
-    /// Coordina la emisiÃ³n no espacial de efectos de combate, impactos, caÃ­das, saltos y voces de cÃ¡psulas.
-    /// Incorpora ademÃ¡s detecciÃ³n automÃ¡tica de clics en la interfaz grÃ¡fica: realiza un raycast sobre el
-    /// EventSystem en cada pulsaciÃ³n de ratÃ³n o toque tÃ¡ctil para reproducir automÃ¡ticamente el efecto
+    /// PROPÓSITO:
+    /// Servicio global de reproducción de efectos sonoros 2D (Singleton persistente con DontDestroyOnLoad).
+    /// Coordina la emisión no espacial de efectos de combate, impactos, caídas, saltos y voces de cápsulas.
+    /// Incorpora además detección automática de clics en la interfaz gráfica: realiza un raycast sobre el
+    /// EventSystem en cada pulsación de ratón o toque táctil para reproducir automáticamente el efecto
     /// "Snap" sobre botones, toggles o elementos interactivos.
     ///
-    /// DÃ“NDE SE COLOCA (UNITY):
+    /// DÓNDE SE COLOCA (UNITY):
     /// Se adjunta al GameObject global "SoundController" en Scene_Login junto a MusicService,
-    /// ejecutÃ¡ndose con prioridad alta mediante [DefaultExecutionOrder(-40)].
+    /// ejecutándose con prioridad alta mediante [DefaultExecutionOrder(-40)].
     ///
     /// DEPENDENCIAS E INSPECTOR:
-    /// - SfxCatalog: CatÃ¡logo de clips de efectos de sonido.
+    /// - SfxCatalog: Catálogo de clips de efectos de sonido.
     /// - sfxSource: AudioSource para efectos generales mediante PlayOneShot.
     /// - limitedSource: AudioSource secundario con corte de tiempo programado para sonidos delimitados (como el dash).
     /// - AudioSettingsStore: Proporciona la escala de volumen de SFX configurada por el usuario.
@@ -34,7 +34,7 @@ namespace CapsuleArena.Core.Audio
         /// <summary>Instancia singleton accesible globalmente.</summary>
         public static SfxService Instance { get; private set; }
 
-        /// <summary>True durante el fotograma en que el jugador presionÃ³ un botÃ³n interactivo de la UI.</summary>
+        /// <summary>True durante el fotograma en que el jugador presionó un botón interactivo de la UI.</summary>
         public static bool UiButtonPressedThisFrame { get; private set; }
 
         [Tooltip("Catálogo de clips de efectos de sonido.")]
@@ -63,7 +63,7 @@ namespace CapsuleArena.Core.Audio
         }
 
         /// <summary>
-        /// Asegura que el componente SfxService estÃ© adjunto al GameObject anfitriÃ³n indicado.
+        /// Asegura que el componente SfxService esté adjunto al GameObject anfitrión indicado.
         /// </summary>
         /// <param name="host">GameObject al que vincular el servicio de efectos.</param>
         public static SfxService EnsureOn(GameObject host)
@@ -107,7 +107,7 @@ namespace CapsuleArena.Core.Audio
         }
 
         /// <summary>
-        /// Verifica en cada frame si hubo interacciÃ³n sobre elementos interactivos de UI para emitir el sonido de clic.
+        /// Verifica en cada frame si hubo interacción sobre elementos interactivos de UI para emitir el sonido de clic.
         /// </summary>
         private void Update()
         {
@@ -127,7 +127,7 @@ namespace CapsuleArena.Core.Audio
         /// <summary>Reproduce el efecto de golpe cargado fuerte (StrongHit).</summary>
         public void PlayStrongHit() => Play(catalog != null ? catalog.strongHit : null, 0.95f);
 
-        /// <summary>Reproduce el sonido de clic de botÃ³n de interfaz (Snap).</summary>
+        /// <summary>Reproduce el sonido de clic de botón de interfaz (Snap).</summary>
         public void PlaySnap() => Play(catalog != null ? catalog.snap : null, 0.7f);
 
         /// <summary>Reproduce el sting musical de fin de partido (EndGame).</summary>
@@ -147,19 +147,19 @@ namespace CapsuleArena.Core.Audio
             Play(catalog != null ? catalog.morphing : null, volume);
         }
 
-        /// <summary>Reproduce el efecto de caÃ­da por terremoto (Fall).</summary>
+        /// <summary>Reproduce el efecto de caída por terremoto (Fall).</summary>
         public void PlayFall() => Play(catalog != null ? catalog.fall : null, 1f);
 
-        /// <summary>Reproduce el sonido de desplazamiento lateral delimitado a mÃ¡ximo 1 segundo de duraciÃ³n.</summary>
+        /// <summary>Reproduce el sonido de desplazamiento lateral delimitado a máximo 1 segundo de duración.</summary>
         public void PlayDash() => PlayLimited(catalog != null ? catalog.dash : null, 0.9f, 1f);
 
         /// <summary>Reproduce el efecto de salto del jugador (Jump).</summary>
         public void PlayJump() => Play(catalog != null ? catalog.jump : null, 0.85f);
 
         /// <summary>
-        /// Reproduce una voz de impacto aleatoria seleccionada segÃºn el tipo de cÃ¡psula (hombre o mujer).
+        /// Reproduce una voz de impacto aleatoria seleccionada según el tipo de cápsula (hombre o mujer).
         /// </summary>
-        /// <param name="woman">True si la cÃ¡psula corresponde a modelo femenino (azul/verde); False para masculino (rojo/amarillo).</param>
+        /// <param name="woman">True si la cápsula corresponde a modelo femenino (azul/verde); False para masculino (rojo/amarillo).</param>
         public void PlayHitVoice(bool woman)
         {
             AudioClip[] pool = catalog == null
@@ -233,7 +233,7 @@ namespace CapsuleArena.Core.Audio
         }
 
         /// <summary>
-        /// Reproduce un clip programando su corte exacto tras un nÃºmero determinado de segundos mediante SetScheduledEndTime.
+        /// Reproduce un clip programando su corte exacto tras un número determinado de segundos mediante SetScheduledEndTime.
         /// </summary>
         private void PlayLimited(AudioClip clip, float volume, float maxSeconds)
         {
@@ -249,7 +249,7 @@ namespace CapsuleArena.Core.Audio
                 limitedSource.SetScheduledEndTime(AudioSettings.dspTime + maxSeconds);
         }
 
-        /// <summary>Detecta si hubo una pulsaciÃ³n del botÃ³n izquierdo del ratÃ³n o un toque tÃ¡ctil en pantalla.</summary>
+        /// <summary>Detecta si hubo una pulsación del botón izquierdo del ratón o un toque táctil en pantalla.</summary>
         private static bool TryGetPointerPress(out Vector2 screenPos)
         {
             if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
@@ -269,7 +269,7 @@ namespace CapsuleArena.Core.Audio
             return false;
         }
 
-        /// <summary>Realiza un raycast sobre los elementos de UI del EventSystem para comprobar si se presionÃ³ un elemento clickeable.</summary>
+        /// <summary>Realiza un raycast sobre los elementos de UI del EventSystem para comprobar si se presionó un elemento clickeable.</summary>
         private bool IsPointerOverClickableUi(Vector2 screenPos)
         {
             if (EventSystem.current == null)
@@ -288,7 +288,7 @@ namespace CapsuleArena.Core.Audio
             return false;
         }
 
-        /// <summary>Determina si un GameObject de la jerarquÃ­a UI califica como interactivo y no como campo de texto o deslizador.</summary>
+        /// <summary>Determina si un GameObject de la jerarquía UI califica como interactivo y no como campo de texto o deslizador.</summary>
         private static bool IsClickableUi(GameObject go)
         {
             if (go == null)

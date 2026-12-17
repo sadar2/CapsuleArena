@@ -12,25 +12,25 @@ namespace CapsuleArena.UI.Menus.Rankings
 {
     /// <summary>
     /// =================================================================================================
-    /// PROPÃ“SITO:
-    /// Controlador del panel de tablas de clasificaciÃ³n y marcadores competitivos (PanelRankings en Scene_MainMenu).
+    /// PROPÓSITO:
+    /// Controlador del panel de tablas de clasificación y marcadores competitivos (PanelRankings en Scene_MainMenu).
     /// Permite consultar el ranking de mejores jugadores (Fase 9.2 y Fase 13.1):
-    /// - PestaÃ±a Internacional: ClasificaciÃ³n mundial global mediante GET /rankings/international.
-    /// - PestaÃ±a Regional: ClasificaciÃ³n segmentada por continente mediante GET /rankings/regional,
-    ///   seleccionando el continente deseado mediante un menÃº desplegable (TMP_Dropdown).
-    /// - Formatea la lista con espaciado monoespaciado (<mspace>) para asegurar una alineaciÃ³n columnar perfecta.
+    /// - Pestaña Internacional: Clasificación mundial global mediante GET /rankings/international.
+    /// - Pestaña Regional: Clasificación segmentada por continente mediante GET /rankings/regional,
+    ///   seleccionando el continente deseado mediante un menú desplegable (TMP_Dropdown).
+    /// - Formatea la lista con espaciado monoespaciado (<mspace>) para asegurar una alineación columnar perfecta.
     /// - Resalta en color amarillo/oro (<color=#FFD24A>) la fila perteneciente al jugador local.
-    /// - Conmuta la mÃºsica ambiental a la pista de rankings mediante MusicService.PlayRankings().
+    /// - Conmuta la música ambiental a la pista de rankings mediante MusicService.PlayRankings().
     ///
-    /// DÃ“NDE SE COLOCA (UNITY):
+    /// DÓNDE SE COLOCA (UNITY):
     /// Se adjunta al GameObject "PanelRankings" en Scene_MainMenu (hijo del Canvas principal).
     ///
     /// DEPENDENCIAS E INSPECTOR:
     /// - panelRoot: Contenedor GameObject del panel.
-    /// - tabInternationalImage / tabRegionalImage: PestaÃ±as de alternancia de vista.
+    /// - tabInternationalImage / tabRegionalImage: Pestañas de alternancia de vista.
     /// - listArenaText: Componente TextMeshPro donde se proyectan las filas del marcador.
     /// - continentDropdown: Desplegable con las opciones de continentes.
-    /// - limit: NÃºmero mÃ¡ximo de clasificados a listar (por defecto 10).
+    /// - limit: Número máximo de clasificados a listar (por defecto 10).
     /// =================================================================================================
     /// </summary>
     public sealed class RankingsPanelController : MonoBehaviour
@@ -95,7 +95,7 @@ namespace CapsuleArena.UI.Menus.Rankings
         public bool IsOpen => panelRoot != null && panelRoot.activeSelf;
 
         /// <summary>
-        /// Abre el panel de rankings, reproduce la mÃºsica correspondiente y consulta los marcadores.
+        /// Abre el panel de rankings, reproduce la música correspondiente y consulta los marcadores.
         /// </summary>
         public void Open()
         {
@@ -135,7 +135,7 @@ namespace CapsuleArena.UI.Menus.Rankings
         }
 
         /// <summary>
-        /// Cierra el panel de rankings y restaura el menÃº principal y su mÃºsica.
+        /// Cierra el panel de rankings y restaura el menú principal y su música.
         /// </summary>
         public void Close()
         {
@@ -160,7 +160,7 @@ namespace CapsuleArena.UI.Menus.Rankings
             });
         }
 
-        /// <summary>Cambia la visualizaciÃ³n a la clasificaciÃ³n internacional.</summary>
+        /// <summary>Cambia la visualización a la clasificación internacional.</summary>
         public void ShowInternational()
         {
             if (!IsOpen)
@@ -170,7 +170,7 @@ namespace CapsuleArena.UI.Menus.Rankings
             Refresh();
         }
 
-        /// <summary>Cambia la visualizaciÃ³n a la clasificaciÃ³n regional por continente.</summary>
+        /// <summary>Cambia la visualización a la clasificación regional por continente.</summary>
         public void ShowRegional()
         {
             if (!IsOpen)
@@ -293,7 +293,7 @@ namespace CapsuleArena.UI.Menus.Rankings
             listArenaText.text = _listBuilder.ToString();
         }
 
-        /// <summary>Resalta cromÃ¡ticamente la pestaÃ±a activa y atenÃºa la inactiva.</summary>
+        /// <summary>Resalta cromáticamente la pestaña activa y atenúa la inactiva.</summary>
         private void PaintTabEmphasis()
         {
             if (tabInternationalImage != null)

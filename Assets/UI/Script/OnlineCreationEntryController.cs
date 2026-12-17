@@ -5,17 +5,17 @@ using CapsuleArena.UI.Networking;
 namespace CapsuleArena.UI.Networking
 {
     /// <summary>
-    /// PROPÃ“SITO:
+    /// PROPÓSITO:
     /// Punto de entrada desacoplado para botones y eventos de interfaz (ej. EventTrigger)
-    /// asociados a las opciones online (1vs1 y 2vs2). Permite redirigir la pulsaciÃ³n hacia
+    /// asociados a las opciones online (1vs1 y 2vs2). Permite redirigir la pulsación hacia
     /// MatchCreationController para ocultar contenidos y abrir la sala de espera (OnlineRoomPanelController).
     /// 
-    /// DÃ“NDE SE COLOCA (UNITY):
+    /// DÓNDE SE COLOCA (UNITY):
     /// Se adjunta a los botones u objetos contenedores de modos online dentro de PanelCreationOnline
-    /// en la escena de menÃºs ("Menu").
+    /// en la escena de menús ("Menu").
     /// 
     /// DEPENDENCIAS E INSPECTOR:
-    /// - matchCreation: Referencia al controlador de creaciÃ³n padre (MatchCreationController).
+    /// - matchCreation: Referencia al controlador de creación padre (MatchCreationController).
     /// - onlineRoomPanel: Referencia de respaldo si no existiera controlador padre.
     /// </summary>
     public sealed class OnlineCreationEntryController : MonoBehaviour
@@ -42,7 +42,7 @@ namespace CapsuleArena.UI.Networking
         }
 
         /// <summary>
-        /// Invocado al pulsar la opciÃ³n 1 vs 1 Online.
+        /// Invocado al pulsar la opción 1 vs 1 Online.
         /// Abre la cola en modo OneVsOne.
         /// </summary>
         public void OpenOnline1v1()
@@ -57,7 +57,7 @@ namespace CapsuleArena.UI.Networking
         }
 
         /// <summary>
-        /// Invocado al pulsar la opciÃ³n 2 vs 2 Online.
+        /// Invocado al pulsar la opción 2 vs 2 Online.
         /// Abre la cola en modo TwoVsTwo.
         /// </summary>
         public void OpenOnline2v2()
@@ -72,7 +72,7 @@ namespace CapsuleArena.UI.Networking
         }
 
         /// <summary>
-        /// Apertura de contingencia si no se encuentra MatchCreationController en la jerarquÃ­a.
+        /// Apertura de contingencia si no se encuentra MatchCreationController en la jerarquía.
         /// </summary>
         private void OpenOnlineFallback(OnlineQueueMode mode)
         {

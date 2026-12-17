@@ -3,20 +3,20 @@
 namespace Gameplay.Match
 {
     /// <summary>
-    /// PROPÃ“SITO:
+    /// PROPÓSITO:
     /// Gestor responsable de particionar el viewport y configurar la pantalla dividida horizontal
     /// para partidas multijugador locales de 2 jugadores en la misma pantalla.
-    /// Asigna a la cÃ¡mara del Jugador A la mitad superior del viewport (<c>rect = (0, 0.5, 1, 0.5)</c>)
-    /// y a la cÃ¡mara del Jugador B la mitad inferior (<c>rect = (0, 0, 1, 0.5)</c>).
-    /// Asimismo, garantiza que solo exista un <see cref="AudioListener"/> habilitado simultÃ¡neamente
+    /// Asigna a la cámara del Jugador A la mitad superior del viewport (<c>rect = (0, 0.5, 1, 0.5)</c>)
+    /// y a la cámara del Jugador B la mitad inferior (<c>rect = (0, 0, 1, 0.5)</c>).
+    /// Asimismo, garantiza que solo exista un <see cref="AudioListener"/> habilitado simultáneamente
     /// para evitar mensajes de advertencia del motor de audio de Unity.
     ///
-    /// DÃ“NDE SE COLOCA (UNITY):
-    /// En el GameObject gestor de partido local o raÃ­z del tema de arena ("LocalArenaBootstrap" / "ArenaTheme_*").
+    /// DÓNDE SE COLOCA (UNITY):
+    /// En el GameObject gestor de partido local o raíz del tema de arena ("LocalArenaBootstrap" / "ArenaTheme_*").
     ///
     /// DEPENDENCIAS E INSPECTOR:
-    /// - <see cref="playerACamera"/>: CÃ¡mara del Jugador 1 / Equipo A.
-    /// - <see cref="playerBCamera"/>: CÃ¡mara del Jugador 2 / Equipo B.
+    /// - <see cref="playerACamera"/>: Cámara del Jugador 1 / Equipo A.
+    /// - <see cref="playerBCamera"/>: Cámara del Jugador 2 / Equipo B.
     /// </summary>
     public class SplitScreenConfigurator : MonoBehaviour
     {
@@ -31,12 +31,12 @@ namespace Gameplay.Match
         [SerializeField] private bool enableSplitScreen = true;
 
         /// <summary>
-        /// Aplica la configuraciÃ³n de pantalla al iniciar si las cÃ¡maras ya han sido asignadas en el Inspector.
-        /// En configuraciones dinÃ¡micas en runtime, <see cref="LocalMatchBootstrap"/> invoca <see cref="Apply"/> directamente.
+        /// Aplica la configuración de pantalla al iniciar si las cámaras ya han sido asignadas en el Inspector.
+        /// En configuraciones dinámicas en runtime, <see cref="LocalMatchBootstrap"/> invoca <see cref="Apply"/> directamente.
         /// </summary>
         private void Start()
         {
-            // LocalMatchBootstrap asigna cÃ¡maras despuÃ©s; no fallar si aÃºn son null.
+            // LocalMatchBootstrap asigna cámaras después; no fallar si aún son null.
             if (playerACamera == null || playerBCamera == null)
                 return;
 
@@ -44,9 +44,9 @@ namespace Gameplay.Match
         }
 
         /// <summary>
-        /// Aplica los rectÃ¡ngulos de viewport sobre ambas cÃ¡maras:
-        /// - Con pantalla dividida: CÃ¡mara A arriba (0.5 a 1.0) y CÃ¡mara B abajo (0.0 a 0.5).
-        /// - Sin pantalla dividida: CÃ¡mara A ocupa toda la pantalla (0.0 a 1.0) y se desactiva la B.
+        /// Aplica los rectángulos de viewport sobre ambas cámaras:
+        /// - Con pantalla dividida: Cámara A arriba (0.5 a 1.0) y Cámara B abajo (0.0 a 0.5).
+        /// - Sin pantalla dividida: Cámara A ocupa toda la pantalla (0.0 a 1.0) y se desactiva la B.
         /// Desactiva el AudioListener secundario para mantener solo uno activo.
         /// </summary>
         public void Apply()
@@ -62,7 +62,7 @@ namespace Gameplay.Match
 
             if (!enableSplitScreen)
             {
-                // Modo 1 cÃ¡mara (por si lo necesitas)
+                // Modo 1 cámara (por si lo necesitas)
                 playerACamera.rect = new Rect(0f, 0f, 1f, 1f);
                 playerBCamera.gameObject.SetActive(false);
                 EnsureSingleAudioListener(playerACamera);
@@ -79,7 +79,7 @@ namespace Gameplay.Match
         }
 
         /// <summary>
-        /// Habilita el AudioListener en la cÃ¡mara principal si existe.
+        /// Habilita el AudioListener en la cámara principal si existe.
         /// </summary>
         private void EnsureSingleAudioListener(Camera cam)
         {
@@ -88,7 +88,7 @@ namespace Gameplay.Match
         }
 
         /// <summary>
-        /// Deshabilita el AudioListener redundante en la cÃ¡mara secundaria.
+        /// Deshabilita el AudioListener redundante en la cámara secundaria.
         /// </summary>
         private void DisableExtraAudioListener(Camera cam)
         {
@@ -97,10 +97,10 @@ namespace Gameplay.Match
         }
 
         /// <summary>
-        /// Asigna dinÃ¡micamente las referencias de ambas cÃ¡maras desde el bootstrap local.
+        /// Asigna dinámicamente las referencias de ambas cámaras desde el bootstrap local.
         /// </summary>
-        /// <param name="a">CÃ¡mara del Jugador A.</param>
-        /// <param name="b">CÃ¡mara del Jugador B.</param>
+        /// <param name="a">Cámara del Jugador A.</param>
+        /// <param name="b">Cámara del Jugador B.</param>
         public void SetCameras(Camera a, Camera b)
         {
             playerACamera = a;

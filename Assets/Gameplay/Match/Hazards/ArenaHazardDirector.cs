@@ -7,28 +7,28 @@ using UnityEngine;
 namespace Gameplay.Match.Hazards
 {
     /// <summary>
-    /// PROPÃ“SITO:
+    /// PROPÓSITO:
     /// Orquestador autoritativo (ejecutado por el Host en red o localmente) de los peligros de la arena.
     /// Administra tres pistas temporales independientes:
-    /// 1. Peligro Ãšnico de Escenario (<see cref="UniqueScenarioHazard"/>: Rocas/Terremoto, Hielo, InundaciÃ³n).
+    /// 1. Peligro Único de Escenario (<see cref="UniqueScenarioHazard"/>: Rocas/Terremoto, Hielo, Inundación).
     /// 2. Peligros Activables acumulables (<see cref="ActivatableHazard"/>: Viento, Baja Gravedad, Fatiga, etc.).
     /// 3. Modificador de Pelota (<see cref="BallHazard"/>: Hierro, Fuego, Explosiva).
     /// Controla intervalos aleatorios de enfriamiento, periodo de advertencia previa (<see cref="Tuning.warningSeconds"/>)
-    /// y tiempo de duraciÃ³n activo. Difunde el estado a <see cref="ArenaHazardRuntime"/> y lo transmite a clientes
+    /// y tiempo de duración activo. Difunde el estado a <see cref="ArenaHazardRuntime"/> y lo transmite a clientes
     /// mediante <see cref="NetworkMatchBootstrapOnline.BroadcastHazardState"/>.
     ///
-    /// DÃ“NDE SE COLOCA (UNITY):
-    /// En el GameObject "MatchSystems" o gestor de partido con prioridad de ejecuciÃ³n alta (<see cref="DefaultExecutionOrder"/> -40).
+    /// DÓNDE SE COLOCA (UNITY):
+    /// En el GameObject "MatchSystems" o gestor de partido con prioridad de ejecución alta (<see cref="DefaultExecutionOrder"/> -40).
     ///
     /// DEPENDENCIAS E INSPECTOR:
-    /// - <see cref="tuning"/>: Contenedor con los parÃ¡metros de probabilidad, tiempos y fuerzas fÃ­sicas.
+    /// - <see cref="tuning"/>: Contenedor con los parámetros de probabilidad, tiempos y fuerzas físicas.
     /// - <see cref="GameStateManager"/>: Para congelar los contadores durante pausas de partido.
     /// </summary>
     [DefaultExecutionOrder(-40)]
     public sealed class ArenaHazardDirector : MonoBehaviour
     {
         /// <summary>
-        /// ParÃ¡metros de configuraciÃ³n y balanceo para todos los peligros de la arena.
+        /// Parámetros de configuración y balanceo para todos los peligros de la arena.
         /// </summary>
         [Serializable]
         public sealed class Tuning
@@ -154,7 +154,7 @@ namespace Gameplay.Match.Hazards
         public static ArenaHazardDirector Instance { get; private set; }
 
         [SerializeField] private Tuning tuning = new Tuning();
-        /// <summary>Acceso pÃºblico a la configuraciÃ³n de parÃ¡metros de peligros.</summary>
+        /// <summary>Acceso público a la configuración de parámetros de peligros.</summary>
         public Tuning Settings => tuning;
 
         private float _uniqueCd;
@@ -193,7 +193,7 @@ namespace Gameplay.Match.Hazards
         }
 
         /// <summary>
-        /// Limpia referencias y resetea el estado estÃ¡tico al destruirse.
+        /// Limpia referencias y resetea el estado estático al destruirse.
         /// </summary>
         private void OnDisable()
         {
@@ -203,7 +203,7 @@ namespace Gameplay.Match.Hazards
         }
 
         /// <summary>
-        /// Actualiza los temporizadores de los tres canales si se posee la autoridad del Host y el juego no estÃ¡ en pausa.
+        /// Actualiza los temporizadores de los tres canales si se posee la autoridad del Host y el juego no está en pausa.
         /// </summary>
         private void Update()
         {
@@ -233,7 +233,7 @@ namespace Gameplay.Match.Hazards
         }
 
         /// <summary>
-        /// Avanza la mÃ¡quina de estados del Peligro Ãšnico (cooldown -> aviso preliminar -> duraciÃ³n activa).
+        /// Avanza la máquina de estados del Peligro Único (cooldown -> aviso preliminar -> duración activa).
         /// </summary>
         private void TickUnique(float dt)
         {
@@ -279,7 +279,7 @@ namespace Gameplay.Match.Hazards
         }
 
         /// <summary>
-        /// Avanza la mÃ¡quina de estados de los Peligros Activables acumulables.
+        /// Avanza la máquina de estados de los Peligros Activables acumulables.
         /// </summary>
         private void TickActivatable(float dt)
         {
@@ -355,7 +355,7 @@ namespace Gameplay.Match.Hazards
         }
 
         /// <summary>
-        /// Avanza la mÃ¡quina de estados del Peligro de Pelota.
+        /// Avanza la máquina de estados del Peligro de Pelota.
         /// </summary>
         private void TickBall(float dt)
         {
@@ -428,7 +428,7 @@ namespace Gameplay.Match.Hazards
         }
 
         /// <summary>
-        /// Construye y publica la instantÃ¡nea de los tres canales a <see cref="ArenaHazardRuntime"/>
+        /// Construye y publica la instantánea de los tres canales a <see cref="ArenaHazardRuntime"/>
         /// y, si hubo cambios, emite un mensaje de red RPC mediante <see cref="NetworkMatchBootstrapOnline.BroadcastHazardState"/>.
         /// </summary>
         private void PushState()

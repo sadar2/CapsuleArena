@@ -3,16 +3,16 @@ using UnityEngine;
 
 /// <summary>
 /// =================================================================================================
-/// PROPÃ“SITO:
-/// Herramienta de mantenimiento y migraciÃ³n de materiales grÃ¡ficos en el Editor de Unity.
+/// PROPÓSITO:
+/// Herramienta de mantenimiento y migración de materiales gráficos en el Editor de Unity.
 /// Convierte masivamente materiales desarrollados para el pipeline Built-in tradicional o sombreadores
 /// externos (Amplify Shader Editor, DLNK, etc.) que se visualizan en color magenta/rosa al sombreador
-/// estÃ¡ndar "Universal Render Pipeline/Lit" de URP. Mapea y preserva mapas de albedo/base, normales,
-/// mapas metÃ¡licos y suavidad, mapas de oclusiÃ³n ambiental, emisiÃ³n y modos de corte alfa (Cutout).
+/// estándar "Universal Render Pipeline/Lit" de URP. Mapea y preserva mapas de albedo/base, normales,
+/// mapas metálicos y suavidad, mapas de oclusión ambiental, emisión y modos de corte alfa (Cutout).
 ///
-/// DÃ“NDE SE COLOCA (UNITY):
+/// DÓNDE SE COLOCA (UNITY):
 /// Script de editor en espacio de nombres global ubicado en "Assets/Core/Auth/Backend/Editor/".
-/// Se ejecuta exclusivamente a travÃ©s de los menÃºs de la barra superior:
+/// Se ejecuta exclusivamente a través de los menús de la barra superior:
 /// - Tools â†’ Convert Built-in Materials to URP (Selected Folder)
 /// - Tools â†’ Convert Built-in Materials to URP (ALL Resources art)
 /// - Tools â†’ Convert Built-in Materials to URP (_DLNK only)
@@ -53,7 +53,7 @@ public static class BuiltinToURPConverter
     }
 
     /// <summary>
-    /// Convierte especÃ­ficamente los materiales del paquete DLNK en Assets/Resources/_DLNK.
+    /// Convierte específicamente los materiales del paquete DLNK en Assets/Resources/_DLNK.
     /// </summary>
     [MenuItem("Tools/Convert Built-in Materials to URP (_DLNK only)")]
     public static void ConvertDlnkOnly()
@@ -213,7 +213,7 @@ public static class BuiltinToURPConverter
                || name.StartsWith("Shader Graphs/");
     }
 
-    /// <summary>Indica si el sombreador pertenece a la familia estÃ¡ndar clÃ¡sica Built-in o Legacy.</summary>
+    /// <summary>Indica si el sombreador pertenece a la familia estándar clásica Built-in o Legacy.</summary>
     private static bool IsBuiltinStandardFamily(string name)
     {
         if (string.IsNullOrEmpty(name))
@@ -238,7 +238,7 @@ public static class BuiltinToURPConverter
                || name.Contains("WaterRefract");
     }
 
-    /// <summary>Indica si el sombreador estÃ¡ corrupto o es un Hidden/InternalErrorShader de Unity.</summary>
+    /// <summary>Indica si el sombreador está corrupto o es un Hidden/InternalErrorShader de Unity.</summary>
     private static bool IsMissingOrErrorShader(string name)
     {
         if (string.IsNullOrEmpty(name))
@@ -253,7 +253,7 @@ public static class BuiltinToURPConverter
         return mat.renderQueue >= 2450 && mat.renderQueue < 3000;
     }
 
-    /// <summary>Obtiene la primera textura vÃ¡lida coincidente con la lista de propiedades proporcionada.</summary>
+    /// <summary>Obtiene la primera textura válida coincidente con la lista de propiedades proporcionada.</summary>
     private static Texture GetTex(Material mat, params string[] names)
     {
         for (int i = 0; i < names.Length; i++)

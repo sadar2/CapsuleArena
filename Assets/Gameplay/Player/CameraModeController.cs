@@ -1,37 +1,37 @@
 using UnityEngine;
 
 /// <summary>
-/// PROPÃ“SITO:
-/// Gestor de puntos de vista y perspectivas de cÃ¡mara para el jugador.
-/// Soporta 3 modos canÃ³nicos:
-/// 1. Primera persona (<see cref="CamMode.First"/>): Centrada en los ojos de la cÃ¡psula.
-/// 2. Vista sobre el hombro (<see cref="CamMode.Shoulder"/>): Perspectiva cerrada para mayor precisiÃ³n en disparos.
-/// 3. Tercera persona (<see cref="CamMode.Third"/>): Vista panorÃ¡mica clÃ¡sica con seguimiento amortiguado.
-/// Permite ciclar de modo mediante comandos de entrada (teclado/mando/HUD mÃ³vil) o haciendo clic/tap
-/// tÃ¡ctil directamente sobre el cuerpo de la cÃ¡psula del jugador.
+/// PROPÓSITO:
+/// Gestor de puntos de vista y perspectivas de cámara para el jugador.
+/// Soporta 3 modos canónicos:
+/// 1. Primera persona (<see cref="CamMode.First"/>): Centrada en los ojos de la cápsula.
+/// 2. Vista sobre el hombro (<see cref="CamMode.Shoulder"/>): Perspectiva cerrada para mayor precisión en disparos.
+/// 3. Tercera persona (<see cref="CamMode.Third"/>): Vista panorámica clásica con seguimiento amortiguado.
+/// Permite ciclar de modo mediante comandos de entrada (teclado/mando/HUD móvil) o haciendo clic/tap
+/// táctil directamente sobre el cuerpo de la cápsula del jugador.
 ///
-/// DÃ“NDE SE COLOCA (UNITY):
-/// Adjunto al objeto del rig de cÃ¡mara (<c>Cameras</c>) dentro del prefab del jugador
+/// DÓNDE SE COLOCA (UNITY):
+/// Adjunto al objeto del rig de cámara (<c>Cameras</c>) dentro del prefab del jugador
 /// (<c>Player_Red.prefab</c>, <c>Player_Blue.prefab</c>).
 ///
 /// DEPENDENCIAS E INSPECTOR:
 /// - <see cref="rig"/>: Transform del contenedor que se traslada siguiendo al objetivo.
 /// - <see cref="firstTarget"/>, <see cref="shoulderTarget"/>, <see cref="thirdTarget"/>:
-///   Puntos de referencia (Transforms hijos de la cÃ¡psula) que definen la posiciÃ³n local de cada modo.
-/// - <see cref="PlayerInputHandler"/>: Localizado en el padre para responder a pulsaciones de cambio de cÃ¡mara.
+///   Puntos de referencia (Transforms hijos de la cápsula) que definen la posición local de cada modo.
+/// - <see cref="PlayerInputHandler"/>: Localizado en el padre para responder a pulsaciones de cambio de cámara.
 /// - <see cref="Unity.Netcode.NetworkObject"/>: Verificado para asegurar que solo el cliente propietario
 ///   pueda alternar su perspectiva local.
 /// </summary>
 public class CameraModeController : MonoBehaviour
 {
-    /// <summary>Modos de perspectiva de cÃ¡mara disponibles.</summary>
+    /// <summary>Modos de perspectiva de cámara disponibles.</summary>
     public enum CamMode
     {
         /// <summary>Vista en primera persona situada a la altura de los ojos.</summary>
         First = 0,
         /// <summary>Vista en tercera persona cercana / hombro.</summary>
         Shoulder = 1,
-        /// <summary>Vista en tercera persona panorÃ¡mica orbital.</summary>
+        /// <summary>Vista en tercera persona panorámica orbital.</summary>
         Third = 2
     }
 
@@ -122,7 +122,7 @@ public class CameraModeController : MonoBehaviour
     }
 
     /// <summary>
-    /// Teletransporta instantÃ¡neamente el rig al destino actual al iniciar el partido.
+    /// Teletransporta instantáneamente el rig al destino actual al iniciar el partido.
     /// </summary>
     private void Start()
     {
@@ -138,8 +138,8 @@ public class CameraModeController : MonoBehaviour
     }
 
     /// <summary>
-    /// Posiciona inmediatamente el rig en las coordenadas del objetivo activo sin amortiguaciÃ³n temporal.
-    /// Preserva la rotaciÃ³n angular gestionada de forma independiente por <see cref="CameraController"/>.
+    /// Posiciona inmediatamente el rig en las coordenadas del objetivo activo sin amortiguación temporal.
+    /// Preserva la rotación angular gestionada de forma independiente por <see cref="CameraController"/>.
     /// </summary>
     public void SnapToCurrentTarget()
     {
@@ -149,7 +149,7 @@ public class CameraModeController : MonoBehaviour
         rig.position = EvaluateTargetPosition();
     }
 
-    /// <summary>Modo de cÃ¡mara activo en este momento.</summary>
+    /// <summary>Modo de cámara activo en este momento.</summary>
     public CamMode CurrentMode => currentMode;
 
     /// <summary>
@@ -162,13 +162,13 @@ public class CameraModeController : MonoBehaviour
     }
 
     /// <summary>
-    /// EvalÃºa la entrada de selecciÃ³n directa y ciclo por botÃ³n de mando o HUD táctil.
+    /// Evalúa la entrada de selección directa y ciclo por botón de mando o HUD táctil.
     /// </summary>
     private void Update()
     {
         if (input == null) return;
 
-        // SelecciÃ³n directa por atajos de teclado (1, 2, 3)
+        // Selección directa por atajos de teclado (1, 2, 3)
         if (input.CamFirstPressed) { currentMode = CamMode.First; SnapToCurrentTarget(); }
         if (input.CamShoulderPressed) { currentMode = CamMode.Shoulder; SnapToCurrentTarget(); }
         if (input.CamThirdPressed) { currentMode = CamMode.Third; SnapToCurrentTarget(); }

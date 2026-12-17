@@ -8,25 +8,25 @@ namespace CapsuleArena.Core.Auth
 {
     /// <summary>
     /// =================================================================================================
-    /// PROPÃ“SITO:
-    /// Cliente HTTP REST centralizado para la comunicaciÃ³n con el servidor backend CapsuleArena-Server (Canal 1).
-    /// Ejecuta todas las peticiones asÃ­ncronas de la API mediante corrutinas de UnityWebRequest:
-    /// - AutenticaciÃ³n y cuentas: Registro, Login, validaciÃ³n de sesiÃ³n (GET /me), Logout y recuperaciÃ³n de contraseÃ±as.
-    /// - Perfiles y CosmÃ©ticos: ActualizaciÃ³n de datos de usuario y ranuras de cÃ¡psulas (PUT /me/profile).
-    /// - GestiÃ³n de Salas (Lobbies): CreaciÃ³n, listado, uniÃ³n, abandono, eliminaciÃ³n y latidos de sala (heartbeat).
+    /// PROPÓSITO:
+    /// Cliente HTTP REST centralizado para la comunicación con el servidor backend CapsuleArena-Server (Canal 1).
+    /// Ejecuta todas las peticiones asíncronas de la API mediante corrutinas de UnityWebRequest:
+    /// - Autenticación y cuentas: Registro, Login, validación de sesión (GET /me), Logout y recuperación de contraseñas.
+    /// - Perfiles y Cosméticos: Actualización de datos de usuario y ranuras de cápsulas (PUT /me/profile).
+    /// - Gestión de Salas (Lobbies): Creación, listado, unión, abandono, eliminación y latidos de sala (heartbeat).
     /// - Partidas y Competitivo: Reporte de resultados de partido (POST /matches/report).
-    /// - Tablas de ClasificaciÃ³n: Rankings globales internacionales y regionales por continente.
+    /// - Tablas de Clasificación: Rankings globales internacionales y regionales por continente.
     ///
-    /// DÃ“NDE SE COLOCA (UNITY):
-    /// Se adjunta al GameObject global "AccountApiClient" generado automÃ¡ticamente en tiempo de ejecuciÃ³n
+    /// DÓNDE SE COLOCA (UNITY):
+    /// Se adjunta al GameObject global "AccountApiClient" generado automáticamente en tiempo de ejecución
     /// mediante EnsureInstance() o presente en la escena de inicio (Scene_Login). Persiste a lo largo de toda
-    /// la sesiÃ³n de juego gracias a DontDestroyOnLoad.
+    /// la sesión de juego gracias a DontDestroyOnLoad.
     ///
     /// DEPENDENCIAS E INSPECTOR:
     /// - BackendConfig: Obtiene timeouts, puertos, endpoints y esquemas HTTP/HTTPS de Resources/BackendConfig.asset.
-    /// - LanSelfSignedTls: Asigna el CertificateHandler permisivo si UseTls estÃ¡ activo para desarrollo en LAN.
+    /// - LanSelfSignedTls: Asigna el CertificateHandler permisivo si UseTls está activo para desarrollo en LAN.
     /// - AuthSession: Almacena las credenciales obtenidas de los resultados de login exitosos.
-    /// - Retorna resultados tipados mediante el contenedor genÃ©rico AccountApiResult<T>.
+    /// - Retorna resultados tipados mediante el contenedor genérico AccountApiResult<T>.
     /// =================================================================================================
     /// </summary>
     public sealed class AccountApiClient : MonoBehaviour
@@ -34,7 +34,7 @@ namespace CapsuleArena.Core.Auth
         /// <summary>Instancia singleton accesible globalmente en el cliente.</summary>
         public static AccountApiClient Instance { get; private set; }
 
-        /// <summary>ConfiguraciÃ³n activa de endpoints y timeouts cargada desde Resources.</summary>
+        /// <summary>Configuración activa de endpoints y timeouts cargada desde Resources.</summary>
         private BackendConfig _config;
 
         /// <summary>
@@ -52,7 +52,7 @@ namespace CapsuleArena.Core.Auth
         }
 
         /// <summary>
-        /// Inicializa el singleton, configura DontDestroyOnLoad y precarga la configuraciÃ³n del backend.
+        /// Inicializa el singleton, configura DontDestroyOnLoad y precarga la configuración del backend.
         /// </summary>
         private void Awake()
         {
@@ -69,7 +69,7 @@ namespace CapsuleArena.Core.Auth
         }
 
         /// <summary>
-        /// Libera la referencia estÃ¡tica al destruir el componente.
+        /// Libera la referencia estática al destruir el componente.
         /// </summary>
         private void OnDestroy()
         {
@@ -78,12 +78,12 @@ namespace CapsuleArena.Core.Auth
         }
 
         /// <summary>
-        /// Sobrecarga simplificada para registrar un nuevo usuario con email, contraseÃ±a y nombre pÃºblico.
+        /// Sobrecarga simplificada para registrar un nuevo usuario con email, contraseña y nombre público.
         /// </summary>
-        /// <param name="email">Correo electrÃ³nico de la cuenta.</param>
-        /// <param name="password">ContraseÃ±a en texto plano.</param>
-        /// <param name="displayName">Nombre pÃºblico del jugador.</param>
-        /// <param name="onDone">Callback con el resultado de la operaciÃ³n.</param>
+        /// <param name="email">Correo electrónico de la cuenta.</param>
+        /// <param name="password">Contraseña en texto plano.</param>
+        /// <param name="displayName">Nombre público del jugador.</param>
+        /// <param name="onDone">Callback con el resultado de la operación.</param>
         public void Register(string email, string password, string displayName, Action<AccountApiResult<RegisterResponseDto>> onDone)
         {
             Register(new RegisterRequestDto
@@ -95,9 +95,9 @@ namespace CapsuleArena.Core.Auth
         }
 
         /// <summary>
-        /// EnvÃ­a una peticiÃ³n de registro con datos ampliados de usuario (Fase 13.1) hacia POST /auth/register.
+        /// Envía una petición de registro con datos ampliados de usuario (Fase 13.1) hacia POST /auth/register.
         /// </summary>
-        /// <param name="body">Objeto con los datos personales, paÃ­s y continente del usuario.</param>
+        /// <param name="body">Objeto con los datos personales, país y continente del usuario.</param>
         /// <param name="onDone">Callback ejecutado con el resultado procesado.</param>
         public void Register(RegisterRequestDto body, Action<AccountApiResult<RegisterResponseDto>> onDone)
         {
@@ -110,9 +110,9 @@ namespace CapsuleArena.Core.Auth
         /// <summary>
         /// Autentica al usuario en el backend enviando credenciales a POST /auth/login.
         /// </summary>
-        /// <param name="email">Correo electrÃ³nico registrado.</param>
-        /// <param name="password">ContraseÃ±a de acceso.</param>
-        /// <param name="onDone">Callback con el resultado y token de sesiÃ³n.</param>
+        /// <param name="email">Correo electrónico registrado.</param>
+        /// <param name="password">Contraseña de acceso.</param>
+        /// <param name="onDone">Callback con el resultado y token de sesión.</param>
         public void Login(string email, string password, Action<AccountApiResult<LoginResponseDto>> onDone)
         {
             AuthTrace.Info($"HTTP login email={email}");
@@ -120,9 +120,9 @@ namespace CapsuleArena.Core.Auth
         }
 
         /// <summary>
-        /// Consulta la identidad, ranuras de cÃ¡psula y estadÃ­sticas del usuario mediante GET /me enviando el token de sesiÃ³n.
+        /// Consulta la identidad, ranuras de cápsula y estadísticas del usuario mediante GET /me enviando el token de sesión.
         /// </summary>
-        /// <param name="token">Token opaco de sesiÃ³n (X-Session-Token).</param>
+        /// <param name="token">Token opaco de sesión (X-Session-Token).</param>
         /// <param name="onDone">Callback con los datos recuperados del perfil.</param>
         public void GetMe(string token, Action<AccountApiResult<MeResponseDto>> onDone)
         {
@@ -131,9 +131,9 @@ namespace CapsuleArena.Core.Auth
         }
 
         /// <summary>
-        /// Cierra la sesiÃ³n en el servidor invalidando el token activo mediante POST /auth/logout.
+        /// Cierra la sesión en el servidor invalidando el token activo mediante POST /auth/logout.
         /// </summary>
-        /// <param name="token">Token de sesiÃ³n a revocar.</param>
+        /// <param name="token">Token de sesión a revocar.</param>
         /// <param name="onDone">Callback que confirma el cierre en el servidor.</param>
         public void Logout(string token, Action<AccountApiResult<LogoutResponseDto>> onDone)
         {
@@ -142,9 +142,9 @@ namespace CapsuleArena.Core.Auth
         }
 
         /// <summary>
-        /// Solicita un cÃ³digo de recuperaciÃ³n de contraseÃ±a enviado por el servidor hacia POST /auth/forgot-password.
+        /// Solicita un código de recuperación de contraseña enviado por el servidor hacia POST /auth/forgot-password.
         /// </summary>
-        /// <param name="email">Correo electrÃ³nico asociado a la cuenta a recuperar.</param>
+        /// <param name="email">Correo electrónico asociado a la cuenta a recuperar.</param>
         /// <param name="onDone">Callback con el resultado de la solicitud.</param>
         public void ForgotPassword(string email, Action<AccountApiResult<LogoutResponseDto>> onDone)
         {
@@ -153,12 +153,12 @@ namespace CapsuleArena.Core.Auth
         }
 
         /// <summary>
-        /// Restablece la contraseÃ±a de una cuenta utilizando el cÃ³digo de verificaciÃ³n recibido (POST /auth/reset-password).
+        /// Restablece la contraseña de una cuenta utilizando el código de verificación recibido (POST /auth/reset-password).
         /// </summary>
-        /// <param name="email">Correo electrÃ³nico de la cuenta.</param>
-        /// <param name="code">CÃ³digo de verificaciÃ³n alfanumÃ©rico.</param>
-        /// <param name="newPassword">Nueva contraseÃ±a a establecer.</param>
-        /// <param name="onDone">Callback con el resultado de la operaciÃ³n.</param>
+        /// <param name="email">Correo electrónico de la cuenta.</param>
+        /// <param name="code">Código de verificación alfanumérico.</param>
+        /// <param name="newPassword">Nueva contraseña a establecer.</param>
+        /// <param name="onDone">Callback con el resultado de la operación.</param>
         public void ResetPassword(string email, string code, string newPassword, Action<AccountApiResult<LogoutResponseDto>> onDone)
         {
             AuthTrace.Info($"HTTP POST /auth/reset-password email={email}");
@@ -166,11 +166,11 @@ namespace CapsuleArena.Core.Auth
         }
 
         /// <summary>
-        /// Actualiza los datos de personalizaciÃ³n (nombre pÃºblico y ranuras de cÃ¡psulas) mediante PUT /me/profile.
+        /// Actualiza los datos de personalización (nombre público y ranuras de cápsulas) mediante PUT /me/profile.
         /// </summary>
-        /// <param name="token">Token de autenticaciÃ³n del usuario.</param>
-        /// <param name="body">Nuevos valores de perfil y cÃ¡psulas.</param>
-        /// <param name="onDone">Callback con la confirmaciÃ³n de cambios guardados.</param>
+        /// <param name="token">Token de autenticación del usuario.</param>
+        /// <param name="body">Nuevos valores de perfil y cápsulas.</param>
+        /// <param name="onDone">Callback con la confirmación de cambios guardados.</param>
         public void UpdateProfile(
             string token,
             UpdateProfileRequestDto body,
@@ -183,9 +183,9 @@ namespace CapsuleArena.Core.Auth
         }
 
         /// <summary>
-        /// Recupera el listado de salas multijugador pÃºblicas y disponibles mediante GET /rooms.
+        /// Recupera el listado de salas multijugador públicas y disponibles mediante GET /rooms.
         /// </summary>
-        /// <param name="token">Token de autenticaciÃ³n del jugador.</param>
+        /// <param name="token">Token de autenticación del jugador.</param>
         /// <param name="onDone">Callback con el arreglo de salas encontradas.</param>
         public void ListRooms(string token, Action<AccountApiResult<RoomListResponseDto>> onDone)
         {
@@ -196,8 +196,8 @@ namespace CapsuleArena.Core.Auth
         /// <summary>
         /// Registra una nueva sala en el servidor backend mediante POST /rooms.
         /// </summary>
-        /// <param name="token">Token de autenticaciÃ³n del creador/anfitriÃ³n.</param>
-        /// <param name="body">ConfiguraciÃ³n de la sala (nombre, maxPlayers, contraseÃ±a opcional, direcciÃ³n/Relay y puerto).</param>
+        /// <param name="token">Token de autenticación del creador/anfitrión.</param>
+        /// <param name="body">Configuración de la sala (nombre, maxPlayers, contraseña opcional, dirección/Relay y puerto).</param>
         /// <param name="onDone">Callback con los datos de la sala generada.</param>
         public void CreateRoom(string token, CreateRoomRequestDto body, Action<AccountApiResult<RoomResponseDto>> onDone)
         {
@@ -206,12 +206,12 @@ namespace CapsuleArena.Core.Auth
         }
 
         /// <summary>
-        /// Solicita unirse a una sala especÃ­fica mediante POST /rooms/{roomId}/join.
+        /// Solicita unirse a una sala específica mediante POST /rooms/{roomId}/join.
         /// </summary>
-        /// <param name="token">Token de autenticaciÃ³n del jugador que entra.</param>
+        /// <param name="token">Token de autenticación del jugador que entra.</param>
         /// <param name="roomId">Identificador UUID de la sala de destino.</param>
-        /// <param name="password">ContraseÃ±a de acceso si la sala es privada.</param>
-        /// <param name="onDone">Callback con los detalles de conexiÃ³n de la sala.</param>
+        /// <param name="password">Contraseña de acceso si la sala es privada.</param>
+        /// <param name="onDone">Callback con los detalles de conexión de la sala.</param>
         public void JoinRoom(string token, string roomId, string password, Action<AccountApiResult<RoomResponseDto>> onDone)
         {
             AuthTrace.Info($"HTTP POST /rooms/{roomId}/join");
@@ -221,9 +221,9 @@ namespace CapsuleArena.Core.Auth
         /// <summary>
         /// Notifica al backend que el jugador abandona una sala mediante POST /rooms/{roomId}/leave.
         /// </summary>
-        /// <param name="token">Token de autenticaciÃ³n del jugador.</param>
+        /// <param name="token">Token de autenticación del jugador.</param>
         /// <param name="roomId">Identificador de la sala a abandonar.</param>
-        /// <param name="onDone">Callback con la confirmaciÃ³n de salida.</param>
+        /// <param name="onDone">Callback con la confirmación de salida.</param>
         public void LeaveRoom(string token, string roomId, Action<AccountApiResult<LogoutResponseDto>> onDone)
         {
             AuthTrace.Info($"HTTP POST /rooms/{roomId}/leave");
@@ -233,9 +233,9 @@ namespace CapsuleArena.Core.Auth
         /// <summary>
         /// Elimina permanentemente una sala creada en el backend mediante DELETE /rooms/{roomId}.
         /// </summary>
-        /// <param name="token">Token de autenticaciÃ³n del anfitriÃ³n propietario de la sala.</param>
+        /// <param name="token">Token de autenticación del anfitrión propietario de la sala.</param>
         /// <param name="roomId">Identificador de la sala a eliminar.</param>
-        /// <param name="onDone">Callback confirmando la eliminaciÃ³n.</param>
+        /// <param name="onDone">Callback confirmando la eliminación.</param>
         public void DeleteRoom(string token, string roomId, Action<AccountApiResult<LogoutResponseDto>> onDone)
         {
             AuthTrace.Info($"HTTP DELETE /rooms/{roomId}");
@@ -243,9 +243,9 @@ namespace CapsuleArena.Core.Auth
         }
 
         /// <summary>
-        /// EnvÃ­a una seÃ±al de latido para mantener viva la sala y evitar que el backend la elimine por inactividad.
+        /// Envía una señal de latido para mantener viva la sala y evitar que el backend la elimine por inactividad.
         /// </summary>
-        /// <param name="token">Token de autenticaciÃ³n del anfitriÃ³n.</param>
+        /// <param name="token">Token de autenticación del anfitrión.</param>
         /// <param name="roomId">Identificador de la sala activa.</param>
         /// <param name="onDone">Callback confirmando el latido.</param>
         public void HeartbeatRoom(string token, string roomId, Action<AccountApiResult<LogoutResponseDto>> onDone)
@@ -254,11 +254,11 @@ namespace CapsuleArena.Core.Auth
         }
 
         /// <summary>
-        /// EnvÃ­a el resultado final de una partida al backend mediante POST /matches/report para actualizar estadÃ­sticas y ELO.
+        /// Envía el resultado final de una partida al backend mediante POST /matches/report para actualizar estadísticas y ELO.
         /// </summary>
-        /// <param name="token">Token de autenticaciÃ³n del jugador.</param>
-        /// <param name="body">Detalles del resultado (goles, modo, razÃ³n de fin, ranking).</param>
-        /// <param name="onDone">Callback con las estadÃ­sticas actualizadas del usuario.</param>
+        /// <param name="token">Token de autenticación del jugador.</param>
+        /// <param name="body">Detalles del resultado (goles, modo, razón de fin, ranking).</param>
+        /// <param name="onDone">Callback con las estadísticas actualizadas del usuario.</param>
         public void ReportMatch(string token, ReportMatchRequestDto body, Action<AccountApiResult<ReportMatchResponseDto>> onDone)
         {
             AuthTrace.Info(
@@ -268,10 +268,10 @@ namespace CapsuleArena.Core.Auth
         }
 
         /// <summary>
-        /// Consulta la tabla de clasificaciÃ³n mundial general mediante GET /rankings/international.
+        /// Consulta la tabla de clasificación mundial general mediante GET /rankings/international.
         /// </summary>
-        /// <param name="token">Token de autenticaciÃ³n del jugador.</param>
-        /// <param name="limit">Cantidad mÃ¡xima de jugadores a recuperar en el ranking.</param>
+        /// <param name="token">Token de autenticación del jugador.</param>
+        /// <param name="limit">Cantidad máxima de jugadores a recuperar en el ranking.</param>
         /// <param name="onDone">Callback con las entradas del ranking internacional.</param>
         public void GetInternationalRanking(string token, int limit, Action<AccountApiResult<RankingResponseDto>> onDone)
         {
@@ -287,11 +287,11 @@ namespace CapsuleArena.Core.Auth
         }
 
         /// <summary>
-        /// Consulta la tabla de clasificaciÃ³n filtrada por continente mediante GET /rankings/regional.
+        /// Consulta la tabla de clasificación filtrada por continente mediante GET /rankings/regional.
         /// </summary>
-        /// <param name="token">Token de autenticaciÃ³n del jugador.</param>
+        /// <param name="token">Token de autenticación del jugador.</param>
         /// <param name="continent">Nombre del continente ("Europe", "America", etc.).</param>
-        /// <param name="limit">Cantidad mÃ¡xima de jugadores a retornar.</param>
+        /// <param name="limit">Cantidad máxima de jugadores a retornar.</param>
         /// <param name="onDone">Callback con las entradas del ranking regional.</param>
         public void GetRegionalRanking(string token, string continent, int limit, Action<AccountApiResult<RankingResponseDto>> onDone)
         {
@@ -311,7 +311,7 @@ namespace CapsuleArena.Core.Auth
         }
 
         /// <summary>
-        /// Realiza una comprobaciÃ³n bÃ¡sica de salud y operatividad del backend mediante GET /health.
+        /// Realiza una comprobación básica de salud y operatividad del backend mediante GET /health.
         /// </summary>
         /// <param name="onDone">Callback con el estado de salud del servidor.</param>
         public void GetHealth(Action<AccountApiResult<HealthResponseDto>> onDone)
@@ -320,7 +320,7 @@ namespace CapsuleArena.Core.Auth
         }
 
         /// <summary>
-        /// Corrutina para ejecutar la peticiÃ³n de salud del servidor.
+        /// Corrutina para ejecutar la petición de salud del servidor.
         /// </summary>
         private IEnumerator GetHealthRoutine(Action<AccountApiResult<HealthResponseDto>> onDone)
         {
@@ -467,7 +467,7 @@ namespace CapsuleArena.Core.Auth
         }
 
         /// <summary>
-        /// Corrutina para modificar los datos de personalizaciÃ³n del perfil del usuario.
+        /// Corrutina para modificar los datos de personalización del perfil del usuario.
         /// </summary>
         private IEnumerator UpdateProfileRoutine(
             string token,
@@ -650,7 +650,7 @@ namespace CapsuleArena.Core.Auth
         }
 
         /// <summary>
-        /// Corrutina para emitir el latido (keepalive) periÃ³dico de una sala al backend.
+        /// Corrutina para emitir el latido (keepalive) periódico de una sala al backend.
         /// </summary>
         private IEnumerator HeartbeatRoomRoutine(string token, string roomId, Action<AccountApiResult<LogoutResponseDto>> onDone)
         {
@@ -697,7 +697,7 @@ namespace CapsuleArena.Core.Auth
         }
 
         /// <summary>
-        /// Corrutina genÃ©rica para consultar tablas de clasificaciÃ³n en la URL dada.
+        /// Corrutina genérica para consultar tablas de clasificación en la URL dada.
         /// </summary>
         private IEnumerator GetRankingRoutine(string token, string url, Action<AccountApiResult<RankingResponseDto>> onDone)
         {
@@ -739,7 +739,7 @@ namespace CapsuleArena.Core.Auth
         }
 
         /// <summary>
-        /// Corrutina auxiliar para peticiones HTTP cuyo Ãºnico requisito de Ã©xito es recibir HTTP 200 OK.
+        /// Corrutina auxiliar para peticiones HTTP cuyo único requisito de éxito es recibir HTTP 200 OK.
         /// </summary>
         private IEnumerator SendOkRoutine(
             string method,
@@ -767,7 +767,7 @@ namespace CapsuleArena.Core.Auth
         }
 
         /// <summary>
-        /// Corrutina para revocar la sesiÃ³n activa en POST /auth/logout.
+        /// Corrutina para revocar la sesión activa en POST /auth/logout.
         /// </summary>
         private IEnumerator LogoutRoutine(string token, Action<AccountApiResult<LogoutResponseDto>> onDone)
         {
@@ -800,7 +800,7 @@ namespace CapsuleArena.Core.Auth
         }
 
         /// <summary>
-        /// Corrutina para enviar la peticiÃ³n de recuperaciÃ³n de contraseÃ±a.
+        /// Corrutina para enviar la petición de recuperación de contraseña.
         /// </summary>
         private IEnumerator ForgotPasswordRoutine(string email, Action<AccountApiResult<LogoutResponseDto>> onDone)
         {
@@ -830,7 +830,7 @@ namespace CapsuleArena.Core.Auth
         }
 
         /// <summary>
-        /// Corrutina para enviar la nueva contraseÃ±a junto con el cÃ³digo de confirmaciÃ³n.
+        /// Corrutina para enviar la nueva contraseña junto con el código de confirmación.
         /// </summary>
         private IEnumerator ResetPasswordRoutine(string email, string code, string newPassword, Action<AccountApiResult<LogoutResponseDto>> onDone)
         {
@@ -866,7 +866,7 @@ namespace CapsuleArena.Core.Auth
         }
 
         /// <summary>
-        /// Verifica que la configuraciÃ³n de backend estÃ© cargada y posea una URL base HTTP vÃ¡lida.
+        /// Verifica que la configuración de backend esté cargada y posea una URL base HTTP válida.
         /// </summary>
         private bool TryGetConfig(out AccountApiResult<object> fail)
         {
@@ -884,9 +884,9 @@ namespace CapsuleArena.Core.Auth
         }
 
         /// <summary>
-        /// Despachador de peticiones HTTP JSON genÃ©rico mediante UnityWebRequest.
+        /// Despachador de peticiones HTTP JSON genérico mediante UnityWebRequest.
         /// Configura los encabezados obligatorios de contenido, credenciales Bearer y X-Session-Token,
-        /// asigna manejador de certificados TLS para entornos LAN, ejecuta la peticiÃ³n y gestiona timeouts o fallos de red.
+        /// asigna manejador de certificados TLS para entornos LAN, ejecuta la petición y gestiona timeouts o fallos de red.
         /// </summary>
         private IEnumerator SendJson(
             string method,
@@ -966,8 +966,8 @@ namespace CapsuleArena.Core.Auth
         }
 
         /// <summary>
-        /// Extrae el cÃ³digo de error devuelto en el cuerpo JSON { "error": "..." } o deduce
-        /// un cÃ³digo de contingencia a partir del cÃ³digo de estado HTTP recibido.
+        /// Extrae el código de error devuelto en el cuerpo JSON { "error": "..." } o deduce
+        /// un código de contingencia a partir del código de estado HTTP recibido.
         /// </summary>
         private static string ReadErrorCode(string json, int status)
         {

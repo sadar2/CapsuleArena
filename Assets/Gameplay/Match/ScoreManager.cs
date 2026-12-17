@@ -3,12 +3,12 @@
 namespace Gameplay.Match
 {
     /// <summary>
-    /// PROPÃ“SITO:
+    /// PROPÓSITO:
     /// Contador autoritativo de goles y marcador competitivo del partido.
     /// Registra los tantos convertidos por cada bando (<see cref="ScoreTeamA"/> y <see cref="ScoreTeamB"/>)
-    /// y suministra los mÃ©todos de reinicio para nuevas partidas.
+    /// y suministra los métodos de reinicio para nuevas partidas.
     ///
-    /// DÃ“NDE SE COLOCA (UNITY):
+    /// DÓNDE SE COLOCA (UNITY):
     /// Adjunto al GameObject gestor de partido o marcador en la escena de juego.
     /// </summary>
     public class ScoreManager : MonoBehaviour
@@ -23,9 +23,9 @@ namespace Gameplay.Match
         public int ScoreTeamB => scoreTeamB;
 
         /// <summary>
-        /// Incrementa en uno el marcador del equipo que convirtiÃ³ el gol.
+        /// Incrementa en uno el marcador del equipo que convirtió el gol.
         /// </summary>
-        /// <param name="team">Equipo que anotÃ³ el tanto.</param>
+        /// <param name="team">Equipo que anotó el tanto.</param>
         public void RegisterGoal(Team team)
         {
             if (team == Team.TeamA) scoreTeamA++;

@@ -1,8 +1,8 @@
 /*
 ====================================================================================================
-NOTA HISTÃ“RICA / ARQUITECTURA PREVIA:
-El bloque comentado inferior contiene la primera iteraciÃ³n del controlador de entrada antes de la
-unificaciÃ³n del pipeline multiplataforma (Fase 13.2 / 13.3). Se conserva como referencia histÃ³rica
+NOTA HISTÓRICA / ARQUITECTURA PREVIA:
+El bloque comentado inferior contiene la primera iteración del controlador de entrada antes de la
+unificación del pipeline multiplataforma (Fase 13.2 / 13.3). Se conserva como referencia histórica
 del proyecto sin alterar su contenido original.
 ====================================================================================================
 */
@@ -292,32 +292,32 @@ using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
 
 /// <summary>
-/// PROPÃ“SITO:
+/// PROPÓSITO:
 /// Concentrador y distribuidor unificado de entradas (Input Stream) para el jugador en CapsuleArena.
-/// ActÃºa como puente canÃ³nico entre los dispositivos fÃ­sicos (Teclado/RatÃ³n, Mando mediante el
-/// nuevo Unity Input System) o controles tÃ¡ctiles virtuales (<see cref="MobileTouchControls"/>)
-/// y los consumidores de lÃ³gica de gameplay (<see cref="PlayerMotor"/>, <see cref="PlayerJump"/>,
+/// Actúa como puente canónico entre los dispositivos físicos (Teclado/Ratón, Mando mediante el
+/// nuevo Unity Input System) o controles táctiles virtuales (<see cref="MobileTouchControls"/>)
+/// y los consumidores de lógica de gameplay (<see cref="PlayerMotor"/>, <see cref="PlayerJump"/>,
 /// <see cref="PlayerCombatAvanzado"/>, <see cref="PlayerBallCarry"/> y <see cref="CameraController"/>).
 ///
-/// ORDEN DE EJECUCIÃ“N CRÃTICO (-100):
-/// Posee <c>[DefaultExecutionOrder(-100)]</c> para garantizar que las seÃ±ales de entrada se lean,
-/// procesen y normalicen ANTES de que los sistemas de movimiento, salto y combate evalÃºen sus estados en el frame.
-/// Cadena de ejecuciÃ³n canÃ³nica:
+/// ORDEN DE EJECUCIÓN CRÍTICO (-100):
+/// Posee <c>[DefaultExecutionOrder(-100)]</c> para garantizar que las señales de entrada se lean,
+/// procesen y normalicen ANTES de que los sistemas de movimiento, salto y combate evalúen sus estados en el frame.
+/// Cadena de ejecución canónica:
 /// <c>PlayerInputHandler (-100) -> MobileTouchControls (-50) -> CameraController / Motor (0)</c>.
 ///
-/// DÃ“NDE SE COLOCA (UNITY):
-/// Adjunto al GameObject raÃ­z del jugador (<c>Player_Red.prefab</c>, <c>Player_Blue.prefab</c>).
+/// DÓNDE SE COLOCA (UNITY):
+/// Adjunto al GameObject raíz del jugador (<c>Player_Red.prefab</c>, <c>Player_Blue.prefab</c>).
 /// Debe coexistir con el componente <see cref="PlayerInput"/> de Unity.
 ///
 /// DEPENDENCIAS E INSPECTOR:
 /// - <see cref="PlayerInput"/>: Componente nativo de Unity configurado con el asset de Input Actions.
-/// - InyecciÃ³n tÃ¡ctil: MÃ©todos pÃºblicos (<see cref="SetTouchMove"/>, <see cref="AddTouchLook"/>, etc.)
-///   invocados desde los gestores UI mÃ³viles.
+/// - Inyección táctil: Métodos públicos (<see cref="SetTouchMove"/>, <see cref="AddTouchLook"/>, etc.)
+///   invocados desde los gestores UI móviles.
 /// </summary>
 [DefaultExecutionOrder(-100)]
 public class PlayerInputHandler : MonoBehaviour
 {
-    // --- DetecciÃ³n de doble pulsaciÃ³n para Dash lateral ---
+    // --- Detección de doble pulsación para Dash lateral ---
     [Tooltip("Ventana temporal máxima en segundos entre dos toques para considerar una doble pulsación (Dash).")]
     [SerializeField] private float doubleTapWindow = 0.28f;
 
@@ -337,26 +337,26 @@ public class PlayerInputHandler : MonoBehaviour
     private float lastRightTapTime = -999f;
     private bool wasNeutral = true;
 
-    // --- ACCIONES BÃSICAS DE MOVIMIENTO Y ACCIÃ“N ---
+    // --- ACCIONES BÁSICAS DE MOVIMIENTO Y ACCIÓN ---
     /// <summary>Vector 2D de movimiento (X = horizontal/strafe, Y = vertical/avance).</summary>
     public Vector2 Move { get; private set; }
 
-    /// <summary>Vector 2D de rotaciÃ³n / mirada de la cÃ¡mara (delta de ratÃ³n, stick analÃ³gico o arrastre tÃ¡ctil).</summary>
+    /// <summary>Vector 2D de rotación / mirada de la cámara (delta de ratón, stick analógico o arrastre táctil).</summary>
     public Vector2 Look { get; private set; }
 
-    /// <summary>Indica si el botÃ³n de esprintar / correr estÃ¡ siendo sostenido continuamente.</summary>
+    /// <summary>Indica si el botón de esprintar / correr está siendo sostenido continuamente.</summary>
     public bool SprintHeld { get; private set; }
 
-    /// <summary>Pulso de un Ãºnico frame para disparo de golpe rÃ¡pido / ligero.</summary>
+    /// <summary>Pulso de un único frame para disparo de golpe rápido / ligero.</summary>
     public bool HitLightPressed { get; private set; }
 
-    /// <summary>Pulso de un Ãºnico frame para disparo de golpe fuerte / cargado.</summary>
+    /// <summary>Pulso de un único frame para disparo de golpe fuerte / cargado.</summary>
     public bool HitStrongPressed { get; private set; }
 
-    /// <summary>Mantenimiento continuo del botÃ³n de golpe rÃ¡pido (crucial para la mecÃ¡nica Hold-to-Catch).</summary>
+    /// <summary>Mantenimiento continuo del botón de golpe rápido (crucial para la mecánica Hold-to-Catch).</summary>
     public bool HitLightHeld { get; private set; }
 
-    /// <summary>Mantenimiento continuo del botÃ³n de golpe fuerte.</summary>
+    /// <summary>Mantenimiento continuo del botón de golpe fuerte.</summary>
     public bool HitStrongHeld { get; private set; }
 
     /// <summary>Pulso de un único frame para solicitud de salto.</summary>
@@ -369,24 +369,24 @@ public class PlayerInputHandler : MonoBehaviour
     public bool IsLookFromStick { get; private set; }
 
     /// <summary>
-    /// Bandera que indica que este jugador estÃ¡ siendo controlado activamente por la UI mÃ³vil.
-    /// Si es true, el sistema de input ignorarÃ¡ completamente los dispositivos fÃ­sicos
-    /// (ratÃ³n, teclado, gamepad fÃ­sico) para evitar que los arrastres tÃ¡ctiles sangren hacia
-    /// acciones globales fÃ­sicas.
+    /// Bandera que indica que este jugador está siendo controlado activamente por la UI móvil.
+    /// Si es true, el sistema de input ignorará completamente los dispositivos físicos
+    /// (ratón, teclado, gamepad físico) para evitar que los arrastres táctiles sangren hacia
+    /// acciones globales físicas.
     /// </summary>
     public bool IsDrivenByMobile { get; set; }
 
     // --- SELECCIÓN Y CICLO DE MODOS DE CÁMARA ---
-    /// <summary>Solicitud de cambio a cÃ¡mara en primera persona.</summary>
+    /// <summary>Solicitud de cambio a cámara en primera persona.</summary>
     public bool CamFirstPressed { get; private set; }
 
-    /// <summary>Solicitud de cambio a cÃ¡mara sobre el hombro.</summary>
+    /// <summary>Solicitud de cambio a cámara sobre el hombro.</summary>
     public bool CamShoulderPressed { get; private set; }
 
-    /// <summary>Solicitud de cambio a cÃ¡mara en tercera persona.</summary>
+    /// <summary>Solicitud de cambio a cámara en tercera persona.</summary>
     public bool CamThirdPressed { get; private set; }
 
-    /// <summary>Solicitud de rotaciÃ³n secuencial entre los 3 modos de cÃ¡mara (1Âª -> hombro -> 3Âª).</summary>
+    /// <summary>Solicitud de rotación secuencial entre los 3 modos de cámara (1ª -> hombro -> 3ª).</summary>
     public bool CamCyclePressed { get; private set; }
 
     private PlayerInput playerInput;
@@ -432,7 +432,7 @@ public class PlayerInputHandler : MonoBehaviour
     }
 
     /// <summary>
-    /// Desuscribe rigurosamente todos los eventos de InputAction para evitar memory leaks o callbacks huÃ©rfanos.
+    /// Desuscribe rigurosamente todos los eventos de InputAction para evitar memory leaks o callbacks huérfanos.
     /// </summary>
     private void OnDisable()
     {
@@ -563,7 +563,7 @@ public class PlayerInputHandler : MonoBehaviour
 
     /// <summary>
     /// Vincula las acciones del asset de Input Actions por nombre a los manejadores de eventos.
-    /// Emplea mÃ©todos con nombre (en lugar de lambdas) para permitir desuscripciÃ³n segura en <see cref="Unsubscribe"/>.
+    /// Emplea métodos con nombre (en lugar de lambdas) para permitir desuscripción segura en <see cref="Unsubscribe"/>.
     /// </summary>
     private void BindActionsAndSubscribe()
     {
@@ -654,14 +654,14 @@ public class PlayerInputHandler : MonoBehaviour
         subscribed = false;
     }
 
-    // ---------------- DetecciÃ³n de doble toque (Dash) ----------------
+    // ---------------- Detección de doble toque (Dash) ----------------
 
     /// <summary>
-    /// MÃ¡quina de estados para reconocer pulsaciones dobles rÃ¡pidas en los extremos del eje horizontal.
+    /// Máquina de estados para reconocer pulsaciones dobles rápidas en los extremos del eje horizontal.
     /// Exige que el eje regrese a la zona neutral (<see cref="neutralThreshold"/>) entre toques para
-    /// evitar que mantener la tecla o stick pulsado se interprete como rÃ¡fagas continuas de esquiva.
+    /// evitar que mantener la tecla o stick pulsado se interprete como ráfagas continuas de esquiva.
     /// </summary>
-    /// <param name="x">Valor instantÃ¡neo del eje horizontal (-1..+1).</param>
+    /// <param name="x">Valor instantáneo del eje horizontal (-1..+1).</param>
     private void DetectDashDoubleTap(float x)
     {
         bool isNeutralNow = Mathf.Abs(x) < neutralThreshold;
@@ -752,12 +752,12 @@ public class PlayerInputHandler : MonoBehaviour
         _touchLookValue = Vector2.zero;
     }
 
-    // ---------------- InyecciÃ³n de controles mÃ³viles / tÃ¡ctiles (Fase 13.2 / 13.3) ----------------
+    // ---------------- Inyección de controles móviles / táctiles (Fase 13.2 / 13.3) ----------------
 
     /// <summary>
-    /// Inyecta el vector de direcciÃ³n analÃ³gico proveniente del joystick virtual tÃ¡ctil.
+    /// Inyecta el vector de dirección analógico proveniente del joystick virtual táctil.
     /// </summary>
-    /// <param name="move">Vector 2D acotado a magnitud unitaria mÃ¡xima.</param>
+    /// <param name="move">Vector 2D acotado a magnitud unitaria máxima.</param>
     public void SetTouchMove(Vector2 move)
     {
         _touchMove = Vector2.ClampMagnitude(move, 1f);
@@ -767,7 +767,7 @@ public class PlayerInputHandler : MonoBehaviour
     }
 
     /// <summary>
-    /// Restablece el vector de movimiento tÃ¡ctil a cero cuando se suelta el joystick virtual.
+    /// Restablece el vector de movimiento táctil a cero cuando se suelta el joystick virtual.
     /// </summary>
     public void ClearTouchMove()
     {
@@ -814,10 +814,10 @@ public class PlayerInputHandler : MonoBehaviour
         _touchHitStrongPressed = true;
     }
 
-    /// <summary>Notifica solicitud de dash izquierdo disparado por doble tap tÃ¡ctil.</summary>
+    /// <summary>Notifica solicitud de dash izquierdo disparado por doble tap táctil.</summary>
     public void NotifyTouchDashLeft() => DashLeftPressed = true;
 
-    /// <summary>Notifica solicitud de dash derecho disparado por doble tap tÃ¡ctil.</summary>
+    /// <summary>Notifica solicitud de dash derecho disparado por doble tap táctil.</summary>
     public void NotifyTouchDashRight() => DashRightPressed = true;
 
     /// <summary>Sustenta o cancela el estado de carrera/sprint continuo en móvil.</summary>
@@ -1431,15 +1431,15 @@ public class PlayerInputHandler : MonoBehaviour
 
         if (IsDrivenByMobile)
         {
-            // Aislamiento total en mÃ³vil: ignorar acciones globales y del ratÃ³n.
-            // SÃ³lo leemos los vectores inyectados.
+            // Aislamiento total en móvil: ignorar acciones globales y del ratón.
+            // Sólo leemos los vectores inyectados.
             Look = _hasTouchLook ? _touchLookValue : Vector2.zero;
             IsLookFromStick = true; // Forzar isStick para CinemachineInputBridge y CameraController
             Move = _hasTouchMove ? _touchMove : Vector2.zero;
         }
         else
         {
-            // Flujo normal fÃ­sico (Teclado/RatÃ³n, Gamepads)
+            // Flujo normal físico (Teclado/Ratón, Gamepads)
             if (_hasTouchLook)
             {
                 Look = _touchLookValue;
@@ -1567,9 +1567,9 @@ public class PlayerInputHandler : MonoBehaviour
     }
 
     /// <summary>
-    /// Limpieza de pulsos mono-frame en la fase tardÃ­a del frame (LateUpdate).
-    /// Garantiza que todas las clases de lÃ³gica que lean en Update hayan podido capturar los eventos
-    /// de pulsaciÃ³n instantÃ¡nea antes de ser reseteados a falso.
+    /// Limpieza de pulsos mono-frame en la fase tardía del frame (LateUpdate).
+    /// Garantiza que todas las clases de lógica que lean en Update hayan podido capturar los eventos
+    /// de pulsación instantánea antes de ser reseteados a falso.
     /// </summary>
     private void LateUpdate()
     {

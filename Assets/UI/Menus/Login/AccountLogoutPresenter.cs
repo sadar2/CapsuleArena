@@ -11,22 +11,22 @@ namespace CapsuleArena.UI.Menus.Login
 {
     /// <summary>
     /// =================================================================================================
-    /// PROPÃ“SITO:
-    /// Controlador del menÃº y botÃ³n de cierre de sesiÃ³n (Logout) en el menÃº principal (Fase 8.3.7).
+    /// PROPÓSITO:
+    /// Controlador del menú y botón de cierre de sesión (Logout) en el menú principal (Fase 8.3.7).
     /// Permite al jugador salir voluntariamente de su cuenta autenticada:
-    /// - En Scene_MainMenu, pulsar la tecla Escape o hacer clic en DisconnectButton muestra/oculta el botÃ³n "Cerrar sesiÃ³n".
-    /// - Al presionar "Cerrar sesiÃ³n", envÃ­a la revocaciÃ³n a POST /auth/logout en el backend.
+    /// - En Scene_MainMenu, pulsar la tecla Escape o hacer clic en DisconnectButton muestra/oculta el botón "Cerrar sesión".
+    /// - Al presionar "Cerrar sesión", envía la revocación a POST /auth/logout en el backend.
     /// - Limpia las credenciales en memoria y disco (AuthSession.Instance.SignOut()), registra feedback y
-    ///   carga inmediatamente la escena de inicio de sesiÃ³n (Scene_Login).
+    ///   carga inmediatamente la escena de inicio de sesión (Scene_Login).
     ///
-    /// DÃ“NDE SE COLOCA (UNITY):
+    /// DÓNDE SE COLOCA (UNITY):
     /// Singleton persistente en el GameObject "AccountLogoutPresenter" (DontDestroyOnLoad).
-    /// Construye su propio Canvas de interfaz (AccountLogoutCanvas, sortingOrder 5500) en tiempo de diseÃ±o o ejecuciÃ³n.
+    /// Construye su propio Canvas de interfaz (AccountLogoutCanvas, sortingOrder 5500) en tiempo de diseño o ejecución.
     ///
     /// DEPENDENCIAS E INSPECTOR:
-    /// - loginSceneName: Nombre de la escena de autenticaciÃ³n ("Scene_Login").
-    /// - mainMenuSceneName: Nombre de la escena de menÃº principal ("Scene_MainMenu").
-    /// - logoutHttpWaitSeconds: Tiempo mÃ¡ximo de espera para la respuesta HTTP antes de forzar el cierre local.
+    /// - loginSceneName: Nombre de la escena de autenticación ("Scene_Login").
+    /// - mainMenuSceneName: Nombre de la escena de menú principal ("Scene_MainMenu").
+    /// - logoutHttpWaitSeconds: Tiempo máximo de espera para la respuesta HTTP antes de forzar el cierre local.
     /// =================================================================================================
     /// </summary>
     public sealed class AccountLogoutPresenter : MonoBehaviour
@@ -88,7 +88,7 @@ namespace CapsuleArena.UI.Menus.Login
             TryWireDisconnectButton();
         }
 
-        /// <summary>Escucha la tecla Escape en el menÃº principal para alternar la visibilidad del botÃ³n de logout.</summary>
+        /// <summary>Escucha la tecla Escape en el menú principal para alternar la visibilidad del botón de logout.</summary>
         private void Update()
         {
             bool inMainMenu = SceneManager.GetActiveScene().name == mainMenuSceneName;
@@ -113,7 +113,7 @@ namespace CapsuleArena.UI.Menus.Login
                 ToggleMenu();
         }
 
-        /// <summary>Alterna la visibilidad del botÃ³n de cierre de sesiÃ³n.</summary>
+        /// <summary>Alterna la visibilidad del botón de cierre de sesión.</summary>
         public void ToggleMenu()
         {
             bool inMainMenu = SceneManager.GetActiveScene().name == mainMenuSceneName;
@@ -171,7 +171,7 @@ namespace CapsuleArena.UI.Menus.Login
             }
         }
 
-        /// <summary>Manejador invocado al pulsar el botÃ³n de cierre de sesiÃ³n.</summary>
+        /// <summary>Manejador invocado al pulsar el botón de cierre de sesión.</summary>
         public void LogoutClicked()
         {
             if (_busy)
@@ -180,7 +180,7 @@ namespace CapsuleArena.UI.Menus.Login
         }
 
         /// <summary>
-        /// Corrutina que envÃ­a la peticiÃ³n POST /auth/logout, limpia la sesiÃ³n local y redirige a Scene_Login.
+        /// Corrutina que envía la petición POST /auth/logout, limpia la sesión local y redirige a Scene_Login.
         /// </summary>
         private IEnumerator LogoutRoutine()
         {
@@ -224,7 +224,7 @@ namespace CapsuleArena.UI.Menus.Login
                 SceneManager.LoadScene(loginSceneName);
         }
 
-        /// <summary>Crea el botÃ³n y Canvas de Logout de forma dinÃ¡mica en tiempo de ejecuciÃ³n.</summary>
+        /// <summary>Crea el botón y Canvas de Logout de forma dinámica en tiempo de ejecución.</summary>
         private void BuildButton()
         {
             if (FindFirstObjectByType<EventSystem>() == null)

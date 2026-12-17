@@ -6,17 +6,17 @@ using UnityEngine;
 namespace CapsuleArena.Core.Match.Results.Persistence
 {
     /// <summary>
-    /// PROPÃ“SITO:
+    /// PROPÓSITO:
     /// Repositorio de persistencia local en disco con arquitectura offline-first.
     /// Almacena cada acta de partido (<see cref="MatchRecord"/>) en un archivo JSON individual
-    /// dentro de la ruta segura de datos persistentes de la aplicaciÃ³n:
+    /// dentro de la ruta segura de datos persistentes de la aplicación:
     /// <c>Application.persistentDataPath/matches/{matchId}.json</c>.
-    /// Ofrece mÃ©todos para salvar, consultar por identificador y listar el historial ordenado
-    /// por fecha de creaciÃ³n mÃ¡s reciente.
+    /// Ofrece métodos para salvar, consultar por identificador y listar el historial ordenado
+    /// por fecha de creación más reciente.
     ///
-    /// DÃ“NDE SE COLOCA (UNITY):
+    /// DÓNDE SE COLOCA (UNITY):
     /// Clase de servicio de persistencia. Instanciada por <see cref="Runtime.MatchEndCoordinator"/>
-    /// y paneles de historial del menÃº principal.
+    /// y paneles de historial del menú principal.
     /// </summary>
     public sealed class MatchFileRepository : IMatchRepository
     {
@@ -57,10 +57,10 @@ namespace CapsuleArena.Core.Match.Results.Persistence
         }
 
         /// <summary>
-        /// Lee todos los archivos JSON del directorio de partidos, los ordena por fecha de modificaciÃ³n
-        /// mÃ¡s reciente y retorna la lista de actas deserializadas hasta alcanzar el lÃ­mite indicado.
+        /// Lee todos los archivos JSON del directorio de partidos, los ordena por fecha de modificación
+        /// más reciente y retorna la lista de actas deserializadas hasta alcanzar el límite indicado.
         /// </summary>
-        /// <param name="limit">NÃºmero mÃ¡ximo de registros a recuperar.</param>
+        /// <param name="limit">Número máximo de registros a recuperar.</param>
         public IReadOnlyList<MatchRecord> LoadAll(int limit = 100)
         {
             EnsureDir();

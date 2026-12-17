@@ -3,16 +3,16 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 /// <summary>
-/// PROPÃ“SITO:
-/// Permite arrastrar un perifÃ©rico de control (Teclado o Mando) desde la paleta central
+/// PROPÓSITO:
+/// Permite arrastrar un periférico de control (Teclado o Mando) desde la paleta central
 /// hasta los slots de los jugadores (InputSlot). Crea un clon visual flotante ("ghost")
 /// mientras se arrastra y gestiona el bloqueo de raycasts para permitir el evento Drop.
 /// 
-/// DÃ“NDE SE COLOCA (UNITY):
+/// DÓNDE SE COLOCA (UNITY):
 /// Se coloca en los iconos de la paleta en PanelInputSelection ("KeyboardIcon", "GamepadIcon").
 /// 
 /// DEPENDENCIAS E INSPECTOR:
-/// - deviceType: Tipo de perifÃ©rico que representa este icono arrastrable.
+/// - deviceType: Tipo de periférico que representa este icono arrastrable.
 /// - ghostScale / ghostAlpha: Escala y opacidad del clon visual que sigue al cursor durante el arrastre.
 /// - CanvasGroup: Requerido para alternar interactividad y permitir que los raycasts pasen al slot receptor.
 /// </summary>
@@ -51,7 +51,7 @@ public class DraggableDeviceIcon : MonoBehaviour, IBeginDragHandler, IDragHandle
 
     /// <summary>
     /// Activa o desactiva la capacidad de arrastre del icono y ajusta su color de tinte.
-    /// Invocado por InputSelectionController cuando un dispositivo (ej. Teclado) ya estÃ¡ agotado.
+    /// Invocado por InputSelectionController cuando un dispositivo (ej. Teclado) ya está agotado.
     /// </summary>
     public void SetInteractable(bool interactable, Color tint)
     {
@@ -78,7 +78,7 @@ public class DraggableDeviceIcon : MonoBehaviour, IBeginDragHandler, IDragHandle
     }
 
     /// <summary>
-    /// Actualiza la posiciÃ³n del fantasma siguiendo el cursor del ratÃ³n o el dedo.
+    /// Actualiza la posición del fantasma siguiendo el cursor del ratón o el dedo.
     /// </summary>
     public void OnDrag(PointerEventData eventData)
     {
@@ -96,7 +96,7 @@ public class DraggableDeviceIcon : MonoBehaviour, IBeginDragHandler, IDragHandle
     }
 
     /// <summary>
-    /// NotificaciÃ³n explÃ­cita invocada por InputSlot tras un Drop exitoso para limpiar el fantasma.
+    /// Notificación explícita invocada por InputSlot tras un Drop exitoso para limpiar el fantasma.
     /// </summary>
     public void NotifyDropped()
     {
@@ -105,7 +105,7 @@ public class DraggableDeviceIcon : MonoBehaviour, IBeginDragHandler, IDragHandle
     }
 
     /// <summary>
-    /// Instancia una copia visual temporal del icono como hijo directo del Canvas raÃ­z.
+    /// Instancia una copia visual temporal del icono como hijo directo del Canvas raíz.
     /// </summary>
     private void CreateGhost()
     {

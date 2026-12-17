@@ -15,21 +15,21 @@ using UnityEngine.UI;
 namespace CapsuleArena.UI.Networking
 {
     /// <summary>
-    /// PROPÃ“SITO:
+    /// PROPÓSITO:
     /// Controlador central de la pantalla de informe de final de partido (PanelReportEndGame).
     /// Se preserva entre escenas (DontDestroyOnLoad) para presentarse al concluir el encuentro
-    /// (tras la cinemÃ¡tica de Game Over y la fanfarria de fin de juego).
-    /// Muestra el resultado global (fondo y coronas/churros segÃºn victoria o empate), marcador
+    /// (tras la cinemática de Game Over y la fanfarria de fin de juego).
+    /// Muestra el resultado global (fondo y coronas/churros según victoria o empate), marcador
     /// de goles por equipo y desglose por jugador (consultando el Roster de OnlinePreMatchService),
-    /// y gestiona el chat post-partida sincronizado en red y el retorno ordenado al menÃº principal.
+    /// y gestiona el chat post-partida sincronizado en red y el retorno ordenado al menú principal.
     /// 
-    /// DÃ“NDE SE COLOCA (UNITY):
+    /// DÓNDE SE COLOCA (UNITY):
     /// Se adjunta al GameObject "PanelReportEndGame" en Scene_MainMenu o al GameObject auxiliar
-    /// "OnlineMatchReportEndPanel" generado dinÃ¡micamente con DontDestroyOnLoad.
+    /// "OnlineMatchReportEndPanel" generado dinámicamente con DontDestroyOnLoad.
     /// 
     /// DEPENDENCIAS E INSPECTOR:
-    /// - panelRoot: GameObject raÃ­z del panel de reporte de partido.
-    /// - backgroundImage / teamAImage / teamBImage: Componentes grÃ¡ficos para fondo e insignias.
+    /// - panelRoot: GameObject raíz del panel de reporte de partido.
+    /// - backgroundImage / teamAImage / teamBImage: Componentes gráficos para fondo e insignias.
     /// - MatchReportUiAssets: ScriptableObject con las texturas y coronas.
     /// - OnlinePreMatchService: Proveedor del roster de jugadores y sus nombres.
     /// - NetworkMatchBootstrapOnline: Canal de transporte RPC para el chat post-partida.
@@ -97,9 +97,9 @@ namespace CapsuleArena.UI.Networking
         private const string HelperObjectName = "OnlineMatchReportEndPanel";
         private const string PanelObjectName = "PanelReportEndGame";
 
-        /// <summary>GameObject raÃ­z del panel de reporte.</summary>
+        /// <summary>GameObject raíz del panel de reporte.</summary>
         public GameObject PanelRoot => panelRoot;
-        /// <summary>Indica si el panel de reporte estÃ¡ actualmente abierto y visible.</summary>
+        /// <summary>Indica si el panel de reporte está actualmente abierto y visible.</summary>
         public bool IsOpen => _open && panelRoot != null && panelRoot.activeInHierarchy;
 
         /// <summary>
@@ -266,7 +266,7 @@ namespace CapsuleArena.UI.Networking
         }
 
         /// <summary>
-        /// Asocia el GameObject contenedor y re-conecta la jerarquÃ­a de UI.
+        /// Asocia el GameObject contenedor y re-conecta la jerarquía de UI.
         /// </summary>
         public void BindPanelRoot(GameObject root)
         {
@@ -505,7 +505,7 @@ namespace CapsuleArena.UI.Networking
         }
 
         /// <summary>
-        /// Asigna el sprite de fondo temÃ¡tico para victoria o empate.
+        /// Asigna el sprite de fondo temático para victoria o empate.
         /// </summary>
         private void ApplyBackgroundForResult(bool draw)
         {
@@ -537,7 +537,7 @@ namespace CapsuleArena.UI.Networking
         }
 
         /// <summary>
-        /// Aplica la insignia visual (corona, perdedor o churro) al grÃ¡fico de cada equipo.
+        /// Aplica la insignia visual (corona, perdedor o churro) al gráfico de cada equipo.
         /// </summary>
         private void ApplyTeamResultIcon(Graphic graphic, bool draw, bool winner)
         {
@@ -696,7 +696,7 @@ namespace CapsuleArena.UI.Networking
         }
 
         /// <summary>
-        /// Cierra el reporte, reproduce la mÃºsica de menÃº y orquesta la salida de la partida.
+        /// Cierra el reporte, reproduce la música de menú y orquesta la salida de la partida.
         /// </summary>
         private void CloseAndReturnToMenu()
         {

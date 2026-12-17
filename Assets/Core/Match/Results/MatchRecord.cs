@@ -4,19 +4,19 @@ using UnityEngine;
 namespace CapsuleArena.Core.Match.Results
 {
     /// <summary>
-    /// Motivo por el cual concluyÃ³ el partido.
+    /// Motivo por el cual concluyó el partido.
     /// </summary>
     public enum MatchEndReason
     {
-        /// <summary>El tiempo reglamentario del partido expirÃ³.</summary>
+        /// <summary>El tiempo reglamentario del partido expiró.</summary>
         TimeExpired,
-        /// <summary>Uno o ambos jugadores abandonaron voluntariamente al menÃº principal.</summary>
+        /// <summary>Uno o ambos jugadores abandonaron voluntariamente al menú principal.</summary>
         ExitToMenu,
-        /// <summary>PÃ©rdida de conexiÃ³n o caÃ­da de red.</summary>
+        /// <summary>Pérdida de conexión o caída de red.</summary>
         Disconnect,
-        /// <summary>RendiciÃ³n declarada.</summary>
+        /// <summary>Rendición declarada.</summary>
         Forfeit,
-        /// <summary>TerminaciÃ³n forzada por el administrador del servidor.</summary>
+        /// <summary>Terminación forzada por el administrador del servidor.</summary>
         AdminTerminate
     }
 
@@ -29,19 +29,19 @@ namespace CapsuleArena.Core.Match.Results
         TeamA,
         /// <summary>Victoria del Equipo B (Naranja).</summary>
         TeamB,
-        /// <summary>Empate tÃ©cnico en el marcador.</summary>
+        /// <summary>Empate técnico en el marcador.</summary>
         Draw
     }
 
     /// <summary>
-    /// PROPÃ“SITO:
+    /// PROPÓSITO:
     /// Acta inmutable de resultado de partido.
-    /// DiseÃ±ada para serializaciÃ³n y persistencia local sin conexiÃ³n (JSON offline-first)
-    /// y posterior sincronizaciÃ³n con las APIs del backend web.
-    /// Almacena identificadores Ãºnicos (GUID y cÃ³digo corto de 8 caracteres), fechas UTC ISO 8601,
-    /// modalidad y arena jugada, marcador final de goles, equipo ganador y flags de clasificaciÃ³n.
+    /// Diseñada para serialización y persistencia local sin conexión (JSON offline-first)
+    /// y posterior sincronización con las APIs del backend web.
+    /// Almacena identificadores únicos (GUID y código corto de 8 caracteres), fechas UTC ISO 8601,
+    /// modalidad y arena jugada, marcador final de goles, equipo ganador y flags de clasificación.
     ///
-    /// DÃ“NDE SE COLOCA (UNITY):
+    /// DÓNDE SE COLOCA (UNITY):
     /// Clase de datos pura serializable (POCO / DTO). No es un componente MonoBehaviour.
     /// </summary>
     [Serializable]
@@ -75,14 +75,14 @@ namespace CapsuleArena.Core.Match.Results
         [SerializeField] private string remoteId;
 
         // ---- Public getters (no setters) ----
-        /// <summary>Identificador Ãºnico global del partido (GUID en formato hexadecimal de 32 caracteres).</summary>
+        /// <summary>Identificador único global del partido (GUID en formato hexadecimal de 32 caracteres).</summary>
         public string MatchId => matchId;
-        /// <summary>CÃ³digo alfanumÃ©rico amigable de 8 caracteres derivado del GUID para visualizaciÃ³n en UI.</summary>
+        /// <summary>Código alfanumérico amigable de 8 caracteres derivado del GUID para visualización en UI.</summary>
         public string MatchCode => matchCode;
-        /// <summary>Fecha y hora de creaciÃ³n en formato ISO 8601 UTC.</summary>
+        /// <summary>Fecha y hora de creación en formato ISO 8601 UTC.</summary>
         public string CreatedAtUtcIso => createdAtUtcIso;
 
-        /// <summary>Tipo de sesiÃ³n ("Local" u "Online").</summary>
+        /// <summary>Tipo de sesión ("Local" u "Online").</summary>
         public string SessionType => sessionType;
         /// <summary>Modalidad de partido ("OneVsOne", "TwoVsTwo").</summary>
         public string Mode => mode;
@@ -90,10 +90,10 @@ namespace CapsuleArena.Core.Match.Results
         public string ArenaId => arenaId;
         /// <summary>Nombre de la escena de Unity cargada.</summary>
         public string ArenaScene => arenaScene;
-        /// <summary>DuraciÃ³n programada del partido en minutos.</summary>
+        /// <summary>Duración programada del partido en minutos.</summary>
         public int DurationMinutes => durationMinutes;
 
-        /// <summary>Causa de terminaciÃ³n del encuentro.</summary>
+        /// <summary>Causa de terminación del encuentro.</summary>
         public MatchEndReason EndReason => endReason;
         /// <summary>Goles marcados por el Equipo A.</summary>
         public int TeamAScore => teamAScore;
@@ -103,8 +103,8 @@ namespace CapsuleArena.Core.Match.Results
         public MatchWinner Winner => winner;
 
         /// <summary>
-        /// Determina si el partido es vÃ¡lido para el cÃ³mputo de puntos de clasificaciÃ³n/ranking
-        /// (False si fue un abandono prematuro o desconexiÃ³n).
+        /// Determina si el partido es válido para el cómputo de puntos de clasificación/ranking
+        /// (False si fue un abandono prematuro o desconexión).
         /// </summary>
         public bool IsRanked => isRanked;
 
@@ -116,8 +116,8 @@ namespace CapsuleArena.Core.Match.Results
         private MatchRecord() { } // for JsonUtility
 
         /// <summary>
-        /// MÃ©todo de fÃ¡brica para instanciar un nuevo registro inmutable de partido:
-        /// Genera el GUID, deriva el cÃ³digo alfanumÃ©rico, calcula el ganador y estampa la hora UTC.
+        /// Método de fábrica para instanciar un nuevo registro inmutable de partido:
+        /// Genera el GUID, deriva el código alfanumérico, calcula el ganador y estampa la hora UTC.
         /// </summary>
         public static MatchRecord Create(
             string sessionType,
@@ -168,7 +168,7 @@ namespace CapsuleArena.Core.Match.Results
         }
 
         /// <summary>
-        /// Genera un cÃ³digo legible de 8 caracteres alfanumÃ©ricos mediante un hash Base32 simplificado
+        /// Genera un código legible de 8 caracteres alfanuméricos mediante un hash Base32 simplificado
         /// (omite caracteres ambiguos como 'I' y 'O').
         /// </summary>
         private static string GenerateShortCode(string guidNoDashes)

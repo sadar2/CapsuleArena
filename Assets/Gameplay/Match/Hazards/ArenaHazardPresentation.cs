@@ -7,26 +7,26 @@ using UnityEngine.UI;
 namespace Gameplay.Match.Hazards
 {
     /// <summary>
-    /// PROPÃ“SITO:
-    /// Gestor responsable de la presentaciÃ³n visual, avisos en la interfaz (HUD) y ambientaciÃ³n acÃºstica
+    /// PROPÓSITO:
+    /// Gestor responsable de la presentación visual, avisos en la interfaz (HUD) y ambientación acústica
     /// de todos los peligros ambientales de la arena en tiempo real:
-    /// - Banner textual superior (<see cref="alertText"/>) que anuncia avisos preventivos ("Â¡CUIDADO!...")
-    ///   y estados en vigor para peligros Ãºnicos, activables y de pelota.
-    /// - ReproducciÃ³n de clips acÃºsticos de advertencia (<see cref="warningClip"/>).
-    /// - ActivaciÃ³n o instanciaciÃ³n procedural en tiempo de ejecuciÃ³n de props del escenario:
-    ///   agua con shader URP y cÃ¡mara de reflexiÃ³n para la inundaciÃ³n ("Hazard_Water"),
-    ///   tinte de suelo para la pista de hielo ("Hazard_IceTint"), partÃ­culas de nieve adosadas a las cÃ¡maras ("Hazard_Snow")
+    /// - Banner textual superior (<see cref="alertText"/>) que anuncia avisos preventivos ("¡CUIDADO!...")
+    ///   y estados en vigor para peligros únicos, activables y de pelota.
+    /// - Reproducción de clips acústicos de advertencia (<see cref="warningClip"/>).
+    /// - Activación o instanciación procedural en tiempo de ejecución de props del escenario:
+    ///   agua con shader URP y cámara de reflexión para la inundación ("Hazard_Water"),
+    ///   tinte de suelo para la pista de hielo ("Hazard_IceTint"), partículas de nieve adosadas a las cámaras ("Hazard_Snow")
     ///   y grietas de rocas para el terremoto ("Hazard_Stones").
-    /// - Efectos volumÃ©tricos y sonido en bucle de rÃ¡fagas de viento lateral (<see cref="EnsureWindFx"/>, <see cref="OrientWindFx"/>).
+    /// - Efectos volumétricos y sonido en bucle de ráfagas de viento lateral (<see cref="EnsureWindFx"/>, <see cref="OrientWindFx"/>).
     /// - Pausa sincronizada del audio ambiental durante interrupciones de partido.
     ///
-    /// DÃ“NDE SE COLOCA (UNITY):
+    /// DÓNDE SE COLOCA (UNITY):
     /// En el GameObject "MatchSystems" o en el gestor de arena de las escenas de partido ("SceneOnlineMatch", "Training2players").
     ///
     /// DEPENDENCIAS E INSPECTOR:
     /// - <see cref="alertText"/>: Componente de texto para los mensajes de alerta (se autogenera si es null).
     /// - <see cref="audioSource"/> y <see cref="warningClip"/>: Emisor de audio para alertas.
-    /// - <see cref="HazardVfxCatalog"/>: CatÃ¡logo de prefabs, shaders y clips de viento/agua.
+    /// - <see cref="HazardVfxCatalog"/>: Catálogo de prefabs, shaders y clips de viento/agua.
     /// </summary>
     public sealed class ArenaHazardPresentation : MonoBehaviour
     {
@@ -64,8 +64,8 @@ namespace Gameplay.Match.Hazards
         }
 
         /// <summary>
-        /// Comprueba en cada fotograma si es necesario instanciar la nieve en cÃ¡maras,
-        /// actualiza la rotaciÃ³n de los emisores de viento hacia la direcciÃ³n calculada
+        /// Comprueba en cada fotograma si es necesario instanciar la nieve en cámaras,
+        /// actualiza la rotación de los emisores de viento hacia la dirección calculada
         /// y modula la pausa del audio.
         /// </summary>
         private void Update()
@@ -85,7 +85,7 @@ namespace Gameplay.Match.Hazards
 
         /// <summary>
         /// Reacciona a modificaciones en <see cref="ArenaHazardRuntime"/>: actualiza el texto de advertencia,
-        /// reproduce sonido si ingresÃ³ en fase de warning y conmuta visuales de tema y viento.
+        /// reproduce sonido si ingresó en fase de warning y conmuta visuales de tema y viento.
         /// </summary>
         private void HandleChanged()
         {
@@ -104,7 +104,7 @@ namespace Gameplay.Match.Hazards
         }
 
         /// <summary>
-        /// Concatena los mensajes de advertencia o activaciÃ³n para los tres canales de peligro en un Ãºnico string legible.
+        /// Concatena los mensajes de advertencia o activación para los tres canales de peligro en un único string legible.
         /// </summary>
         private static string BuildMessage()
         {
@@ -165,7 +165,7 @@ namespace Gameplay.Match.Hazards
         }
 
         /// <summary>
-        /// Aplica los cambios visuales sobre la jerarquÃ­a de la arena activa: activa o desactiva
+        /// Aplica los cambios visuales sobre la jerarquía de la arena activa: activa o desactiva
         /// las grietas de piedras, el plano de hielo, el plano de agua y modula la nieve y overlay azulado.
         /// </summary>
         private void ApplyThemeVisuals()
@@ -211,8 +211,8 @@ namespace Gameplay.Match.Hazards
         }
 
         /// <summary>
-        /// Garantiza la existencia de los componentes visuales de apoyo (agua, tinte de hielo, nieve en cÃ¡maras)
-        /// creÃ¡ndolos procedimentalmente si el tema instanciado carece de ellos en su prefab.
+        /// Garantiza la existencia de los componentes visuales de apoyo (agua, tinte de hielo, nieve en cámaras)
+        /// creándolos procedimentalmente si el tema instanciado carece de ellos en su prefab.
         /// </summary>
         private void EnsureRuntimeVisuals(Transform root)
         {
@@ -247,7 +247,7 @@ namespace Gameplay.Match.Hazards
         }
 
         /// <summary>
-        /// Instancia el plano de agua para la inundaciÃ³n a partir del prefab en catÃ¡logo o un plano procedimental URP.
+        /// Instancia el plano de agua para la inundación a partir del prefab en catálogo o un plano procedimental URP.
         /// </summary>
         private static void CreateWater(Transform root)
         {
@@ -345,7 +345,7 @@ namespace Gameplay.Match.Hazards
         }
 
         /// <summary>
-        /// Acopla un sistema de partÃ­culas de nieve volumÃ©trica delante de cada cÃ¡mara activa en la escena.
+        /// Acopla un sistema de partículas de nieve volumétrica delante de cada cámara activa en la escena.
         /// </summary>
         private void CreateCameraSnow()
         {
@@ -383,7 +383,7 @@ namespace Gameplay.Match.Hazards
         }
 
         /// <summary>
-        /// Activa o detiene los efectos visuales y el bucle de sonido de las rÃ¡fagas de viento.
+        /// Activa o detiene los efectos visuales y el bucle de sonido de las ráfagas de viento.
         /// </summary>
         private void SetWindActive(bool on)
         {
@@ -420,7 +420,7 @@ namespace Gameplay.Match.Hazards
         }
 
         /// <summary>
-        /// Instancia la red de prefabs emisores de partÃ­culas de viento procedentes del catÃ¡logo <see cref="HazardVfxCatalog"/>.
+        /// Instancia la red de prefabs emisores de partículas de viento procedentes del catálogo <see cref="HazardVfxCatalog"/>.
         /// </summary>
         private void EnsureWindFx()
         {
@@ -473,7 +473,7 @@ namespace Gameplay.Match.Hazards
         }
 
         /// <summary>
-        /// Alinea la rotaciÃ³n del contenedor de viento hacia el vector director obtenido en <see cref="ArenaHazardGameplay.WindDirection"/>.
+        /// Alinea la rotación del contenedor de viento hacia el vector director obtenido en <see cref="ArenaHazardGameplay.WindDirection"/>.
         /// </summary>
         private void OrientWindFx()
         {
@@ -566,7 +566,7 @@ namespace Gameplay.Match.Hazards
         }
 
         /// <summary>
-        /// Genera procedimentalmente el Canvas y los componentes de texto para las alertas si no estÃ¡n configurados en el Inspector.
+        /// Genera procedimentalmente el Canvas y los componentes de texto para las alertas si no están configurados en el Inspector.
         /// </summary>
         private void EnsureUi()
         {

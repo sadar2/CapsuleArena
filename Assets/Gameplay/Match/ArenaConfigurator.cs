@@ -3,20 +3,20 @@
 namespace Gameplay.Match
 {
     /// <summary>
-    /// PROPÃ“SITO:
-    /// Gestor responsable de adaptar la geometrÃ­a fÃ­sica, muros de contenciÃ³n y porterÃ­as del estadio
-    /// en funciÃ³n de la modalidad de partido activa (<see cref="MatchMode.OneVsOne"/> o <see cref="MatchMode.TwoVsTwo"/>).
+    /// PROPÓSITO:
+    /// Gestor responsable de adaptar la geometría física, muros de contención y porterías del estadio
+    /// en función de la modalidad de partido activa (<see cref="MatchMode.OneVsOne"/> o <see cref="MatchMode.TwoVsTwo"/>).
     /// Activa o desactiva los conjuntos de GameObjects respectivos y calcula con <see cref="TryGetPlayRect"/>
-    /// el rectÃ¡ngulo perimetral interior jugable en coordenadas XZ que utiliza <see cref="Player.PlayerPlayAreaBounds"/>
+    /// el rectángulo perimetral interior jugable en coordenadas XZ que utiliza <see cref="Player.PlayerPlayAreaBounds"/>
     /// para penalizar o reubicar a los jugadores que salten por encima de las paredes.
     ///
-    /// DÃ“NDE SE COLOCA (UNITY):
-    /// En el GameObject raÃ­z del tema o prefab de arena (ej. "ArenaTheme_ChineseCastle", "ArenaTheme_Ruis", etc.)
+    /// DÓNDE SE COLOCA (UNITY):
+    /// En el GameObject raíz del tema o prefab de arena (ej. "ArenaTheme_ChineseCastle", "ArenaTheme_Ruis", etc.)
     /// dentro de las escenas de partido ("SceneOnlineMatch", "Training2players", etc.).
     ///
     /// DEPENDENCIAS E INSPECTOR:
-    /// - <see cref="scenario1v1"/> / <see cref="scenario2v2"/>: RaÃ­ces de muros y colisionadores para 1v1 y 2v2.
-    /// - <see cref="goals1v1"/> / <see cref="goals2v2"/>: RaÃ­ces de estructuras de porterÃ­as para cada formato.
+    /// - <see cref="scenario1v1"/> / <see cref="scenario2v2"/>: Raíces de muros y colisionadores para 1v1 y 2v2.
+    /// - <see cref="goals1v1"/> / <see cref="goals2v2"/>: Raíces de estructuras de porterías para cada formato.
     /// - <see cref="outerRing"/>: Anillo o grada exterior opcional para estadios grandes de 2v2.
     /// </summary>
     public class ArenaConfigurator : MonoBehaviour
@@ -38,7 +38,7 @@ namespace Gameplay.Match
         [SerializeField] private GameObject outerRing; // opcional
 
         /// <summary>
-        /// Activa los GameObjects de escenario y porterÃ­as correspondientes a la modalidad indicada,
+        /// Activa los GameObjects de escenario y porterías correspondientes a la modalidad indicada,
         /// desactivando los de la modalidad opuesta.
         /// </summary>
         /// <param name="mode">Modalidad de partido a aplicar (1vs1 o 2vs2).</param>
@@ -56,15 +56,15 @@ namespace Gameplay.Match
         }
 
         /// <summary>
-        /// Calcula el rectÃ¡ngulo XZ interior del campo activo (1v1 / 2v2) a partir de los colliders
-        /// de las paredes perimetrales. Quien sobrepase estas cotas se considera fuera de lÃ­mites.
+        /// Calcula el rectángulo XZ interior del campo activo (1v1 / 2v2) a partir de los colliders
+        /// de las paredes perimetrales. Quien sobrepase estas cotas se considera fuera de límites.
         /// Aplica un margen de seguridad interno (pad) para anticipar colisiones de salida.
         /// </summary>
-        /// <param name="minX">Cota mÃ­nima en el eje X.</param>
-        /// <param name="maxX">Cota mÃ¡xima en el eje X.</param>
-        /// <param name="minZ">Cota mÃ­nima en el eje Z.</param>
-        /// <param name="maxZ">Cota mÃ¡xima en el eje Z.</param>
-        /// <returns>True si se pudo encapsular al menos un collider y las cotas son vÃ¡lidas; False en caso contrario.</returns>
+        /// <param name="minX">Cota mínima en el eje X.</param>
+        /// <param name="maxX">Cota máxima en el eje X.</param>
+        /// <param name="minZ">Cota mínima en el eje Z.</param>
+        /// <param name="maxZ">Cota máxima en el eje Z.</param>
+        /// <returns>True si se pudo encapsular al menos un collider y las cotas son válidas; False en caso contrario.</returns>
         public bool TryGetPlayRect(out float minX, out float maxX, out float minZ, out float maxZ)
         {
             minX = maxX = minZ = maxZ = 0f;
@@ -120,7 +120,7 @@ namespace Gameplay.Match
         }
 
         /// <summary>
-        /// Aplica la configuraciÃ³n dimensional de la arena en cuanto el objeto despierta en escena.
+        /// Aplica la configuración dimensional de la arena en cuanto el objeto despierta en escena.
         /// </summary>
         private void Awake()
         {

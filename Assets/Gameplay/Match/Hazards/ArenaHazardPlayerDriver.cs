@@ -4,25 +4,25 @@ using UnityEngine.UI;
 namespace Gameplay.Match.Hazards
 {
     /// <summary>
-    /// PROPÃ“SITO:
-    /// Controlador responsable de aplicar sobre la cÃ¡psula fÃ­sica del jugador los efectos
+    /// PROPÓSITO:
+    /// Controlador responsable de aplicar sobre la cápsula física del jugador los efectos
     /// derivados de los peligros ambientales activos:
     /// - Gravedad adicional en <see cref="FixedUpdate"/> para simular baja gravedad sobre su Rigidbody.
-    /// - DetecciÃ³n de tropiezo y caÃ­da por terremoto (<see cref="UniqueScenarioHazard.Rocks"/>),
+    /// - Detección de tropiezo y caída por terremoto (<see cref="UniqueScenarioHazard.Rocks"/>),
     ///   evaluando probabilidades al saltar (<see cref="TryTripOnJumpTakeoff"/>), al aterrizar (<see cref="TryTripOnLanding"/>)
-    ///   o periÃ³dicamente mientras permanece en el suelo (<see cref="TryRockTrip"/>).
-    /// - Derribo fÃ­sico: tumba la cÃ¡psula 90 grados, congela controles y otorga inmunidad (<see cref="IsImmune"/>)
-    ///   para evitar caÃ­das recursivas mientras el avatar ya estÃ¡ derribado.
-    /// - Efecto de ceguera o fogonazo rojizo en cÃ¡mara (<see cref="FlashFire"/>) si es golpeado por una pelota de fuego.
+    ///   o periódicamente mientras permanece en el suelo (<see cref="TryRockTrip"/>).
+    /// - Derribo físico: tumba la cápsula 90 grados, congela controles y otorga inmunidad (<see cref="IsImmune"/>)
+    ///   para evitar caídas recursivas mientras el avatar ya está derribado.
+    /// - Efecto de ceguera o fogonazo rojizo en cámara (<see cref="FlashFire"/>) si es golpeado por una pelota de fuego.
     ///
-    /// DÃ“NDE SE COLOCA (UNITY):
+    /// DÓNDE SE COLOCA (UNITY):
     /// Adjunto al GameObject del jugador (requiere <see cref="Rigidbody"/>) en los prefabs "Player_A" y "Player_B".
     ///
     /// DEPENDENCIAS:
     /// - <see cref="Rigidbody"/> y <see cref="PlayerJump"/> del avatar.
     /// - <see cref="PlayerTeam"/> para comprobar ventaja en el marcador e incrementar la probabilidad si va ganando.
     /// - <see cref="ArenaHazardDirector.Tuning"/> para leer duraciones y porcentajes.
-    /// - <see cref="CapsuleArena.Core.Audio.SfxService"/> para reproducir sonidos de caÃ­da.
+    /// - <see cref="CapsuleArena.Core.Audio.SfxService"/> para reproducir sonidos de caída.
     /// </summary>
     [RequireComponent(typeof(Rigidbody))]
     public sealed class ArenaHazardPlayerDriver : MonoBehaviour
@@ -40,11 +40,11 @@ namespace Gameplay.Match.Hazards
         private Image _fireOverlay;
         private float _fireUntil;
 
-        /// <summary>Indica si el jugador se encuentra actualmente tumbado en el suelo como consecuencia de una caÃ­da.</summary>
+        /// <summary>Indica si el jugador se encuentra actualmente tumbado en el suelo como consecuencia de una caída.</summary>
         public bool IsKnockedDown => _knockedDown && Time.time < _knockUntil;
 
         /// <summary>
-        /// Determina si el jugador es inmune a nuevas caÃ­das (mientras estÃ¡ caÃ­do o durante el tiempo de gracia posterior).
+        /// Determina si el jugador es inmune a nuevas caídas (mientras está caído o durante el tiempo de gracia posterior).
         /// </summary>
         public bool IsImmune => _knockedDown || (Time.time < _knockUntil) || (Time.time < _immuneUntil);
 
@@ -82,7 +82,7 @@ namespace Gameplay.Match.Hazards
         }
 
         /// <summary>
-        /// En cada paso de fÃ­sicas, mantiene el estado de derribo si procede o aplica gravedad extra y chequeos de tropiezo.
+        /// En cada paso de físicas, mantiene el estado de derribo si procede o aplica gravedad extra y chequeos de tropiezo.
         /// </summary>
         private void FixedUpdate()
         {
@@ -109,7 +109,7 @@ namespace Gameplay.Match.Hazards
         }
 
         /// <summary>
-        /// Modula la opacidad y fade out del overlay rojizo de ceguera por fuego sobre la cÃ¡mara.
+        /// Modula la opacidad y fade out del overlay rojizo de ceguera por fuego sobre la cámara.
         /// </summary>
         private void Update()
         {
@@ -131,7 +131,7 @@ namespace Gameplay.Match.Hazards
         }
 
         /// <summary>
-        /// Dispara el efecto de flash de fuego en la pantalla del jugador durante el nÃºmero de segundos especificado.
+        /// Dispara el efecto de flash de fuego en la pantalla del jugador durante el número de segundos especificado.
         /// </summary>
         /// <param name="seconds">Tiempo de permanencia del fogonazo.</param>
         public void FlashFire(float seconds)
@@ -141,10 +141,10 @@ namespace Gameplay.Match.Hazards
         }
 
         /// <summary>
-        /// EvalÃºa la probabilidad (ej. 34%) de tropezar y caer justo en el instante de despegar para saltar.
+        /// Evalúa la probabilidad (ej. 34%) de tropezar y caer justo en el instante de despegar para saltar.
         /// Si cae, cancela el salto, reproduce sonido de impacto y activa el derribo.
         /// </summary>
-        /// <returns>True si el jugador tropezÃ³ y debe cancelarse el salto; False si salta con Ã©xito.</returns>
+        /// <returns>True si el jugador tropezó y debe cancelarse el salto; False si salta con éxito.</returns>
         public bool TryTripOnJumpTakeoff()
         {
             if (ArenaHazardRuntime.Unique != UniqueScenarioHazard.Rocks || ArenaHazardRuntime.UniqueWarning)
@@ -166,7 +166,7 @@ namespace Gameplay.Match.Hazards
         }
 
         /// <summary>
-        /// EvalÃºa la probabilidad de tropezar justo al aterrizar tras un salto si el terremoto sigue activo.
+        /// Evalúa la probabilidad de tropezar justo al aterrizar tras un salto si el terremoto sigue activo.
         /// </summary>
         public void TryTripOnLanding()
         {
@@ -186,7 +186,7 @@ namespace Gameplay.Match.Hazards
         }
 
         /// <summary>
-        /// ComprobaciÃ³n periÃ³dica de tropiezo para un jugador que camina o permanece sobre el suelo.
+        /// Comprobación periódica de tropiezo para un jugador que camina o permanece sobre el suelo.
         /// Incrementa la probabilidad rampa cada segundo que el avatar aguanta sin caer.
         /// </summary>
         private void TryRockTrip(ArenaHazardDirector.Tuning t)
@@ -219,10 +219,10 @@ namespace Gameplay.Match.Hazards
 
         /// <summary>
         /// Inicia el estado de derribo:
-        /// 1. Tumba la cÃ¡psula 90 grados horizontalmente sobre el suelo.
+        /// 1. Tumba la cápsula 90 grados horizontalmente sobre el suelo.
         /// 2. Cancela velocidades inerciales del Rigidbody.
-        /// 3. Congela la rotaciÃ³n en el eje Y.
-        /// 4. Establece la marca de tiempo de finalizaciÃ³n.
+        /// 3. Congela la rotación en el eje Y.
+        /// 4. Establece la marca de tiempo de finalización.
         /// </summary>
         private void BeginKnockdown(ArenaHazardDirector.Tuning t)
         {
@@ -252,7 +252,7 @@ namespace Gameplay.Match.Hazards
         }
 
         /// <summary>
-        /// Mantiene la rotaciÃ³n derribada de la cÃ¡psula durante la duraciÃ³n del derribo.
+        /// Mantiene la rotación derribada de la cápsula durante la duración del derribo.
         /// Al expirar el tiempo, llama a <see cref="EndKnockdown"/>.
         /// </summary>
         private void TickKnockdown()
@@ -275,7 +275,7 @@ namespace Gameplay.Match.Hazards
         }
 
         /// <summary>
-        /// Restaura al jugador a la posiciÃ³n vertical erguida, restaura constraints fÃ­sicos
+        /// Restaura al jugador a la posición vertical erguida, restaura constraints físicos
         /// y otorga un periodo de inmunidad transitorio para incorporarse sin caer de nuevo.
         /// </summary>
         private void EndKnockdown()
@@ -308,7 +308,7 @@ namespace Gameplay.Match.Hazards
         }
 
         /// <summary>
-        /// Crea dinÃ¡micamente el Canvas y la imagen en pantalla fija para el fogonazo de fuego si aÃºn no existe.
+        /// Crea dinámicamente el Canvas y la imagen en pantalla fija para el fogonazo de fuego si aún no existe.
         /// </summary>
         private void EnsureFireOverlay()
         {

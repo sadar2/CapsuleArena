@@ -5,18 +5,18 @@ using CapsuleArena.Core.GameLoop.Pause;
 namespace CapsuleArena.Core.Input.Session
 {
     /// <summary>
-    /// PROPÃ“SITO:
-    /// Gestor de captura de entrada a nivel de sesiÃ³n para alternar la pausa del juego.
+    /// PROPÓSITO:
+    /// Gestor de captura de entrada a nivel de sesión para alternar la pausa del juego.
     /// Soporta tanto acciones configuradas del nuevo Input System (<see cref="InputActionReference"/>)
-    /// como sondeo directo por teclado (tecla Escape) y gamepad (botÃ³n Start) para garantizar operatividad
+    /// como sondeo directo por teclado (tecla Escape) y gamepad (botón Start) para garantizar operatividad
     /// en escenas donde no se hayan cableado las referencias de acciones en el Inspector.
     ///
-    /// DÃ“NDE SE COLOCA (UNITY):
-    /// En el mismo GameObject que <see cref="LocalPauseController"/> o en el gestor de input de sesiÃ³n.
+    /// DÓNDE SE COLOCA (UNITY):
+    /// En el mismo GameObject que <see cref="LocalPauseController"/> o en el gestor de input de sesión.
     ///
     /// DEPENDENCIAS E INSPECTOR:
     /// - <see cref="pauseController"/>: Referencia al controlador de pausa de la escena.
-    /// - <see cref="pauseAction"/>: AcciÃ³n opcional del Input Action Asset.
+    /// - <see cref="pauseAction"/>: Acción opcional del Input Action Asset.
     /// </summary>
     public sealed class SessionPauseInputHandler : MonoBehaviour
     {
@@ -29,7 +29,7 @@ namespace CapsuleArena.Core.Input.Session
         [SerializeField] private InputActionReference pauseAction;
 
         /// <summary>
-        /// Localiza automÃ¡ticamente el LocalPauseController en el GameObject o en la escena.
+        /// Localiza automáticamente el LocalPauseController en el GameObject o en la escena.
         /// </summary>
         private void Awake()
         {
@@ -40,7 +40,7 @@ namespace CapsuleArena.Core.Input.Session
         }
 
         /// <summary>
-        /// Suscribe y habilita la acciÃ³n del Input System si fue asignada en el Inspector.
+        /// Suscribe y habilita la acción del Input System si fue asignada en el Inspector.
         /// </summary>
         private void OnEnable()
         {
@@ -52,7 +52,7 @@ namespace CapsuleArena.Core.Input.Session
         }
 
         /// <summary>
-        /// Desvincula y deshabilita la acciÃ³n al desactivar el componente.
+        /// Desvincula y deshabilita la acción al desactivar el componente.
         /// </summary>
         private void OnDisable()
         {
@@ -64,7 +64,7 @@ namespace CapsuleArena.Core.Input.Session
         }
 
         /// <summary>
-        /// Sondeo manual de teclado (Escape) y mando (Start) si no se configurÃ³ una acciÃ³n enlazada.
+        /// Sondeo manual de teclado (Escape) y mando (Start) si no se configuró una acción enlazada.
         /// </summary>
         private void Update()
         {
@@ -83,7 +83,7 @@ namespace CapsuleArena.Core.Input.Session
         }
 
         /// <summary>
-        /// Callback ejecutado cuando la acciÃ³n del Input System es activada.
+        /// Callback ejecutado cuando la acción del Input System es activada.
         /// </summary>
         private void OnPausePerformed(InputAction.CallbackContext ctx)
         {

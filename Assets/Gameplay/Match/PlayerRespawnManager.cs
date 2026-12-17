@@ -6,16 +6,16 @@ using CapsuleArena.Core.Networking.Runtime;
 namespace Gameplay.Match
 {
     /// <summary>
-    /// PROPÃ“SITO:
+    /// PROPÓSITO:
     /// Gestor centralizado de teletransporte y reposicionamiento de jugadores para saques iniciales,
-    /// saques neutrales tras gol y caÃ­das al vacÃ­o.
+    /// saques neutrales tras gol y caídas al vacío.
     /// Resuelve de forma autoritativa:
-    /// 1. Puntos de spawn segÃºn equipo (<see cref="Team.TeamA"/> vs <see cref="Team.TeamB"/>) y slot competitivo.
-    /// 2. OrientaciÃ³n angular hacia el centro de la arena (<see cref="ResolveSpawnFacing"/>).
-    /// 3. Reseteo de velocidades fÃ­sicas cinemÃ¡ticas en los Rigidbodies de los jugadores.
-    /// 4. SincronizaciÃ³n y reseteo de orientaciÃ³n de las cÃ¡maras locales (<see cref="NotifyLocalCameraReset"/>).
+    /// 1. Puntos de spawn según equipo (<see cref="Team.TeamA"/> vs <see cref="Team.TeamB"/>) y slot competitivo.
+    /// 2. Orientación angular hacia el centro de la arena (<see cref="ResolveSpawnFacing"/>).
+    /// 3. Reseteo de velocidades físicas cinemáticas en los Rigidbodies de los jugadores.
+    /// 4. Sincronización y reseteo de orientación de las cámaras locales (<see cref="NotifyLocalCameraReset"/>).
     ///
-    /// DÃ“NDE SE COLOCA (UNITY):
+    /// DÓNDE SE COLOCA (UNITY):
     /// Adjunto al GameObject de control de arena o gestor de partido en la escena activa.
     /// </summary>
     public class PlayerRespawnManager : MonoBehaviour
@@ -297,7 +297,7 @@ namespace Gameplay.Match
         }
 
         /// <summary>
-        /// Reposiciona a un jugador individual (por ejemplo, tras caer al vacÃ­o).
+        /// Reposiciona a un jugador individual (por ejemplo, tras caer al vacío).
         /// </summary>
         public void RespawnPlayer(PlayerTeam pt)
         {

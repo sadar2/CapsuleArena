@@ -6,24 +6,24 @@ namespace CapsuleArena.UI.Menus.Pause
 {
     /// <summary>
     /// =================================================================================================
-    /// PROPÃ“SITO:
-    /// Presentador de interfaz de usuario del menÃº de pausa durante las partidas (locales y online).
+    /// PROPÓSITO:
+    /// Presentador de interfaz de usuario del menú de pausa durante las partidas (locales y online).
     /// Se suscribe a los eventos OnPaused y OnResumed emitidos por LocalPauseController para mostrar u
-    /// ocultar el Canvas del menÃº de pausa:
-    /// - BotÃ³n Continuar (btnContinue): Invoca LocalPauseController.Resume().
-    /// - BotÃ³n Abandonar / Salir (btnExit): Notifica la salida y delega la ejecuciÃ³n en ExitToMenuHandler.ExitToMenu().
+    /// ocultar el Canvas del menú de pausa:
+    /// - Botón Continuar (btnContinue): Invoca LocalPauseController.Resume().
+    /// - Botón Abandonar / Salir (btnExit): Notifica la salida y delega la ejecución en ExitToMenuHandler.ExitToMenu().
     ///   En partidas locales restaura el timeScale, mientras que en online invoca la salida ordenada del Relay/Lobby.
     ///
-    /// DÃ“NDE SE COLOCA (UNITY):
+    /// DÓNDE SE COLOCA (UNITY):
     /// Se adjunta al GameObject de interfaz de pausa en las escenas de juego (LocalMatch, OnlineMatch).
-    /// Admite configuraciÃ³n en tiempo de diseÃ±o o inyecciÃ³n en runtime mediante WireRuntime() desde
+    /// Admite configuración en tiempo de diseño o inyección en runtime mediante WireRuntime() desde
     /// OnlineMatchPauseBootstrap.
     ///
     /// DEPENDENCIAS E INSPECTOR:
-    /// - pauseController: Instancia de LocalPauseController que gobierna la lÃ³gica de pausa.
-    /// - rootCanvas: GameObject raÃ­z del panel de pausa que se activa/desactiva.
+    /// - pauseController: Instancia de LocalPauseController que gobierna la lógica de pausa.
+    /// - rootCanvas: GameObject raíz del panel de pausa que se activa/desactiva.
     /// - btnContinue, btnExit, btnSettings: Botones interactivos de la interfaz.
-    /// - exitHandler: Instancia de ExitToMenuHandler para retornar al menÃº principal.
+    /// - exitHandler: Instancia de ExitToMenuHandler para retornar al menú principal.
     /// =================================================================================================
     /// </summary>
     public sealed class PauseMenuPresenter : MonoBehaviour
@@ -72,7 +72,7 @@ namespace CapsuleArena.UI.Menus.Pause
         }
 
         /// <summary>
-        /// InyecciÃ³n y cableado de dependencias en tiempo de ejecuciÃ³n utilizado por OnlineMatchPauseBootstrap.
+        /// Inyección y cableado de dependencias en tiempo de ejecución utilizado por OnlineMatchPauseBootstrap.
         /// </summary>
         public void WireRuntime(
             LocalPauseController pause,

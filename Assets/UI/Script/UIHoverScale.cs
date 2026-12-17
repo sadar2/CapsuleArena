@@ -3,22 +3,22 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 /// <summary>
-/// PROPÃ“SITO:
-/// Proporciona retroalimentaciÃ³n visual interactiva (hover y presiÃ³n) para elementos UI
+/// PROPÓSITO:
+/// Proporciona retroalimentación visual interactiva (hover y presión) para elementos UI
 /// que posean un componente Graphic (Image o RawImage). Al pasar el cursor por encima (hover),
 /// interpola la escala suavemente hacia un factor ampliado. Al retirar el cursor, vuelve al
 /// tamaño original. Al mantener pulsado (press), aplica un tinte oscuro y lo retira al soltar,
 /// sin pisar el color de selección que otros paneles cambian en runtime.
 /// 
-/// DÃ“NDE SE COLOCA (UNITY):
-/// Se adjunta directamente a cualquier elemento grÃ¡fico interactivo de la interfaz (botones,
-/// pestaÃ±as, iconos) en los Canvas de menÃºs.
+/// DÓNDE SE COLOCA (UNITY):
+/// Se adjunta directamente a cualquier elemento gráfico interactivo de la interfaz (botones,
+/// pestañas, iconos) en los Canvas de menús.
 /// 
 /// DEPENDENCIAS E INSPECTOR:
 /// - Graphic: Requiere un componente derivado de Graphic (Image o RawImage) en el mismo GameObject.
-/// - scaleMultiplier: Factor de escala al pasar el ratÃ³n (por defecto 1.2x).
-/// - scaleSpeed: Velocidad de interpolaciÃ³n Lerp para el cambio de tamaÃ±o.
-/// - pressedTint: Color de atenuaciÃ³n al presionar el elemento.
+/// - scaleMultiplier: Factor de escala al pasar el ratón (por defecto 1.2x).
+/// - scaleSpeed: Velocidad de interpolación Lerp para el cambio de tamaño.
+/// - pressedTint: Color de atenuación al presionar el elemento.
 /// </summary>
 public class UIHoverScaleAndPressTintLegacy : MonoBehaviour,
     IPointerEnterHandler,
@@ -44,7 +44,7 @@ public class UIHoverScaleAndPressTintLegacy : MonoBehaviour,
     private bool ready;
 
     /// <summary>
-    /// Cachea el componente grÃ¡fico y almacena la escala y color iniciales.
+    /// Cachea el componente gráfico y almacena la escala y color iniciales.
     /// Si no existe un Graphic, deshabilita el componente para prevenir errores.
     /// </summary>
     private void Awake()

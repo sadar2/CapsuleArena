@@ -7,26 +7,26 @@ using CapsuleArena.UI.Networking;
 using CapsuleArena.Core.Platform;
 
 /// <summary>
-/// PROPÃ“SITO:
-/// Orquestador del flujo de selecciÃ³n y creaciÃ³n de partidas dentro de PanelGameCreation.
+/// PROPÓSITO:
+/// Orquestador del flujo de selección y creación de partidas dentro de PanelGameCreation.
 /// Permite al jugador alternar y elegir modalidades (1vsComputer, 1vs1 Local, 1vs1 Online, 2vs2 Online),
-/// gestionando restricciones por plataforma (ej. 1vs1 Local deshabilitado en tÃ¡ctil segÃºn Fase 13.2/13.3,
-/// y 1vsComputer deshabilitado para todos temporalmente). Conduce a la selecciÃ³n de perifÃ©ricos locales
+/// gestionando restricciones por plataforma (ej. 1vs1 Local deshabilitado en táctil según Fase 13.2/13.3,
+/// y 1vsComputer deshabilitado para todos temporalmente). Conduce a la selección de periféricos locales
 /// (PanelInputSelection) o a las salas multijugador online (OnlineRoomPanelController).
 /// 
-/// DÃ“NDE SE COLOCA (UNITY):
-/// Se coloca en el GameObject "PanelGameCreation" dentro de la jerarquÃ­a de UI de la escena de menÃº.
+/// DÓNDE SE COLOCA (UNITY):
+/// Se coloca en el GameObject "PanelGameCreation" dentro de la jerarquía de UI de la escena de menú.
 /// 
 /// DEPENDENCIAS E INSPECTOR:
-/// - uiRoot: Transform raÃ­z de bÃºsqueda (usualmente el propio PanelGameCreation).
-/// - onlineRoomPanelController: Referencia al panel de gestiÃ³n de salas multijugador online.
-/// - ModeOptionClick: Componentes auxiliares creados o vinculados sobre las imÃ¡genes de cada modo.
-/// - MobilePlay: Consulta estÃ¡tica para detectar si la plataforma es mÃ³vil o tÃ¡ctil.
+/// - uiRoot: Transform raíz de búsqueda (usualmente el propio PanelGameCreation).
+/// - onlineRoomPanelController: Referencia al panel de gestión de salas multijugador online.
+/// - ModeOptionClick: Componentes auxiliares creados o vinculados sobre las imágenes de cada modo.
+/// - MobilePlay: Consulta estática para detectar si la plataforma es móvil o táctil.
 /// </summary>
 public class MatchCreationController : MonoBehaviour
 {
     /// <summary>
-    /// Tipos de partida seleccionables desde el menÃº de creaciÃ³n.
+    /// Tipos de partida seleccionables desde el menú de creación.
     /// </summary>
     public enum MatchMode
     {
@@ -110,8 +110,8 @@ public class MatchCreationController : MonoBehaviour
 
     /// <summary>
     /// Resuelve las referencias a los subpaneles, botones y opciones de modo.
-    /// Aplica las reglas de deshabilitaciÃ³n de plataformas (1vsComputer desactivado globalmente,
-    /// 1vs1 Local desactivado exclusivamente en tÃ¡ctil/mÃ³vil).
+    /// Aplica las reglas de deshabilitación de plataformas (1vsComputer desactivado globalmente,
+    /// 1vs1 Local desactivado exclusivamente en táctil/móvil).
     /// </summary>
     private void Awake()
     {
@@ -129,7 +129,7 @@ public class MatchCreationController : MonoBehaviour
         panelLocal = FindGO(panelLocalName, errorIfMissing: true);
         panelOnline = FindGO(panelOnlineName, errorIfMissing: true);
 
-        // Localizar OnlineRoomPanelController si no estÃ¡ asignado en Inspector
+        // Localizar OnlineRoomPanelController si no está asignado en Inspector
         if (onlineRoomPanelController == null)
         {
             var panelOnlineRoomGO = FindGO(panelOnlineRoomName, errorIfMissing: false);
@@ -177,11 +177,11 @@ public class MatchCreationController : MonoBehaviour
         WireInputSelectionReturnButton();
 
         // Opciones de modo:
-        // 1vsComputer: Desactivado y en gris para todos (Windows y Android) hasta despuÃ©s del TFG
+        // 1vsComputer: Desactivado y en gris para todos (Windows y Android) hasta después del TFG
         DisableOptionElement(img1vComputerName);
         opt1vComputer = null;
 
-        // 1vs1 Local: Desactivado y en gris SOLO en Android / MÃ³vil (Fase 13.2)
+        // 1vs1 Local: Desactivado y en gris SOLO en Android / Móvil (Fase 13.2)
         if (MobilePlay.IsTouchPlay)
         {
             DisableOptionElement(imgLocal1v1Name);
@@ -199,7 +199,7 @@ public class MatchCreationController : MonoBehaviour
     }
 
     /// <summary>
-    /// Restablece el estado de selecciÃ³n a ninguno, oculta paneles secundarios y desactiva el botÃ³n de creaciÃ³n.
+    /// Restablece el estado de selección a ninguno, oculta paneles secundarios y desactiva el botón de creación.
     /// </summary>
     public void ResetState()
     {
@@ -229,7 +229,7 @@ public class MatchCreationController : MonoBehaviour
 
     /// <summary>
     /// Invocado por un ModeOptionClick al pulsar sobre una imagen de modo.
-    /// Valida que el modo estÃ© habilitado y abre el panel correspondiente si procede.
+    /// Valida que el modo esté habilitado y abre el panel correspondiente si procede.
     /// </summary>
     /// <param name="mode">Modo de juego seleccionado.</param>
     internal void NotifySelected(MatchMode mode)
@@ -666,7 +666,7 @@ public class MatchCreationController : MonoBehaviour
     }
 
     /// <summary>
-    /// BÃºsqueda recursiva en profundidad por nombre de Transform.
+    /// Búsqueda recursiva en profundidad por nombre de Transform.
     /// </summary>
     private static Transform FindTransformDeep(Transform root, string targetName)
     {

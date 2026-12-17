@@ -3,14 +3,14 @@
 namespace Gameplay.Match
 {
     /// <summary>
-    /// PROPÃ“SITO:
-    /// Componente auxiliar de desarrollo y pruebas rÃ¡pidas en el Editor de Unity.
+    /// PROPÓSITO:
+    /// Componente auxiliar de desarrollo y pruebas rápidas en el Editor de Unity.
     /// Permite forzar en el evento <see cref="Awake"/> el modo de juego en <see cref="MatchRuntime.Mode"/>
-    /// a 1vs1 o 2vs2 sin necesidad de iniciar la partida desde los menÃºs de navegaciÃ³n.
-    /// Es suprimido y desactivado automÃ¡ticamente por los bootstraps en ejecuciones de producciÃ³n.
+    /// a 1vs1 o 2vs2 sin necesidad de iniciar la partida desde los menús de navegación.
+    /// Es suprimido y desactivado automáticamente por los bootstraps en ejecuciones de producción.
     ///
-    /// DÃ“NDE SE COLOCA (UNITY):
-    /// En cualquier GameObject de prueba rÃ¡pida en escenas de desarrollo (ej. "DevSetup" o "ArenaTheme_*").
+    /// DÓNDE SE COLOCA (UNITY):
+    /// En cualquier GameObject de prueba rápida en escenas de desarrollo (ej. "DevSetup" o "ArenaTheme_*").
     /// </summary>
     public class MatchModeSelector : MonoBehaviour
     {

@@ -12,47 +12,47 @@ namespace CapsuleArena.Core.Auth
 {
     /// <summary>
     /// =================================================================================================
-    /// PROPÃ“SITO:
-    /// Cliente WebSocket en tiempo real encargado de gestionar la sesiÃ³n concurrente Ãºnica del jugador
+    /// PROPÓSITO:
+    /// Cliente WebSocket en tiempo real encargado de gestionar la sesión concurrente única del jugador
     /// en la ruta /ws del backend Node.js (Fase 8.2 y 8.3.5).
     /// 
-    /// PROTOCOLO DE SESIÃ“N ÃšNICA:
-    /// 1. ConexiÃ³n a /ws y espera del mensaje "connected" del servidor.
-    /// 2. AutenticaciÃ³n inmediata enviando trama { "type": "auth", "token": "..." }.
-    /// 3. Espera de confirmaciÃ³n "auth_ok".
-    /// 4. Mantenimiento del socket con ping/pong automÃ¡tico en ClientWebSocket.
-    /// 5. DesafÃ­o de concurrencia: Si se intenta iniciar sesiÃ³n con la misma cuenta desde otro dispositivo,
+    /// PROTOCOLO DE SESIÓN ÚNICA:
+    /// 1. Conexión a /ws y espera del mensaje "connected" del servidor.
+    /// 2. Autenticación inmediata enviando trama { "type": "auth", "token": "..." }.
+    /// 3. Espera de confirmación "auth_ok".
+    /// 4. Mantenimiento del socket con ping/pong automático en ClientWebSocket.
+    /// 5. Desafío de concurrencia: Si se intenta iniciar sesión con la misma cuenta desde otro dispositivo,
     ///    el backend emite "session_challenge". El usuario puede aceptar o rechazar la transferencia.
-    /// 6. SustituciÃ³n de sesiÃ³n: Si se acepta la transferencia o vence el temporizador, el backend envÃ­a
-    ///    "session_replaced" o cierra el socket con cÃ³digo 4001, provocando el cierre forzado de sesiÃ³n (SignOut)
-    ///    y la redirecciÃ³n automÃ¡tica a la escena de autenticaciÃ³n (Scene_Login).
+    /// 6. Sustitución de sesión: Si se acepta la transferencia o vence el temporizador, el backend envía
+    ///    "session_replaced" o cierra el socket con código 4001, provocando el cierre forzado de sesión (SignOut)
+    ///    y la redirección automática a la escena de autenticación (Scene_Login).
     ///
-    /// DÃ“NDE SE COLOCA (UNITY):
-    /// Se adjunta al GameObject global "AccountSessionWebSocket" creado dinÃ¡micamente mediante EnsureInstance()
+    /// DÓNDE SE COLOCA (UNITY):
+    /// Se adjunta al GameObject global "AccountSessionWebSocket" creado dinámicamente mediante EnsureInstance()
     /// o presente en la escena de arranque. Permanece activo entre escenas mediante DontDestroyOnLoad.
     ///
     /// DEPENDENCIAS E INSPECTOR:
-    /// - BackendConfig: Para obtener la URL completa WebSocket (ws:// o wss://) y el tiempo lÃ­mite.
-    /// - LanSelfSignedTls: Para omitir la validaciÃ³n estricta de certificados en conexiones WSS en red local.
+    /// - BackendConfig: Para obtener la URL completa WebSocket (ws:// o wss://) y el tiempo límite.
+    /// - LanSelfSignedTls: Para omitir la validación estricta de certificados en conexiones WSS en red local.
     /// - AuthSession: Para ejecutar SignOut() al recibir session_replaced.
-    /// - AuthFeedback: Para registrar el mensaje que se mostrarÃ¡ al jugador al regresar a Scene_Login.
+    /// - AuthFeedback: Para registrar el mensaje que se mostrará al jugador al regresar a Scene_Login.
     /// =================================================================================================
     /// </summary>
     public sealed class AccountSessionWebSocketClient : MonoBehaviour
     {
-        /// <summary>CÃ³digo de cierre personalizado utilizado por el backend al transferir la sesiÃ³n a otro cliente.</summary>
+        /// <summary>Código de cierre personalizado utilizado por el backend al transferir la sesión a otro cliente.</summary>
         public const int SessionReplacedCloseCode = 4001;
 
         /// <summary>Instancia singleton accesible globalmente en el juego.</summary>
         public static AccountSessionWebSocketClient Instance { get; private set; }
 
-        /// <summary>Indica si el socket se encuentra actualmente conectado y autenticado con Ã©xito ante el backend.</summary>
+        /// <summary>Indica si el socket se encuentra actualmente conectado y autenticado con éxito ante el backend.</summary>
         public bool IsAuthenticatedSocket { get; private set; }
 
         /// <summary>Evento disparado cuando otro dispositivo solicita acceder con esta misma cuenta.</summary>
         public event Action<AccountWsMessage> OnSessionChallenge;
 
-        /// <summary>Evento disparado cuando la sesiÃ³n de este cliente ha sido revocada por apertura en otro cliente.</summary>
+        /// <summary>Evento disparado cuando la sesión de este cliente ha sido revocada por apertura en otro cliente.</summary>
         public event Action OnSessionReplaced;
 
         private BackendConfig _config;
@@ -66,7 +66,7 @@ namespace CapsuleArena.Core.Auth
         private bool _handlingReplace;
 
         /// <summary>
-        /// Garantiza la existencia del singleton en la escena, creÃ¡ndolo como GameObject raÃ­z si fuese necesario.
+        /// Garantiza la existencia del singleton en la escena, creándolo como GameObject raíz si fuese necesario.
         /// </summary>
         /// <returns>La instancia de AccountSessionWebSocketClient.</returns>
         public static AccountSessionWebSocketClient EnsureInstance()
@@ -79,7 +79,7 @@ namespace CapsuleArena.Core.Auth
         }
 
         /// <summary>
-        /// Inicializa el singleton, garantiza la persistencia entre cargas de escena y carga la configuraciÃ³n de red.
+        /// Inicializa el singleton, garantiza la persistencia entre cargas de escena y carga la configuración de red.
         /// </summary>
         private void Awake()
         {
@@ -96,7 +96,7 @@ namespace CapsuleArena.Core.Auth
         }
 
         /// <summary>
-        /// Limpia recursos y asegura la desconexiÃ³n del socket al destruirse el componente.
+        /// Limpia recursos y asegura la desconexión del socket al destruirse el componente.
         /// </summary>
         private void OnDestroy()
         {
@@ -106,10 +106,10 @@ namespace CapsuleArena.Core.Auth
         }
 
         /// <summary>
-        /// Inicia la secuencia de conexiÃ³n y autenticaciÃ³n con el servidor WebSocket utilizando el token de sesiÃ³n.
+        /// Inicia la secuencia de conexión y autenticación con el servidor WebSocket utilizando el token de sesión.
         /// </summary>
-        /// <param name="token">Token opaco de sesiÃ³n obtenido tras el login HTTP.</param>
-        /// <param name="onDone">Callback con Ã©xito o fallo y mensaje explicativo.</param>
+        /// <param name="token">Token opaco de sesión obtenido tras el login HTTP.</param>
+        /// <param name="onDone">Callback con éxito o fallo y mensaje explicativo.</param>
         public void ConnectAuthenticated(string token, Action<bool, string> onDone)
         {
             AuthTrace.Info($"WS connect requested token={AuthTrace.MaskToken(token)}");
@@ -117,7 +117,7 @@ namespace CapsuleArena.Core.Auth
         }
 
         /// <summary>
-        /// Cierra la conexiÃ³n del WebSocket de sesiÃ³n Ãºnica de forma ordenada o forzosa.
+        /// Cierra la conexión del WebSocket de sesión única de forma ordenada o forzosa.
         /// </summary>
         public void Disconnect()
         {
@@ -125,9 +125,9 @@ namespace CapsuleArena.Core.Auth
         }
 
         /// <summary>
-        /// EnvÃ­a la decisiÃ³n del usuario frente a un desafÃ­o de concurrencia (aceptar o rechazar el inicio de sesiÃ³n del otro dispositivo).
+        /// Envía la decisión del usuario frente a un desafío de concurrencia (aceptar o rechazar el inicio de sesión del otro dispositivo).
         /// </summary>
-        /// <param name="challengeId">Identificador del desafÃ­o recibido.</param>
+        /// <param name="challengeId">Identificador del desafío recibido.</param>
         /// <param name="accept">True si se acepta desconectar este cliente; False si se rechaza la solicitud externa.</param>
         public void SendChallengeResponse(string challengeId, bool accept)
         {
@@ -142,7 +142,7 @@ namespace CapsuleArena.Core.Auth
         }
 
         /// <summary>
-        /// Corrutina de Unity que orquesta la conexiÃ³n asÃ­ncrona en un hilo secundario y monitoriza su tiempo lÃ­mite.
+        /// Corrutina de Unity que orquesta la conexión asíncrona en un hilo secundario y monitoriza su tiempo límite.
         /// </summary>
         private IEnumerator ConnectRoutine(string token, Action<bool, string> onDone)
         {
@@ -207,8 +207,8 @@ namespace CapsuleArena.Core.Auth
         }
 
         /// <summary>
-        /// Realiza las operaciones asÃ­ncronas de conexiÃ³n de socket, lectura del mensaje 'connected',
-        /// transmisiÃ³n de credenciales y confirmaciÃ³n 'auth_ok' en segundo plano.
+        /// Realiza las operaciones asíncronas de conexión de socket, lectura del mensaje 'connected',
+        /// transmisión de credenciales y confirmación 'auth_ok' en segundo plano.
         /// </summary>
         private async Task ConnectAndAuthAsync(string url, string token, CancellationToken ct)
         {
@@ -314,7 +314,7 @@ namespace CapsuleArena.Core.Auth
         }
 
         /// <summary>
-        /// EnvÃ­a una trama de texto JSON sobre el socket abierto de forma segura frente a concurrencia.
+        /// Envía una trama de texto JSON sobre el socket abierto de forma segura frente a concurrencia.
         /// </summary>
         private async Task SendTextAsync(string json)
         {
@@ -338,7 +338,7 @@ namespace CapsuleArena.Core.Auth
         }
 
         /// <summary>
-        /// Procesa periÃ³dicamente en el hilo principal las tramas y eventos encolados desde los hilos de red.
+        /// Procesa periódicamente en el hilo principal las tramas y eventos encolados desde los hilos de red.
         /// </summary>
         private void Update()
         {
@@ -347,7 +347,7 @@ namespace CapsuleArena.Core.Auth
         }
 
         /// <summary>
-        /// Deserializa y despacha los mensajes entrantes hacia los manejadores de desafÃ­os o de cierre de sesiÃ³n.
+        /// Deserializa y despacha los mensajes entrantes hacia los manejadores de desafíos o de cierre de sesión.
         /// </summary>
         private void HandleIncoming(string item)
         {
@@ -391,7 +391,7 @@ namespace CapsuleArena.Core.Auth
         }
 
         /// <summary>
-        /// EvalÃºa si el cÃ³digo o motivo de cierre del socket corresponde a una sustituciÃ³n forzada de sesiÃ³n.
+        /// Evalúa si el código o motivo de cierre del socket corresponde a una sustitución forzada de sesión.
         /// </summary>
         private void HandleClose(int code, string reason)
         {
@@ -402,7 +402,7 @@ namespace CapsuleArena.Core.Auth
 
         /// <summary>
         /// Ejecuta las acciones necesarias cuando la cuenta ha sido abierta en otro dispositivo:
-        /// Notifica observadores, registra feedback pendiente, cierra la sesiÃ³n en memoria y redirige a Scene_Login.
+        /// Notifica observadores, registra feedback pendiente, cierra la sesión en memoria y redirige a Scene_Login.
         /// </summary>
         private void HandleSessionReplaced()
         {
@@ -426,7 +426,7 @@ namespace CapsuleArena.Core.Auth
         }
 
         /// <summary>
-        /// Cancela tareas asÃ­ncronas, aborta el socket y libera los descriptores de red.
+        /// Cancela tareas asíncronas, aborta el socket y libera los descriptores de red.
         /// </summary>
         private void DisconnectInternal()
         {

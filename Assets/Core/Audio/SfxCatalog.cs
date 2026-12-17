@@ -4,24 +4,24 @@ namespace CapsuleArena.Core.Audio
 {
     /// <summary>
     /// =================================================================================================
-    /// PROPÃ“SITO:
-    /// CatÃ¡logo de recursos de efectos de sonido (ScriptableObject) que centraliza todos los clips de audio
-    /// de acciones fÃ­sicas, combate y eventos de interfaz del juego CapsuleArena.
+    /// PROPÓSITO:
+    /// Catálogo de recursos de efectos de sonido (ScriptableObject) que centraliza todos los clips de audio
+    /// de acciones físicas, combate y eventos de interfaz del juego CapsuleArena.
     ///
-    /// DÃ“NDE SE COLOCA (UNITY):
+    /// DÓNDE SE COLOCA (UNITY):
     /// Se almacena como un asset en "Assets/Resources/SfxCatalog.asset".
     /// Se carga en runtime mediante SfxCatalog.Load() usando Resources.Load.
     ///
     /// DEPENDENCIAS E INSPECTOR:
     /// - quickHit: Golpe flojo (clic izquierdo).
     /// - strongHit: Golpe cargado fuerte.
-    /// - snap: Clic de interacciÃ³n sobre botones de interfaz.
+    /// - snap: Clic de interacción sobre botones de interfaz.
     /// - endGame: Sting triunfal de Game Over (5s) antes del reporte de fin de partido.
-    /// - fall: CaÃ­da del jugador ante grietas y terremotos en el castillo chino.
-    /// - dash: Desplazamiento rÃ¡pido lateral.
+    /// - fall: Caída del jugador ante grietas y terremotos en el castillo chino.
+    /// - dash: Desplazamiento rápido lateral.
     /// - jump: Salto del jugador.
     /// - run / walk: Sonidos de pasos.
-    /// - manHit / womanHit: Arreglos de voces de impacto diferenciadas segÃºn el color de cÃ¡psula (rojo/amarillo vs azul/verde).
+    /// - manHit / womanHit: Arreglos de voces de impacto diferenciadas según el color de cápsula (rojo/amarillo vs azul/verde).
     /// =================================================================================================
     /// </summary>
     [CreateAssetMenu(fileName = "SfxCatalog", menuName = "CapsuleArena/Audio/SFX Catalog")]
@@ -69,7 +69,7 @@ namespace CapsuleArena.Core.Audio
         /// <summary>
         /// Carga el asset SfxCatalog desde la carpeta Resources.
         /// </summary>
-        /// <returns>La instancia del catÃ¡logo cargado, o null si no se encuentra.</returns>
+        /// <returns>La instancia del catálogo cargado, o null si no se encuentra.</returns>
         public static SfxCatalog Load()
         {
             return Resources.Load<SfxCatalog>("SfxCatalog");

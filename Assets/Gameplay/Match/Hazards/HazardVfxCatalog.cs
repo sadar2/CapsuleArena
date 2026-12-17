@@ -3,19 +3,19 @@
 namespace Gameplay.Match.Hazards
 {
     /// <summary>
-    /// PROPÃ“SITO:
-    /// ScriptableObject catÃ¡logo centralizado de efectos visuales (partÃ­culas, overlays, materiales y texturas)
+    /// PROPÓSITO:
+    /// ScriptableObject catálogo centralizado de efectos visuales (partículas, overlays, materiales y texturas)
     /// y clips de audio asociados a los peligros ambientales y modificadores de pelota del juego.
-    /// Contiene los prefabs de humo y polvo de impacto, materiales para la pelota (estÃ¡ndar, metÃ¡lica, bomba, fuego),
-    /// efectos de viento, shaders y cÃ¡maras de agua para la inundaciÃ³n, y partÃ­culas y sonido de detonaciÃ³n de bomba.
+    /// Contiene los prefabs de humo y polvo de impacto, materiales para la pelota (estándar, metálica, bomba, fuego),
+    /// efectos de viento, shaders y cámaras de agua para la inundación, y partículas y sonido de detonación de bomba.
     ///
-    /// DÃ“NDE SE COLOCA (UNITY):
+    /// DÓNDE SE COLOCA (UNITY):
     /// Como asset en `Assets/Resources/HazardVfxCatalog.asset`.
-    /// Se crea o edita desde el menÃº contextual `CapsuleArena/Hazards/VFX Catalog`.
+    /// Se crea o edita desde el menú contextual `CapsuleArena/Hazards/VFX Catalog`.
     ///
     /// DEPENDENCIAS:
-    /// - Consumido sÃ­ncronamente por <see cref="ArenaHazardBallDriver"/> y <see cref="ArenaHazardPresentation"/>
-    ///   mediante el mÃ©todo estÃ¡tico <see cref="Load"/>.
+    /// - Consumido síncronamente por <see cref="ArenaHazardBallDriver"/> y <see cref="ArenaHazardPresentation"/>
+    ///   mediante el método estático <see cref="Load"/>.
     /// </summary>
     [CreateAssetMenu(fileName = "HazardVfxCatalog", menuName = "CapsuleArena/Hazards/VFX Catalog")]
     public sealed class HazardVfxCatalog : ScriptableObject
@@ -65,7 +65,7 @@ namespace Gameplay.Match.Hazards
         public Texture2D crosshair;
 
         /// <summary>
-        /// Carga sÃ­ncronamente la instancia del catÃ¡logo desde la carpeta Resources.
+        /// Carga síncronamente la instancia del catálogo desde la carpeta Resources.
         /// </summary>
         /// <returns>Instancia de <see cref="HazardVfxCatalog"/> o null si no existe.</returns>
         public static HazardVfxCatalog Load()

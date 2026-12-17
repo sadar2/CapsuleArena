@@ -3,24 +3,24 @@
 namespace CapsuleArena.Core.Profile.Models
 {
     /// <summary>
-    /// PROPÃ“SITO:
+    /// PROPÓSITO:
     /// Modelo de datos persistente del perfil de usuario (cuenta).
     /// Almacenado localmente en formato JSON bajo:
     /// <c>Application.persistentDataPath/profiles/{userId}.json</c>.
     /// Contiene:
     /// - Identidad de cuenta (<see cref="userId"/>).
-    /// - Nombre pÃºblico de jugador (<see cref="displayName"/>) Ãºnico por cuenta.
+    /// - Nombre público de jugador (<see cref="displayName"/>) único por cuenta.
     /// - Casilla activa del armario (<see cref="activeSlotIndex"/>).
-    /// - ColecciÃ³n fija de 4 casillas cosmÃ©ticas (<see cref="slots"/>).
-    /// Provee mÃ©todos de auto-reparaciÃ³n y migraciÃ³n suave (<see cref="EnsureSlotsValid"/>).
+    /// - Colección fija de 4 casillas cosméticas (<see cref="slots"/>).
+    /// Provee métodos de auto-reparación y migración suave (<see cref="EnsureSlotsValid"/>).
     ///
-    /// DÃ“NDE SE COLOCA (UNITY):
+    /// DÓNDE SE COLOCA (UNITY):
     /// Clase de datos serializable pura (DTO / POCO).
     /// </summary>
     [Serializable]
     public sealed class UserProfile
     {
-        /// <summary>NÃºmero fijo de casillas del armario del jugador.</summary>
+        /// <summary>Número fijo de casillas del armario del jugador.</summary>
         public const int SlotCount = 4;
 
         /// <summary>Identificador del modelo por defecto ("capsule_default").</summary>
@@ -30,22 +30,22 @@ namespace CapsuleArena.Core.Profile.Models
         public const int DefaultActiveSlotIndex = 0;
 
         /// <summary>
-        /// Identificador Ãºnico interno de la cuenta (obtenido de AuthSession o del backend).
+        /// Identificador único interno de la cuenta (obtenido de AuthSession o del backend).
         /// </summary>
         public string userId;
 
         /// <summary>
-        /// Nombre pÃºblico visible del jugador en salas, marcadores y partidas.
+        /// Nombre público visible del jugador en salas, marcadores y partidas.
         /// </summary>
         public string displayName;
 
         /// <summary>
-        /// Ãndice de la casilla del armario actualmente equipada (0..3).
+        /// Índice de la casilla del armario actualmente equipada (0..3).
         /// </summary>
         public int activeSlotIndex;
 
         /// <summary>
-        /// ColecciÃ³n de las 4 casillas del armario del jugador.
+        /// Colección de las 4 casillas del armario del jugador.
         /// </summary>
         public CapsuleSlotData[] slots;
 
@@ -53,7 +53,7 @@ namespace CapsuleArena.Core.Profile.Models
         /// Crea una nueva instancia de perfil con las 4 casillas pobladas con el modelo por defecto.
         /// </summary>
         /// <param name="userId">Identificador de cuenta.</param>
-        /// <param name="displayName">Nombre pÃºblico del jugador.</param>
+        /// <param name="displayName">Nombre público del jugador.</param>
         public static UserProfile CreateNew(string userId, string displayName)
         {
             var profile = new UserProfile
@@ -111,7 +111,7 @@ namespace CapsuleArena.Core.Profile.Models
                 slots = rebuilt;
             }
 
-            // Si el Ã­ndice activo es raro -> forzamos Standard (0)
+            // Si el índice activo es raro -> forzamos Standard (0)
             if (activeSlotIndex < 0 || activeSlotIndex >= SlotCount)
                 activeSlotIndex = DefaultActiveSlotIndex;
         }

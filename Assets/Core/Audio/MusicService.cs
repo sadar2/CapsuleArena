@@ -6,25 +6,25 @@ namespace CapsuleArena.Core.Audio
 {
     /// <summary>
     /// =================================================================================================
-    /// PROPÃ“SITO:
-    /// Administrador centralizado de la mÃºsica del juego (Singleton persistente con DontDestroyOnLoad).
-    /// Coordina la reproducciÃ³n de la banda sonora en bucle segÃºn la escena y contexto:
-    /// - Detecta transiciones de escena y cambia fluidamente entre temas de MenÃº y temas de Partida.
-    /// - Integra la mecÃ¡nica de "ClÃ­max de Partida": durante los Ãºltimos 30 segundos del tiempo reglamentario,
-    ///   incrementa gradualmente el pitch de la canciÃ³n (de 1.0 a 1.3 mediante una curva de aceleraciÃ³n ease-in de 3s)
-    ///   para transmitir tensiÃ³n y urgencia competitiva a los jugadores.
+    /// PROPÓSITO:
+    /// Administrador centralizado de la música del juego (Singleton persistente con DontDestroyOnLoad).
+    /// Coordina la reproducción de la banda sonora en bucle según la escena y contexto:
+    /// - Detecta transiciones de escena y cambia fluidamente entre temas de Menú y temas de Partida.
+    /// - Integra la mecánica de "Clímax de Partida": durante los últimos 30 segundos del tiempo reglamentario,
+    ///   incrementa gradualmente el pitch de la canción (de 1.0 a 1.3 mediante una curva de aceleración ease-in de 3s)
+    ///   para transmitir tensión y urgencia competitiva a los jugadores.
     /// - Respeta el volumen maestro fijado en AudioSettingsStore y la preferencia de silencio en PlayerPrefs.
     /// - Instancia o inicializa concurrentemente el subsistema de efectos sonoros SfxService.
     ///
-    /// DÃ“NDE SE COLOCA (UNITY):
+    /// DÓNDE SE COLOCA (UNITY):
     /// Se adjunta al GameObject global "SoundController" en la escena de inicio (Scene_Login).
-    /// Si no existe, se crea dinÃ¡micamente mediante MusicService.EnsureInstance(). Permanece activo
-    /// a lo largo de toda la sesiÃ³n de juego gracias a DontDestroyOnLoad.
+    /// Si no existe, se crea dinámicamente mediante MusicService.EnsureInstance(). Permanece activo
+    /// a lo largo de toda la sesión de juego gracias a DontDestroyOnLoad.
     ///
     /// DEPENDENCIAS E INSPECTOR:
-    /// - MusicCatalog: CatÃ¡logo de pistas de mÃºsica (Resources/MusicCatalog).
-    /// - AudioSource: Componente que emite la mÃºsica 2D no espacial.
-    /// - AudioSettingsStore: Fuente de verdad del volumen maestro de mÃºsica.
+    /// - MusicCatalog: Catálogo de pistas de música (Resources/MusicCatalog).
+    /// - AudioSource: Componente que emite la música 2D no espacial.
+    /// - AudioSettingsStore: Fuente de verdad del volumen maestro de música.
     /// =================================================================================================
     /// </summary>
     public sealed class MusicService : MonoBehaviour
@@ -56,13 +56,13 @@ namespace CapsuleArena.Core.Audio
         private bool _loggedPitchRampEnd;
         private bool _sceneHooked;
 
-        /// <summary>Indica si la mÃºsica estÃ¡ habilitada por el usuario.</summary>
+        /// <summary>Indica si la música está habilitada por el usuario.</summary>
         public bool IsMusicEnabled => _musicEnabled;
 
-        /// <summary>Tema temÃ¡tico actualmente en reproducciÃ³n.</summary>
+        /// <summary>Tema temático actualmente en reproducción.</summary>
         public MusicTheme CurrentTheme => _currentTheme;
 
-        /// <summary>Evento disparado cuando el jugador activa o silencia la mÃºsica.</summary>
+        /// <summary>Evento disparado cuando el jugador activa o silencia la música.</summary>
         public event Action<bool> OnMusicEnabledChanged;
 
         /// <summary>
@@ -84,7 +84,7 @@ namespace CapsuleArena.Core.Audio
         }
 
         /// <summary>
-        /// Inicializa el singleton, configura el AudioSource, carga preferencias y arranca la mÃºsica de menÃºs.
+        /// Inicializa el singleton, configura el AudioSource, carga preferencias y arranca la música de menús.
         /// </summary>
         private void Awake()
         {
@@ -119,7 +119,7 @@ namespace CapsuleArena.Core.Audio
         }
 
         /// <summary>
-        /// Desvincula eventos de escena y configuraciÃ³n al destruirse el objeto.
+        /// Desvincula eventos de escena y configuración al destruirse el objeto.
         /// </summary>
         private void OnDestroy()
         {
@@ -130,7 +130,7 @@ namespace CapsuleArena.Core.Audio
         }
 
         /// <summary>
-        /// Actualiza el reloj de partido y recalcula el pitch durante los Ãºltimos 30 segundos.
+        /// Actualiza el reloj de partido y recalcula el pitch durante los últimos 30 segundos.
         /// </summary>
         private void Update()
         {
@@ -145,13 +145,13 @@ namespace CapsuleArena.Core.Audio
             ApplyMuteAndPitch();
         }
 
-        /// <summary>Ãndice del clip de partido actualmente bloqueado en el catÃ¡logo.</summary>
+        /// <summary>Índice del clip de partido actualmente bloqueado en el catálogo.</summary>
         public int MatchClipIndex => catalog != null ? catalog.LockedMatchIndex : -1;
 
-        /// <summary>Inicia la reproducciÃ³n de la pista asignada a pantallas de menÃº.</summary>
+        /// <summary>Inicia la reproducción de la pista asignada a pantallas de menú.</summary>
         public void PlayMenus() => PlayTheme(MusicTheme.Menus);
 
-        /// <summary>Inicia la mÃºsica de partido desbloqueando pistas previas si procedÃ­a de otro tema.</summary>
+        /// <summary>Inicia la música de partido desbloqueando pistas previas si procedía de otro tema.</summary>
         public void PlayMatch()
         {
             if (_currentTheme != MusicTheme.Match && catalog != null)
@@ -160,9 +160,9 @@ namespace CapsuleArena.Core.Audio
         }
 
         /// <summary>
-        /// Fuerza la reproducciÃ³n de una pista de partido especÃ­fica identificada por su Ã­ndice.
+        /// Fuerza la reproducción de una pista de partido específica identificada por su índice.
         /// </summary>
-        /// <param name="index">Ãndice de la canciÃ³n en el catÃ¡logo de partido.</param>
+        /// <param name="index">Índice de la canción en el catálogo de partido.</param>
         public void PlayMatchTrack(int index)
         {
             if (catalog == null)
@@ -178,10 +178,10 @@ namespace CapsuleArena.Core.Audio
         public void PlayRankings() => PlayTheme(MusicTheme.Rankings);
 
         /// <summary>
-        /// Reproduce el tema correspondiente a la categorÃ­a temÃ¡tica indicada.
+        /// Reproduce el tema correspondiente a la categoría temática indicada.
         /// </summary>
-        /// <param name="theme">CategorÃ­a temÃ¡tica (Menus, Match, EndMatch, Rankings).</param>
-        /// <param name="forceRestart">Si es true, reinicia la reproducciÃ³n de la pista desde el inicio.</param>
+        /// <param name="theme">Categoría temática (Menus, Match, EndMatch, Rankings).</param>
+        /// <param name="forceRestart">Si es true, reinicia la reproducción de la pista desde el inicio.</param>
         public void PlayTheme(MusicTheme theme, bool forceRestart = false)
         {
             if (catalog == null)
@@ -221,7 +221,7 @@ namespace CapsuleArena.Core.Audio
             Debug.Log($"[MusicService] Play theme={theme} clip={clip.name} enabled={_musicEnabled}");
         }
 
-        /// <summary>Pausa temporalmente la mÃºsica activa.</summary>
+        /// <summary>Pausa temporalmente la música activa.</summary>
         public void PausePlayback()
         {
             if (musicSource != null && musicSource.isPlaying)
@@ -245,9 +245,9 @@ namespace CapsuleArena.Core.Audio
         }
 
         /// <summary>
-        /// Habilita o silencia la mÃºsica, guardando la preferencia del usuario en PlayerPrefs.
+        /// Habilita o silencia la música, guardando la preferencia del usuario en PlayerPrefs.
         /// </summary>
-        /// <param name="enabled">True para escuchar mÃºsica; False para silenciarla.</param>
+        /// <param name="enabled">True para escuchar música; False para silenciarla.</param>
         public void SetMusicEnabled(bool enabled)
         {
             if (_musicEnabled == enabled)
@@ -264,7 +264,7 @@ namespace CapsuleArena.Core.Audio
             Debug.Log($"[MusicService] Music enabled={_musicEnabled}");
         }
 
-        /// <summary>Alterna el estado actual de la mÃºsica entre activado y silenciado.</summary>
+        /// <summary>Alterna el estado actual de la música entre activado y silenciado.</summary>
         public void ToggleMusicEnabled()
         {
             SetMusicEnabled(!_musicEnabled);
@@ -284,7 +284,7 @@ namespace CapsuleArena.Core.Audio
             ApplyMuteAndPitch();
         }
 
-        /// <summary>Inicia el seguimiento temporal para calcular el pitch de clÃ­max durante la partida.</summary>
+        /// <summary>Inicia el seguimiento temporal para calcular el pitch de clímax durante la partida.</summary>
         private void BeginMatchClockTracking()
         {
             _trackingMatchClock = true;
@@ -305,7 +305,7 @@ namespace CapsuleArena.Core.Audio
                 musicSource.pitch = NormalPitch;
         }
 
-        /// <summary>Obtiene la duraciÃ³n oficial configurada para el partido desde MatchConfigStore o MatchConfigReceiver.</summary>
+        /// <summary>Obtiene la duración oficial configurada para el partido desde MatchConfigStore o MatchConfigReceiver.</summary>
         private static float ResolveMatchDurationSeconds()
         {
             if (MatchConfigStore.HasConfig && MatchConfigStore.Current != null)
@@ -348,13 +348,13 @@ namespace CapsuleArena.Core.Audio
             }
             else
             {
-                // Mute mantiene la posiciÃ³n; no hace falta Pause.
+                // Mute mantiene la posición; no hace falta Pause.
             }
         }
 
         /// <summary>
-        /// Calcula el tono (pitch) de la mÃºsica en partida:
-        /// Durante los Ãºltimos 30 segundos realiza una rampa cuadrÃ¡tica de aceleraciÃ³n de 1.0 a 1.3 en 3 segundos.
+        /// Calcula el tono (pitch) de la música en partida:
+        /// Durante los últimos 30 segundos realiza una rampa cuadrática de aceleración de 1.0 a 1.3 en 3 segundos.
         /// </summary>
         private float ComputeMatchPitch()
         {
@@ -393,7 +393,7 @@ namespace CapsuleArena.Core.Audio
             musicSource.pitch = NormalPitch;
         }
 
-        /// <summary>Carga de PlayerPrefs si la mÃºsica estaba habilitada previamente.</summary>
+        /// <summary>Carga de PlayerPrefs si la música estaba habilitada previamente.</summary>
         private void LoadEnabledPreference()
         {
             _musicEnabled = PlayerPrefs.GetInt(PrefsEnabledKey, 1) == 1;
@@ -408,7 +408,7 @@ namespace CapsuleArena.Core.Audio
             _sceneHooked = true;
         }
 
-        /// <summary>Cancela la suscripciÃ³n al evento sceneLoaded.</summary>
+        /// <summary>Cancela la suscripción al evento sceneLoaded.</summary>
         private void UnhookSceneLoaded()
         {
             if (!_sceneHooked)
@@ -417,7 +417,7 @@ namespace CapsuleArena.Core.Audio
             _sceneHooked = false;
         }
 
-        /// <summary>Determina automÃ¡ticamente si la escena cargada es de partido o de menÃº.</summary>
+        /// <summary>Determina automáticamente si la escena cargada es de partido o de menú.</summary>
         private void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
         {
             string name = scene.name ?? "";

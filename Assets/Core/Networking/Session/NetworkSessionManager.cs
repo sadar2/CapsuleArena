@@ -9,25 +9,25 @@ using System.Collections.Generic;
 namespace CapsuleArena.Core.Networking.Session
 {
     /// <summary>
-    /// PROPÃ“SITO:
+    /// PROPÓSITO:
     /// Gestor de ciclo de vida de sesiones de red de bajo nivel sobre Unity Netcode for GameObjects (NGO).
-    /// Controla la transiciÃ³n de estados (<see cref="SessionState.Offline"/>, <see cref="SessionState.Hosting"/>, <see cref="SessionState.Client"/>),
-    /// administra el protocolo de aprobaciÃ³n de conexiÃ³n (<see cref="ApprovalCheck"/>) validando contraseÃ±as,
-    /// y configura los parÃ¡metros de escucha y transporte en <see cref="UnityTransport"/> (tanto para LAN como para Relay).
+    /// Controla la transición de estados (<see cref="SessionState.Offline"/>, <see cref="SessionState.Hosting"/>, <see cref="SessionState.Client"/>),
+    /// administra el protocolo de aprobación de conexión (<see cref="ApprovalCheck"/>) validando contraseñas,
+    /// y configura los parámetros de escucha y transporte en <see cref="UnityTransport"/> (tanto para LAN como para Relay).
     ///
-    /// DÃ“NDE SE COLOCA (UNITY):
-    /// Singleton persistente (<see cref="Object.DontDestroyOnLoad"/>) adjunto al GameObject raÃ­z del subsistema de red
+    /// DÓNDE SE COLOCA (UNITY):
+    /// Singleton persistente (<see cref="Object.DontDestroyOnLoad"/>) adjunto al GameObject raíz del subsistema de red
     /// (<c>NetworkManager</c> o <c>NetworkBootstrap</c>) en la escena inicial (<c>Scene_Startup</c> o <c>Scene_MainMenu</c>).
     ///
     /// DEPENDENCIAS:
-    /// - <see cref="NetworkManager"/>: Singleton central de Netcode asignado o resuelto dinÃ¡micamente.
+    /// - <see cref="NetworkManager"/>: Singleton central de Netcode asignado o resuelto dinámicamente.
     /// - <see cref="UnityTransport"/>: Transporte UDP de red para configurar endpoints de socket o UGS Relay.
     /// </summary>
     public sealed class NetworkSessionManager : MonoBehaviour
     {
         public static NetworkSessionManager Instance { get; private set; }
 
-        /// <summary>Estados operativos de la sesiÃ³n de red.</summary>
+        /// <summary>Estados operativos de la sesión de red.</summary>
         public enum SessionState { Offline, Hosting, Client }
 
         [SerializeField] private NetworkManager networkManager;
@@ -37,10 +37,10 @@ namespace CapsuleArena.Core.Networking.Session
 
         private string _hostPassword = "";
 
-        /// <summary>Estado actual de la sesiÃ³n de red.</summary>
+        /// <summary>Estado actual de la sesión de red.</summary>
         public SessionState State => state;
 
-        /// <summary>Evento emitido al cambiar el estado de la sesiÃ³n.</summary>
+        /// <summary>Evento emitido al cambiar el estado de la sesión.</summary>
         public event Action<SessionState> OnStateChanged;
 
         private UnityTransport Utp => networkManager != null
@@ -48,7 +48,7 @@ namespace CapsuleArena.Core.Networking.Session
             : null;
 
         /// <summary>
-        /// Inicializa el singleton, asegura la aprobaciÃ³n de conexiones y enlaza eventos de red y escena.
+        /// Inicializa el singleton, asegura la aprobación de conexiones y enlaza eventos de red y escena.
         /// </summary>
         private void Awake()
         {
@@ -70,7 +70,7 @@ namespace CapsuleArena.Core.Networking.Session
                 return;
             }
 
-            // Fijar configuraciÃ³n base de aprobaciÃ³n (no alternar por cada arranque)
+            // Fijar configuración base de aprobación (no alternar por cada arranque)
             networkManager.NetworkConfig.ConnectionApproval = true;
             networkManager.ConnectionApprovalCallback = ApprovalCheck;
 
@@ -87,7 +87,7 @@ namespace CapsuleArena.Core.Networking.Session
         }
 
         /// <summary>
-        /// Inicia un Host con contraseÃ±a opcional y puerto LAN por defecto.
+        /// Inicia un Host con contraseña opcional y puerto LAN por defecto.
         /// </summary>
         public bool StartHostWithPassword(string password, ushort port = 7777)
         {
@@ -95,9 +95,9 @@ namespace CapsuleArena.Core.Networking.Session
         }
 
         /// <summary>
-        /// Inicia un Host con contraseÃ±a opcional, especificando si debe vincularse a la IP LAN o si ya fue configurado vÃ­a Unity Relay.
+        /// Inicia un Host con contraseña opcional, especificando si debe vincularse a la IP LAN o si ya fue configurado vía Unity Relay.
         /// </summary>
-        /// <param name="password">ContraseÃ±a requerida a los clientes para conectarse.</param>
+        /// <param name="password">Contraseña requerida a los clientes para conectarse.</param>
         /// <param name="port">Puerto de escucha UDP.</param>
         /// <param name="bindLan">True para escuchar en 0.0.0.0:port (LAN); False si el transporte ya fue configurado por Relay.</param>
         public bool StartHostWithPassword(string password, ushort port, bool bindLan)
@@ -140,7 +140,7 @@ namespace CapsuleArena.Core.Networking.Session
         }
 
         /// <summary>
-        /// Inicia la conexiÃ³n de un Cliente hacia una direcciÃ³n y puerto determinados con contraseÃ±a.
+        /// Inicia la conexión de un Cliente hacia una dirección y puerto determinados con contraseña.
         /// </summary>
         public bool StartClientWithPassword(string password, string address, ushort port)
         {
@@ -148,10 +148,10 @@ namespace CapsuleArena.Core.Networking.Session
         }
 
         /// <summary>
-        /// Inicia la conexiÃ³n de un Cliente configurando o preservando los parÃ¡metros de transporte de red.
+        /// Inicia la conexión de un Cliente configurando o preservando los parámetros de transporte de red.
         /// </summary>
-        /// <param name="password">ContraseÃ±a enviada en el ConnectionData payload para aprobaciÃ³n.</param>
-        /// <param name="address">DirecciÃ³n IP o nombre de host de destino.</param>
+        /// <param name="password">Contraseña enviada en el ConnectionData payload para aprobación.</param>
+        /// <param name="address">Dirección IP o nombre de host de destino.</param>
         /// <param name="port">Puerto UDP de destino.</param>
         /// <param name="configureEndpoint">True para asignar address:port; False si ya fue inicializado por Relay.</param>
         public bool StartClientWithPassword(string password, string address, ushort port, bool configureEndpoint)
@@ -201,7 +201,7 @@ namespace CapsuleArena.Core.Networking.Session
         }
 
         /// <summary>
-        /// Sobrecarga para conexiÃ³n de cliente a loopback local (127.0.0.1:7777).
+        /// Sobrecarga para conexión de cliente a loopback local (127.0.0.1:7777).
         /// </summary>
         public bool StartClientWithPassword(string password)
         {
@@ -209,7 +209,7 @@ namespace CapsuleArena.Core.Networking.Session
         }
 
         /// <summary>
-        /// Detiene la sesiÃ³n activa de host o cliente y restablece el estado a Offline.
+        /// Detiene la sesión activa de host o cliente y restablece el estado a Offline.
         /// </summary>
         public void Shutdown()
         {
@@ -225,7 +225,7 @@ namespace CapsuleArena.Core.Networking.Session
         /// </summary>
         private void ApprovalCheck(NetworkManager.ConnectionApprovalRequest request, NetworkManager.ConnectionApprovalResponse response)
         {
-            // El host local siempre se aprueba a sÃ­ mismo
+            // El host local siempre se aprueba a sí mismo
             if (request.ClientNetworkId == NetworkManager.ServerClientId)
             {
                 response.Approved = true;

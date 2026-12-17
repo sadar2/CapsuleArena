@@ -5,16 +5,16 @@ using UnityEngine;
 namespace CapsuleArena.Core.Profile
 {
     /// <summary>
-    /// PROPÃ“SITO:
-    /// CatÃ¡logo centralizado de modelos de cÃ¡psula (ScriptableObject en Resources/CapsuleModelCatalog).
-    /// Mapea el identificador lÃ³gico de cada cÃ¡psula (<c>modelId</c>) con su prefab de red (<see cref="Entry.networkPlayerPrefab"/>)
+    /// PROPÓSITO:
+    /// Catálogo centralizado de modelos de cápsula (ScriptableObject en Resources/CapsuleModelCatalog).
+    /// Mapea el identificador lógico de cada cápsula (<c>modelId</c>) con su prefab de red (<see cref="Entry.networkPlayerPrefab"/>)
     /// equipado con <see cref="Unity.Netcode.NetworkObject"/> para el spawn online, y con los datos visuales
-    /// del vestidor/armario (nombre visible, tinte de color y sprite de previsualizaciÃ³n).
+    /// del vestidor/armario (nombre visible, tinte de color y sprite de previsualización).
     /// El orden posicional de las entradas (0..3) se corresponde directamente con las 4 casillas del armario del usuario.
     ///
-    /// DÃ“NDE SE COLOCA (UNITY):
+    /// DÓNDE SE COLOCA (UNITY):
     /// Como asset de proyecto en `Assets/Resources/CapsuleModelCatalog.asset`.
-    /// Se crea o edita desde el menÃº `CapsuleArena/Profile/Capsule Model Catalog`.
+    /// Se crea o edita desde el menú `CapsuleArena/Profile/Capsule Model Catalog`.
     ///
     /// DEPENDENCIAS:
     /// - Utilizado por <see cref="UserDataManager"/> para validar y poblar el armario del jugador.
@@ -30,7 +30,7 @@ namespace CapsuleArena.Core.Profile
         public const string ResourcesPath = "CapsuleModelCatalog";
 
         /// <summary>
-        /// Entrada de configuraciÃ³n de una variante cosmÃ©tica de cÃ¡psula.
+        /// Entrada de configuración de una variante cosmética de cápsula.
         /// </summary>
         [Serializable]
         public sealed class Entry
@@ -58,11 +58,11 @@ namespace CapsuleArena.Core.Profile
 
         private static CapsuleModelCatalog _cached;
 
-        /// <summary>Acceso a la colecciÃ³n completa de entradas del catÃ¡logo.</summary>
+        /// <summary>Acceso a la colección completa de entradas del catálogo.</summary>
         public Entry[] Entries => entries;
 
         /// <summary>
-        /// Carga y cachea la instancia del catÃ¡logo desde Resources/CapsuleModelCatalog.
+        /// Carga y cachea la instancia del catálogo desde Resources/CapsuleModelCatalog.
         /// </summary>
         public static CapsuleModelCatalog LoadDefault()
         {
@@ -74,11 +74,11 @@ namespace CapsuleArena.Core.Profile
         }
 
         /// <summary>
-        /// Intenta localizar la entrada que coincida con el identificador solicitado (insensible a mayÃºsculas).
+        /// Intenta localizar la entrada que coincida con el identificador solicitado (insensible a mayúsculas).
         /// </summary>
-        /// <param name="modelId">Identificador lÃ³gico de la cÃ¡psula.</param>
+        /// <param name="modelId">Identificador lógico de la cápsula.</param>
         /// <param name="entry">Entrada encontrada o null si no existe.</param>
-        /// <returns>True si se encontrÃ³ una entrada vÃ¡lida; False en caso contrario.</returns>
+        /// <returns>True si se encontró una entrada válida; False en caso contrario.</returns>
         public bool TryGetEntry(string modelId, out Entry entry)
         {
             entry = null;
@@ -102,7 +102,7 @@ namespace CapsuleArena.Core.Profile
         }
 
         /// <summary>
-        /// Obtiene la entrada correspondiente a una casilla especÃ­fica del armario por su Ã­ndice (0..3).
+        /// Obtiene la entrada correspondiente a una casilla específica del armario por su índice (0..3).
         /// </summary>
         public bool TryGetEntryForSlot(int slotIndex, out Entry entry)
         {
@@ -116,11 +116,11 @@ namespace CapsuleArena.Core.Profile
 
         /// <summary>
         /// Resuelve el prefab con <see cref="Unity.Netcode.NetworkObject"/> que debe instanciarse para el <paramref name="modelId"/> dado.
-        /// Si no existe entrada especÃ­fica, recurre al modelo por defecto o al <see cref="fallbackNetworkPrefab"/>.
+        /// Si no existe entrada específica, recurre al modelo por defecto o al <see cref="fallbackNetworkPrefab"/>.
         /// </summary>
-        /// <param name="modelId">Identificador lÃ³gico de la cÃ¡psula.</param>
+        /// <param name="modelId">Identificador lógico de la cápsula.</param>
         /// <param name="prefab">Prefab resuelto para instanciar en red.</param>
-        /// <returns>True si se resolviÃ³ un prefab vÃ¡lido; False en caso contrario.</returns>
+        /// <returns>True si se resolvió un prefab válido; False en caso contrario.</returns>
         public bool TryResolve(string modelId, out GameObject prefab)
         {
             prefab = null;
@@ -170,7 +170,7 @@ namespace CapsuleArena.Core.Profile
         }
 
         /// <summary>
-        /// Obtiene el sprite 2D de previsualizaciÃ³n para el modelo indicado.
+        /// Obtiene el sprite 2D de previsualización para el modelo indicado.
         /// </summary>
         public bool TryGetPreviewSprite(string modelId, out Sprite sprite)
         {

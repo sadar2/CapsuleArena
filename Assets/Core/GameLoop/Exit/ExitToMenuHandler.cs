@@ -6,19 +6,19 @@ using CapsuleArena.Core.GameLoop.Pause;
 using CapsuleArena.Core.Networking.Runtime;
 
 /// <summary>
-/// PROPÃ“SITO:
-/// Gestor responsable de tramitar la salida del partido y el retorno al menÃº principal ("Scene_MainMenu").
+/// PROPÓSITO:
+/// Gestor responsable de tramitar la salida del partido y el retorno al menú principal ("Scene_MainMenu").
 /// - En partidas locales: reanuda la escala temporal (<see cref="Time.timeScale"/> = 1f), desbloquea el cursor
 ///   mediante <see cref="OnlineLobbyService2.RestoreMenuCursor"/>, limpia los datos transitorios de <see cref="MatchConfigStore"/>
-///   y carga sÃ­ncronamente la escena de menÃº principal.
+///   y carga síncronamente la escena de menú principal.
 /// - En partidas multijugador online: delega en <see cref="OnlineLobbyService2.RequestLeave"/> para cursar
-///   el abandono en el servidor backend, expulsar o avisar a los clientes y cerrar la sesiÃ³n Relay de forma limpia.
+///   el abandono en el servidor backend, expulsar o avisar a los clientes y cerrar la sesión Relay de forma limpia.
 ///
-/// DÃ“NDE SE COLOCA (UNITY):
-/// En los paneles de UI de pausa o menÃºs de fin de partida (ej. botones "Button_ExitToMenu").
+/// DÓNDE SE COLOCA (UNITY):
+/// En los paneles de UI de pausa o menús de fin de partida (ej. botones "Button_ExitToMenu").
 ///
 /// DEPENDENCIAS:
-/// - <see cref="LocalPauseController"/> para descongelar la simulaciÃ³n si estaba pausada.
+/// - <see cref="LocalPauseController"/> para descongelar la simulación si estaba pausada.
 /// - <see cref="OnlineLobbyService2"/> para gestionar el abandono en red y el estado del cursor.
 /// </summary>
 public sealed class ExitToMenuHandler : MonoBehaviour
@@ -31,7 +31,7 @@ public sealed class ExitToMenuHandler : MonoBehaviour
     [Tooltip("Nombre de la escena de menú principal a cargar.")]
     [SerializeField] private string mainMenuSceneName = "Scene_MainMenu";
 
-    /// <summary>Evento estÃ¡tico disparado justo antes de iniciar la rutina de salida.</summary>
+    /// <summary>Evento estático disparado justo antes de iniciar la rutina de salida.</summary>
     public static event Action OnExitRequested;
 
     /// <summary>
@@ -45,7 +45,7 @@ public sealed class ExitToMenuHandler : MonoBehaviour
 
     /// <summary>
     /// Ejecuta la secuencia de abandono o salida:
-    /// Notifica el evento <see cref="OnExitRequested"/>, restaura el tiempo, resetea la configuraciÃ³n y cambia de escena.
+    /// Notifica el evento <see cref="OnExitRequested"/>, restaura el tiempo, resetea la configuración y cambia de escena.
     /// </summary>
     public void ExitToMenu()
     {
@@ -56,7 +56,7 @@ public sealed class ExitToMenuHandler : MonoBehaviour
         else
             Time.timeScale = 1f;
 
-        // Resume() vuelve a bloquear el cursor de partida; el menÃº lo necesita libre.
+        // Resume() vuelve a bloquear el cursor de partida; el menú lo necesita libre.
         OnlineLobbyService2.RestoreMenuCursor();
         MatchConfigStore.Clear();
 

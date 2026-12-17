@@ -9,20 +9,20 @@ using CapsuleArena.Core.Match.Timing;
 namespace Gameplay.Match
 {
     /// <summary>
-    /// PROPÃ“SITO:
+    /// PROPÓSITO:
     /// Bootstrap orquestador de inicio para partidas locales (modo entrenamiento y 1vs1 local con pantalla dividida).
     /// Ejecutado con prioridad alta (<see cref="DefaultExecutionOrder"/> de -100):
-    /// 1. Cancela su ejecuciÃ³n si detecta una sesiÃ³n multijugador online activa (<see cref="Unity.Netcode.NetworkManager.IsListening"/>).
+    /// 1. Cancela su ejecución si detecta una sesión multijugador online activa (<see cref="Unity.Netcode.NetworkManager.IsListening"/>).
     /// 2. Fuerza el modo de partido a 1vs1 (<see cref="MatchRuntime.Mode"/>).
     /// 3. Aplica el tema visual de la arena mediante <see cref="ArenaThemeRuntime.ApplySelectedTheme"/>.
     /// 4. Suprime scripts ajenos de assets de terceros (como puertas interactivas) y selectores residuales.
-    /// 5. Ajusta la geometrÃ­a fÃ­sica con <see cref="ArenaConfigurator"/>.
-    /// 6. Enlaza el balÃ³n al <see cref="BallRespawnManager"/> y ejecuta su reposicionamiento inicial.
+    /// 5. Ajusta la geometría física con <see cref="ArenaConfigurator"/>.
+    /// 6. Enlaza el balón al <see cref="BallRespawnManager"/> y ejecuta su reposicionamiento inicial.
     /// 7. Conecta eventos entre el <see cref="GoalDetector"/> y el <see cref="GameStateManager"/>.
-    /// 8. Asegura la generaciÃ³n de jugadores y configuraciÃ³n de pantalla dividida (<see cref="SplitScreenConfigurator"/>).
+    /// 8. Asegura la generación de jugadores y configuración de pantalla dividida (<see cref="SplitScreenConfigurator"/>).
     /// 9. Genera de forma limpia el GameObject "MatchSystems" con reloj, timer, coordinador de fin de partida y peligros ambientales.
     ///
-    /// DÃ“NDE SE COLOCA (UNITY):
+    /// DÓNDE SE COLOCA (UNITY):
     /// En el GameObject "LocalArenaBootstrap" dentro de la escena local de entrenamiento/partida ("Training2players").
     /// </summary>
     [DefaultExecutionOrder(-100)]
@@ -35,7 +35,7 @@ namespace Gameplay.Match
         [SerializeField] private GameObject playerPrefabB;
 
         /// <summary>
-        /// Inicializa secuencialmente la configuraciÃ³n del estadio, tema, geometrÃ­a y jugadores locales.
+        /// Inicializa secuencialmente la configuración del estadio, tema, geometría y jugadores locales.
         /// </summary>
         private void Awake()
         {
@@ -78,11 +78,11 @@ namespace Gameplay.Match
 
         /// <summary>
         /// Espera a que finalice el frame actual para garantizar que los GameObjects destruidos del tema previo
-        /// hayan sido eliminados completamente de la memoria antes de crear la instancia Ãºnica de "MatchSystems".
+        /// hayan sido eliminados completamente de la memoria antes de crear la instancia única de "MatchSystems".
         /// </summary>
         private static IEnumerator EnsureLocalMatchSystemsAfterThemeSwap()
         {
-            // Destroy() del tema anterior ocurre al final del frame; Start() aÃºn lo veÃ­a vivo.
+            // Destroy() del tema anterior ocurre al final del frame; Start() aún lo veía vivo.
             yield return null;
 
             var runners = Object.FindObjectsByType<LocalMatchTimerRunner>(
@@ -106,7 +106,7 @@ namespace Gameplay.Match
         /// puente con el estado de juego (<see cref="LocalMatchTimerGameStateAdapter"/>),
         /// coordinador de fin de encuentro (<see cref="MatchEndCoordinator"/>),
         /// gestores de peligros ambientales (<see cref="ArenaHazardDirector"/>, <see cref="ArenaHazardPresentation"/>)
-        /// y ciclo de atmÃ³sfera diurna/vespertina (<see cref="MatchAtmosphere"/>).
+        /// y ciclo de atmósfera diurna/vespertina (<see cref="MatchAtmosphere"/>).
         /// </summary>
         private static void CreateMatchSystems()
         {
@@ -172,7 +172,7 @@ namespace Gameplay.Match
 
         /// <summary>
         /// Conecta las referencias entre el <see cref="GameStateManager"/>, el <see cref="GoalDetector"/>
-        /// y el <see cref="PlayerRespawnManager"/> dentro de la jerarquÃ­a de la arena.
+        /// y el <see cref="PlayerRespawnManager"/> dentro de la jerarquía de la arena.
         /// </summary>
         private static void WireMatchGameplay(GameObject root)
         {
@@ -197,7 +197,7 @@ namespace Gameplay.Match
 
         /// <summary>
         /// Desactiva scripts ajenos procedentes de paquetes de assets 3D (por ejemplo interactores de puertas)
-        /// que interfieren con la fÃ­sica de la pelota o los jugadores.
+        /// que interfieren con la física de la pelota o los jugadores.
         /// </summary>
         private static void SuppressForeignArenaScripts(GameObject root)
         {
@@ -215,7 +215,7 @@ namespace Gameplay.Match
         private static void SuppressPrefabMatchSystems(GameObject root)
         {
             // Los temas Ruis/Japanese traen MatchSystems embebido. Destroy() es deferred
-            // y su Start() corrÃ­a antes de que la coroutine lo eliminara â†’ timer duplicado.
+            // y su Start() corría antes de que la coroutine lo eliminara â†’ timer duplicado.
             var runners = root.GetComponentsInChildren<LocalMatchTimerRunner>(true);
             for (int i = 0; i < runners.Length; i++)
             {
@@ -225,7 +225,7 @@ namespace Gameplay.Match
         }
 
         /// <summary>
-        /// Desactiva selectores de modo manuales incrustados en los temas para no sobreescribir la configuraciÃ³n local.
+        /// Desactiva selectores de modo manuales incrustados en los temas para no sobreescribir la configuración local.
         /// </summary>
         private static void SuppressMatchModeSelector(GameObject root)
         {
@@ -250,7 +250,7 @@ namespace Gameplay.Match
         }
 
         /// <summary>
-        /// Localiza el Rigidbody del balÃ³n en escena y lo vincula al <see cref="BallRespawnManager"/>
+        /// Localiza el Rigidbody del balón en escena y lo vincula al <see cref="BallRespawnManager"/>
         /// del tema activo, forzando el saque inicial.
         /// </summary>
         private static void BindBall(GameObject root)
@@ -270,7 +270,7 @@ namespace Gameplay.Match
         }
 
         /// <summary>
-        /// Asegura la instanciaciÃ³n de los dos jugadores locales mediante <see cref="LocalMatchBootstrap"/>
+        /// Asegura la instanciación de los dos jugadores locales mediante <see cref="LocalMatchBootstrap"/>
         /// o el mecanismo de fallback si el prefab del tema no lo incluye.
         /// </summary>
         private void EnsureLocalSpawn(GameObject root)
@@ -298,7 +298,7 @@ namespace Gameplay.Match
         }
 
         /// <summary>
-        /// Crea e inyecta dinÃ¡micamente el componente <see cref="LocalMatchBootstrap"/> en tiempo de ejecuciÃ³n
+        /// Crea e inyecta dinámicamente el componente <see cref="LocalMatchBootstrap"/> en tiempo de ejecución
         /// si el prefab instanciado no lo incorporaba de serie.
         /// </summary>
         private LocalMatchBootstrap TryCreateRuntimeBootstrap(GameObject root, SplitScreenConfigurator split)
@@ -333,7 +333,7 @@ namespace Gameplay.Match
         }
 
         /// <summary>
-        /// MÃ©todo de rescate para generar manualmente a los dos jugadores y asignar la pantalla dividida
+        /// Método de rescate para generar manualmente a los dos jugadores y asignar la pantalla dividida
         /// cuando no se puede crear un componente <see cref="LocalMatchBootstrap"/>.
         /// </summary>
         private void SpawnFallback(GameObject root, SplitScreenConfigurator split)

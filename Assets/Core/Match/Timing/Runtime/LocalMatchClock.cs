@@ -4,14 +4,14 @@ using UnityEngine;
 namespace CapsuleArena.Core.Match.Timing
 {
     /// <summary>
-    /// PROPÃ“SITO:
-    /// ImplementaciÃ³n MonoBehaviour de <see cref="IMatchClock"/> para el cronometraje de partidas locales.
+    /// PROPÓSITO:
+    /// Implementación MonoBehaviour de <see cref="IMatchClock"/> para el cronometraje de partidas locales.
     /// Acumula el tiempo transcurrido en <see cref="Update"/> empleando opcionalmente tiempo no escalado
-    /// (<see cref="Time.unscaledDeltaTime"/>) para ser insensible a la pausa del motor de fÃ­sicas (<see cref="Time.timeScale"/> = 0),
-    /// emite eventos periÃ³dicos de tick (<see cref="tickIntervalSeconds"/>) y dispara <see cref="OnExpired"/>
-    /// de forma estricta una Ãºnica vez al alcanzar el tiempo cero.
+    /// (<see cref="Time.unscaledDeltaTime"/>) para ser insensible a la pausa del motor de físicas (<see cref="Time.timeScale"/> = 0),
+    /// emite eventos periódicos de tick (<see cref="tickIntervalSeconds"/>) y dispara <see cref="OnExpired"/>
+    /// de forma estricta una única vez al alcanzar el tiempo cero.
     ///
-    /// DÃ“NDE SE COLOCA (UNITY):
+    /// DÓNDE SE COLOCA (UNITY):
     /// Adjunto al GameObject "MatchSystems" en la escena de partido local.
     /// </summary>
     public sealed class LocalMatchClock : MonoBehaviour, IMatchClock
@@ -46,7 +46,7 @@ namespace CapsuleArena.Core.Match.Timing
         }
 
         /// <summary>
-        /// Inicializa los acumuladores de tiempo con la duraciÃ³n en segundos especificada.
+        /// Inicializa los acumuladores de tiempo con la duración en segundos especificada.
         /// </summary>
         public void Initialize(float durationSeconds)
         {
@@ -61,7 +61,7 @@ namespace CapsuleArena.Core.Match.Timing
         }
 
         /// <summary>
-        /// Arranca el reloj y emite las seÃ±ales iniciales de inicio y primer tick.
+        /// Arranca el reloj y emite las señales iniciales de inicio y primer tick.
         /// </summary>
         public void StartClock()
         {
@@ -80,7 +80,7 @@ namespace CapsuleArena.Core.Match.Timing
             OnTick?.Invoke(RemainingSeconds);
         }
 
-        /// <summary>Pausa el avance del cronÃ³metro.</summary>
+        /// <summary>Pausa el avance del cronómetro.</summary>
         public void PauseClock()
         {
             if (!IsRunning || IsPaused) return;
@@ -88,7 +88,7 @@ namespace CapsuleArena.Core.Match.Timing
             OnPaused?.Invoke();
         }
 
-        /// <summary>Reanuda el avance del cronÃ³metro.</summary>
+        /// <summary>Reanuda el avance del cronómetro.</summary>
         public void ResumeClock()
         {
             if (!IsRunning || !IsPaused) return;

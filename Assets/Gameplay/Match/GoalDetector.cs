@@ -3,14 +3,14 @@ using UnityEngine;
 using Gameplay.Match;
 
 /// <summary>
-/// PROPÃ“SITO:
-/// Ãrbitro central de detecciÃ³n de goles.
-/// Previene la notificaciÃ³n de goles espurios mÃºltiples causados por rebotes sucesivos
-/// del balÃ³n dentro de la porterÃ­a mediante un cerrojo de seguridad (<see cref="goalLocked"/>).
+/// PROPÓSITO:
+/// Árbitro central de detección de goles.
+/// Previene la notificación de goles espurios múltiples causados por rebotes sucesivos
+/// del balón dentro de la portería mediante un cerrojo de seguridad (<see cref="goalLocked"/>).
 /// Emite el evento <see cref="OnGoalScored"/> consumido por <see cref="GameStateManager"/>.
 ///
-/// DÃ“NDE SE COLOCA (UNITY):
-/// Adjunto al GameObject del Ã¡rbitro/detector de goles en la escena de juego.
+/// DÓNDE SE COLOCA (UNITY):
+/// Adjunto al GameObject del árbitro/detector de goles en la escena de juego.
 /// </summary>
 public class GoalDetector : MonoBehaviour
 {
@@ -18,7 +18,7 @@ public class GoalDetector : MonoBehaviour
 
     private bool goalLocked;
 
-    /// <summary>Evento emitido al registrarse un gol vÃ¡lido para un equipo.</summary>
+    /// <summary>Evento emitido al registrarse un gol válido para un equipo.</summary>
     public event Action<Team> OnGoalScored;
 
     private void Awake()
@@ -34,11 +34,11 @@ public class GoalDetector : MonoBehaviour
 
     /// <summary>
     /// Intenta registrar un gol para el equipo beneficiado.
-    /// Si el cerrojo de gol estÃ¡ activo, la solicitud se descarta.
+    /// Si el cerrojo de gol está activo, la solicitud se descarta.
     /// </summary>
-    /// <param name="team">Equipo que anotÃ³ el gol.</param>
-    /// <param name="ballRb">Rigidbody de la pelota que cruzÃ³ la lÃ­nea.</param>
-    /// <returns>True si el gol fue aceptado y notificado con Ã©xito.</returns>
+    /// <param name="team">Equipo que anotó el gol.</param>
+    /// <param name="ballRb">Rigidbody de la pelota que cruzó la línea.</param>
+    /// <returns>True si el gol fue aceptado y notificado con éxito.</returns>
     public bool TryRegisterGoal(Team team, Rigidbody ballRb)
     {
         if (goalLocked)

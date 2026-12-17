@@ -4,15 +4,15 @@ using UnityEngine.InputSystem;
 using CapsuleArena.Core.Networking.Session;
 
 /// <summary>
-/// PROPÃ“SITO:
-/// Iniciador y probador de depuraciÃ³n rÃ¡pida para sesiones de red Netcode en tiempo de desarrollo.
-/// Proporciona atajos mediante teclas de funciÃ³n (F1 a F4) para levantar un Host con contraseÃ±a,
-/// conectar un Cliente con contraseÃ±a correcta, simular un Cliente con contraseÃ±a errÃ³nea para
-/// probar rechazos de ConnectionApproval, y ordenar la detenciÃ³n o apagado de la sesiÃ³n de red.
+/// PROPÓSITO:
+/// Iniciador y probador de depuración rápida para sesiones de red Netcode en tiempo de desarrollo.
+/// Proporciona atajos mediante teclas de función (F1 a F4) para levantar un Host con contraseña,
+/// conectar un Cliente con contraseña correcta, simular un Cliente con contraseña errónea para
+/// probar rechazos de ConnectionApproval, y ordenar la detención o apagado de la sesión de red.
 ///
-/// DÃ“NDE SE COLOCA (UNITY):
+/// DÓNDE SE COLOCA (UNITY):
 /// Adjunto a un GameObject de soporte en escenas de prueba de red (e.g. <c>Scene_NetworkDebug</c>).
-/// No debe utilizarse en builds finales de producciÃ³n comercial.
+/// No debe utilizarse en builds finales de producción comercial.
 ///
 /// DEPENDENCIAS E INSPECTOR:
 /// - <see cref="NetworkManager.Singleton"/>: Observa los eventos OnServerStarted, OnClientConnectedCallback y OnClientDisconnectCallback.
@@ -33,7 +33,7 @@ public class NetworkDebugStarter : MonoBehaviour
     private NetworkManager nm;
 
     /// <summary>
-    /// Suscribe callbacks de depuraciÃ³n a los eventos de ciclo de vida del NetworkManager.
+    /// Suscribe callbacks de depuración a los eventos de ciclo de vida del NetworkManager.
     /// </summary>
     private void Start()
     {
@@ -55,7 +55,7 @@ public class NetworkDebugStarter : MonoBehaviour
         {
             Debug.Log($"[NetworkDebugStarter] OnClientDisconnectCallback id={id}");
 
-            // Solo queremos la razÃ³n en el CLIENT
+            // Solo queremos la razón en el CLIENT
             if (!nm.IsServer)
             {
                 var reason = nm.DisconnectReason;
@@ -68,13 +68,13 @@ public class NetworkDebugStarter : MonoBehaviour
     }
 
     /// <summary>
-    /// Muestrea frame a frame las teclas de funciÃ³n (F1-F4) mediante el nuevo Input System.
+    /// Muestrea frame a frame las teclas de función (F1-F4) mediante el nuevo Input System.
     /// 
     /// FLUJO Y POR QUÃ‰ LLAMA A OTROS:
     /// - F1: Invoca <see cref="NetworkSessionManager.StartHostWithPassword"/> para abrir servidor local.
-    /// - F2: Invoca <see cref="NetworkSessionManager.StartClientWithPassword"/> con contraseÃ±a vÃ¡lida.
-    /// - F3: Invoca <see cref="NetworkSessionManager.StartClientWithPassword"/> con credenciales no vÃ¡lidas para verificar el manejo de desconexiÃ³n.
-    /// - F4: Invoca <see cref="NetworkSessionManager.Shutdown"/> para desconectar y limpiar la sesiÃ³n.
+    /// - F2: Invoca <see cref="NetworkSessionManager.StartClientWithPassword"/> con contraseña válida.
+    /// - F3: Invoca <see cref="NetworkSessionManager.StartClientWithPassword"/> con credenciales no válidas para verificar el manejo de desconexión.
+    /// - F4: Invoca <see cref="NetworkSessionManager.Shutdown"/> para desconectar y limpiar la sesión.
     /// </summary>
     private void Update()
     {

@@ -11,23 +11,23 @@ namespace CapsuleArena.UI.Menus.Configuration
 {
     /// <summary>
     /// =================================================================================================
-    /// PROPÃ“SITO:
-    /// Controlador del panel de configuraciÃ³n de opciones de audio (PanelConfiguration).
-    /// Permite al jugador ajustar en tiempo real los volÃºmenes de mÃºsica y efectos sonoros (SFX):
-    /// - Conecta dos deslizadores grÃ¡ficos (Slider) graduados de 0 a 100 con valor predeterminado de 80.
-    /// - Actualiza dinÃ¡micamente las etiquetas numÃ©ricas adyacentes al mover los deslizadores.
+    /// PROPÓSITO:
+    /// Controlador del panel de configuración de opciones de audio (PanelConfiguration).
+    /// Permite al jugador ajustar en tiempo real los volúmenes de música y efectos sonoros (SFX):
+    /// - Conecta dos deslizadores gráficos (Slider) graduados de 0 a 100 con valor predeterminado de 80.
+    /// - Actualiza dinámicamente las etiquetas numéricas adyacentes al mover los deslizadores.
     /// - Aplica el volumen inmediatamente al componente AudioSource de MusicService.
-    /// - Persiste los valores modificados en PlayerPrefs mediante AudioSettingsStore al soltar el ratÃ³n o cerrar el panel.
+    /// - Persiste los valores modificados en PlayerPrefs mediante AudioSettingsStore al soltar el ratón o cerrar el panel.
     /// - Gestiona transiciones de pantalla con fundido suave hacia y desde PanelMainMenu.
     ///
-    /// DÃ“NDE SE COLOCA (UNITY):
+    /// DÓNDE SE COLOCA (UNITY):
     /// Se adjunta al GameObject "PanelConfiguration" dentro de Scene_MainMenu o Canvas general.
     ///
     /// DEPENDENCIAS E INSPECTOR:
-    /// - panelRoot: GameObject raÃ­z del panel de configuraciÃ³n.
+    /// - panelRoot: GameObject raíz del panel de configuración.
     /// - openImage / closeImage: Botones para abrir y cerrar el panel.
-    /// - musicSlider / sfxSlider: Sliders UI para modular mÃºsica y SFX.
-    /// - musicValueLabel / sfxValueLabel: Textos donde se proyecta el porcentaje numÃ©rico.
+    /// - musicSlider / sfxSlider: Sliders UI para modular música y SFX.
+    /// - musicValueLabel / sfxValueLabel: Textos donde se proyecta el porcentaje numérico.
     /// =================================================================================================
     /// </summary>
     public sealed class ConfigurationPanelController : MonoBehaviour
@@ -99,10 +99,10 @@ namespace CapsuleArena.UI.Menus.Configuration
                 panelRoot.SetActive(false);
         }
 
-        /// <summary>Indica si el panel de configuraciÃ³n estÃ¡ actualmente abierto.</summary>
+        /// <summary>Indica si el panel de configuración está actualmente abierto.</summary>
         public bool IsOpen => panelRoot != null && panelRoot.activeSelf;
 
-        /// <summary>Abre el panel de configuraciÃ³n sincronizando los valores de los sliders.</summary>
+        /// <summary>Abre el panel de configuración sincronizando los valores de los sliders.</summary>
         public void Open()
         {
             ResolveBindings();
@@ -149,7 +149,7 @@ namespace CapsuleArena.UI.Menus.Configuration
             Close();
         }
 
-        /// <summary>Cierra el panel guardando los valores de volumen y reactiva el menÃº principal.</summary>
+        /// <summary>Cierra el panel guardando los valores de volumen y reactiva el menú principal.</summary>
         public void Close()
         {
             if (PanelTransitionController.Instance != null && PanelTransitionController.Instance.IsBusy)

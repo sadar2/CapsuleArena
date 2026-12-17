@@ -3,13 +3,13 @@ using UnityEngine;
 namespace Gameplay.Match
 {
     /// <summary>
-    /// PROPÃ“SITO:
-    /// Contenedor de datos de identidad competitiva (equipo asignado y ranura/slot) para la cÃ¡psula del jugador.
-    /// Permite a los sistemas de gol, interfaz y reglas determinar a quÃ© bando (<see cref="Team.TeamA"/> o <see cref="Team.TeamB"/>)
-    /// pertenece la cÃ¡psula.
+    /// PROPÓSITO:
+    /// Contenedor de datos de identidad competitiva (equipo asignado y ranura/slot) para la cápsula del jugador.
+    /// Permite a los sistemas de gol, interfaz y reglas determinar a qué bando (<see cref="Team.TeamA"/> o <see cref="Team.TeamB"/>)
+    /// pertenece la cápsula.
     ///
-    /// DÃ“NDE SE COLOCA (UNITY):
-    /// Adjunto al GameObject raÃ­z del prefab del jugador (<c>Player_Red.prefab</c>, <c>Player_Blue.prefab</c>).
+    /// DÓNDE SE COLOCA (UNITY):
+    /// Adjunto al GameObject raíz del prefab del jugador (<c>Player_Red.prefab</c>, <c>Player_Blue.prefab</c>).
     /// </summary>
     public class PlayerTeam : MonoBehaviour
     {
@@ -22,11 +22,11 @@ namespace Gameplay.Match
         /// <summary>Equipo asignado.</summary>
         public Team Team => team;
 
-        /// <summary>Ãndice del slot de posiciÃ³n.</summary>
+        /// <summary>Índice del slot de posición.</summary>
         public int SlotIndex => slotIndex;
 
         /// <summary>
-        /// Inicializa el equipo y slot del jugador desde los bootstraps de partida manteniendo la encapsulaciÃ³n.
+        /// Inicializa el equipo y slot del jugador desde los bootstraps de partida manteniendo la encapsulación.
         /// </summary>
         /// <param name="newTeam">Bando asignado.</param>
         /// <param name="newSlotIndex">Ã ndice de slot competitivo.</param>

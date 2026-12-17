@@ -5,24 +5,24 @@ using UnityEngine.SceneManagement;
 using Gameplay.Match.Arenas;
 
 /// <summary>
-/// PROPÃ“SITO:
-/// Gestiona la pantalla de configuraciÃ³n previa para partidos locales 1 vs 1 (PanelInputSelection).
-/// Controla la asignaciÃ³n por drag-and-drop de perifÃ©ricos (Teclado / Gamepad) a los dos jugadores,
-/// la selecciÃ³n de duraciÃ³n del partido en minutos con Slider, la previsualizaciÃ³n y elecciÃ³n de arena
-/// desde ArenaCatalog, la validaciÃ³n para permitir iniciar el partido y el empaquetado final
+/// PROPÓSITO:
+/// Gestiona la pantalla de configuración previa para partidos locales 1 vs 1 (PanelInputSelection).
+/// Controla la asignación por drag-and-drop de periféricos (Teclado / Gamepad) a los dos jugadores,
+/// la selección de duración del partido en minutos con Slider, la previsualización y elección de arena
+/// desde ArenaCatalog, la validación para permitir iniciar el partido y el empaquetado final
 /// de MatchConfig en MatchConfigStore antes de cargar la escena de juego.
 /// 
-/// DÃ“NDE SE COLOCA (UNITY):
-/// Se ubica en el GameObject "PanelInputSelection" dentro de PanelGameCreation en el Canvas de menÃº.
+/// DÓNDE SE COLOCA (UNITY):
+/// Se ubica en el GameObject "PanelInputSelection" dentro de PanelGameCreation en el Canvas de menú.
 /// 
 /// DEPENDENCIAS E INSPECTOR:
-/// - player1Slot / player2Slot: Componentes InputSlot donde se depositan los perifÃ©ricos.
+/// - player1Slot / player2Slot: Componentes InputSlot donde se depositan los periféricos.
 /// - keyboardIcon / gamepadIcon: Iconos arrastrables de la paleta central (DraggableDeviceIcon).
-/// - durationSlider / durationValueText: Elementos UI para la duraciÃ³n del encuentro.
+/// - durationSlider / durationValueText: Elementos UI para la duración del encuentro.
 /// - stageSlider / stageImage: Elementos UI para elegir y previsualizar el estadio.
-/// - launchImage: BotÃ³n / imagen para arrancar la partida cuando ambos jugadores tienen mando/teclado.
-/// - ArenaCatalog: CatÃ¡logo ScriptableObject de estadios y miniaturas.
-/// - MatchConfigStore: AlmacÃ©n global donde se deposita la configuraciÃ³n antes de SceneManager.LoadScene.
+/// - launchImage: Botón / imagen para arrancar la partida cuando ambos jugadores tienen mando/teclado.
+/// - ArenaCatalog: Catálogo ScriptableObject de estadios y miniaturas.
+/// - MatchConfigStore: Almacén global donde se deposita la configuración antes de SceneManager.LoadScene.
 /// </summary>
 public class InputSelectionController : MonoBehaviour
 {
@@ -92,7 +92,7 @@ public class InputSelectionController : MonoBehaviour
 
     /// <summary>Minutos seleccionados actualmente.</summary>
     public int SelectedMinutes { get; private set; } = 2;
-    /// <summary>Ãndice de arena seleccionada actualmente.</summary>
+    /// <summary>Índice de arena seleccionada actualmente.</summary>
     public int SelectedStageIndex { get; private set; }
 
     private MatchCreationController matchCreationController;
@@ -102,7 +102,7 @@ public class InputSelectionController : MonoBehaviour
     private bool _suppressSliderEvents;
 
     /// <summary>
-    /// Configura referencias, slots, sliders y vinculaciÃ³n de eventos de click.
+    /// Configura referencias, slots, sliders y vinculación de eventos de click.
     /// </summary>
     private void Awake()
     {
@@ -137,10 +137,10 @@ public class InputSelectionController : MonoBehaviour
     }
 
     /// <summary>
-    /// Intenta asignar un perifÃ©rico a un slot objetivo.
-    /// Controla la exclusividad: un teclado solo puede asignarse a un Ãºnico jugador a la vez.
+    /// Intenta asignar un periférico a un slot objetivo.
+    /// Controla la exclusividad: un teclado solo puede asignarse a un único jugador a la vez.
     /// </summary>
-    /// <param name="targetSlot">Slot que recibiÃ³ el dispositivo arrastrado.</param>
+    /// <param name="targetSlot">Slot que recibió el dispositivo arrastrado.</param>
     /// <param name="device">Tipo de dispositivo arrastrado.</param>
     public void TryAssignDevice(InputSlot targetSlot, InputDeviceType device)
     {
@@ -161,7 +161,7 @@ public class InputSelectionController : MonoBehaviour
     }
 
     /// <summary>
-    /// Asigna el teclado al slot especificado. Si el otro jugador lo tenÃ­a, se lo retira.
+    /// Asigna el teclado al slot especificado. Si el otro jugador lo tenía, se lo retira.
     /// </summary>
     private void AssignKeyboard(InputSlot target)
     {
@@ -175,7 +175,7 @@ public class InputSelectionController : MonoBehaviour
     }
 
     /// <summary>
-    /// Asigna un mando al slot especificado. Si el slot tenÃ­a teclado, libera el teclado para la paleta.
+    /// Asigna un mando al slot especificado. Si el slot tenía teclado, libera el teclado para la paleta.
     /// </summary>
     private void AssignGamepad(InputSlot target)
     {
@@ -197,7 +197,7 @@ public class InputSelectionController : MonoBehaviour
     }
 
     /// <summary>
-    /// Aplica el dispositivo al slot y actualiza su representaciÃ³n visual.
+    /// Aplica el dispositivo al slot y actualiza su representación visual.
     /// </summary>
     private void SetSlot(InputSlot slot, InputDeviceType device)
     {
@@ -239,7 +239,7 @@ public class InputSelectionController : MonoBehaviour
     }
 
     /// <summary>
-    /// Ajusta la disponibilidad del icono de mando en la paleta central (siempre disponible para mÃºltiples mandos).
+    /// Ajusta la disponibilidad del icono de mando en la paleta central (siempre disponible para múltiples mandos).
     /// </summary>
     private void SetGamepadPaletteAvailable(bool available)
     {
@@ -248,7 +248,7 @@ public class InputSelectionController : MonoBehaviour
     }
 
     /// <summary>
-    /// Configura los rangos y listeners del slider de duraciÃ³n de partido.
+    /// Configura los rangos y listeners del slider de duración de partido.
     /// </summary>
     private void ConfigureDurationSlider()
     {
@@ -276,7 +276,7 @@ public class InputSelectionController : MonoBehaviour
     }
 
     /// <summary>
-    /// Callback al modificar el valor del slider de duraciÃ³n.
+    /// Callback al modificar el valor del slider de duración.
     /// </summary>
     private void OnDurationChanged(float value)
     {
@@ -300,7 +300,7 @@ public class InputSelectionController : MonoBehaviour
     }
 
     /// <summary>
-    /// Configura el slider de selecciÃ³n de estadio consultando el ArenaCatalog.
+    /// Configura el slider de selección de estadio consultando el ArenaCatalog.
     /// </summary>
     private void ConfigureStageSlider()
     {
@@ -336,7 +336,7 @@ public class InputSelectionController : MonoBehaviour
     }
 
     /// <summary>
-    /// Callback al deslizar la selecciÃ³n de estadio.
+    /// Callback al deslizar la selección de estadio.
     /// </summary>
     private void OnStageChanged(float value)
     {
@@ -368,7 +368,7 @@ public class InputSelectionController : MonoBehaviour
     }
 
     /// <summary>
-    /// Resuelve el identificador de arena en texto segÃºn el catÃ¡logo.
+    /// Resuelve el identificador de arena en texto según el catálogo.
     /// </summary>
     private string ResolveSelectedArenaId()
     {
@@ -382,7 +382,7 @@ public class InputSelectionController : MonoBehaviour
     }
 
     /// <summary>
-    /// Enlaza componentes UIImageClick en las imÃ¡genes de lanzar y retroceder.
+    /// Enlaza componentes UIImageClick en las imágenes de lanzar y retroceder.
     /// </summary>
     private void BindImageClicks()
     {
@@ -408,7 +408,7 @@ public class InputSelectionController : MonoBehaviour
     }
 
     /// <summary>
-    /// AcciÃ³n de click en botÃ³n de retorno: delega en MatchCreationController.
+    /// Acción de click en botón de retorno: delega en MatchCreationController.
     /// </summary>
     private void OnReturnClicked()
     {
@@ -421,9 +421,9 @@ public class InputSelectionController : MonoBehaviour
     /// <summary>
     /// Inicia la partida local 1 vs 1 empaquetando MatchConfig y llamando a SceneManager.
     /// FLUJO Y POR QUÃ‰ LLAMA A OTROS:
-    /// - Verifica CanLaunch(): ambos jugadores deben tener perifÃ©ricos.
+    /// - Verifica CanLaunch(): ambos jugadores deben tener periféricos.
     /// - Convierte InputDeviceType a PlayerInputType para el motor de juego.
-    /// - Guarda la configuraciÃ³n en MatchConfigStore.Set(cfg) para que LocalMatchBootstrap la lea.
+    /// - Guarda la configuración en MatchConfigStore.Set(cfg) para que LocalMatchBootstrap la lea.
     /// - Llama a OnlineMatchReportEndPanelController.PreservePanelAcrossMatch() para asegurar la persistencia del panel de informe de partido.
     /// - Ejecuta SceneManager.LoadScene() cargando la escena de arena "Training2players".
     /// </summary>
@@ -482,7 +482,7 @@ public class InputSelectionController : MonoBehaviour
     }
 
     /// <summary>
-    /// Actualiza el color del botÃ³n de lanzar segÃºn si CanLaunch es vÃ¡lido.
+    /// Actualiza el color del botón de lanzar según si CanLaunch es válido.
     /// </summary>
     private void RefreshLaunchState()
     {
@@ -493,7 +493,7 @@ public class InputSelectionController : MonoBehaviour
     }
 
     /// <summary>
-    /// BÃºsqueda automÃ¡tica en la jerarquÃ­a de los sliders e imÃ¡genes si no se asignaron en Inspector.
+    /// Búsqueda automática en la jerarquía de los sliders e imágenes si no se asignaron en Inspector.
     /// </summary>
     private void TryAutoWireFromHierarchy()
     {
@@ -529,7 +529,7 @@ public class InputSelectionController : MonoBehaviour
     }
 
     /// <summary>
-    /// BÃºsqueda en profundidad por nombre de Transform hijo.
+    /// Búsqueda en profundidad por nombre de Transform hijo.
     /// </summary>
     private static Transform FindDeepChild(Transform parent, string exactName)
     {

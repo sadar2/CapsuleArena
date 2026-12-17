@@ -7,22 +7,22 @@ namespace CapsuleArena.UI
 {
     /// <summary>
     /// =================================================================================================
-    /// PROPÃ“SITO:
+    /// PROPÓSITO:
     /// Controlador global de transiciones visuales mediante fundidos a negro (Fade In / Fade Out)
-    /// entre paneles del menÃº principal y durante la carga de escenas (DontDestroyOnLoad).
+    /// entre paneles del menú principal y durante la carga de escenas (DontDestroyOnLoad).
     /// Evita parpadeos o saltos bruscos en pantalla al cambiar de estado:
-    /// - ConmutaciÃ³n de paneles: Fade Out a negro (0.2s) â†’ intercambio de objetos â†’ Fade In a transparente (0.4s).
-    /// - TransiciÃ³n entre escenas (Login â†’ MainMenu): Fade Out a negro, carga la escena con pantalla oscura,
-    ///   y realiza Fade In al completar la preparaciÃ³n.
+    /// - Conmutación de paneles: Fade Out a negro (0.2s) â†’ intercambio de objetos â†’ Fade In a transparente (0.4s).
+    /// - Transición entre escenas (Login â†’ MainMenu): Fade Out a negro, carga la escena con pantalla oscura,
+    ///   y realiza Fade In al completar la preparación.
     /// - Bloquea raycasts de interfaz (blocksRaycasts = true) durante el fundido para prevenir dobles clics accidentales.
     ///
-    /// DÃ“NDE SE COLOCA (UNITY):
+    /// DÓNDE SE COLOCA (UNITY):
     /// Singleton persistente alojado en el GameObject dedicado "PanelTransitionController" (DontDestroyOnLoad).
     /// Construye su propio Canvas de pantalla completa con orden de prioridad sortingOrder = 9000.
     ///
     /// DEPENDENCIAS E INSPECTOR:
-    /// - fadeOutSeconds: DuraciÃ³n del fundido a negro (0.2s por defecto).
-    /// - fadeInSeconds: DuraciÃ³n de la reapertura desde negro (0.4s por defecto).
+    /// - fadeOutSeconds: Duración del fundido a negro (0.2s por defecto).
+    /// - fadeInSeconds: Duración de la reapertura desde negro (0.4s por defecto).
     /// - sortingOrder: Orden de renderizado del Canvas de overlay (9000).
     /// =================================================================================================
     /// </summary>
@@ -45,7 +45,7 @@ namespace CapsuleArena.UI
         private Coroutine _routine;
         private bool _pendingSceneFadeIn;
 
-        /// <summary>Indica si se estÃ¡ ejecutando una transiciÃ³n de fundido actualmente.</summary>
+        /// <summary>Indica si se está ejecutando una transición de fundido actualmente.</summary>
         public bool IsBusy => _busy;
 
         /// <summary>
@@ -120,9 +120,9 @@ namespace CapsuleArena.UI
         }
 
         /// <summary>
-        /// Ejecuta una transiciÃ³n completa: fundido a negro, ejecuciÃ³n de la acciÃ³n intermedia, y fundido a transparente.
+        /// Ejecuta una transición completa: fundido a negro, ejecución de la acción intermedia, y fundido a transparente.
         /// </summary>
-        /// <param name="midChange">AcciÃ³n ejecutada mientras la pantalla estÃ¡ completamente negra.</param>
+        /// <param name="midChange">Acción ejecutada mientras la pantalla está completamente negra.</param>
         public void Transition(Action midChange)
         {
             if (_busy)
@@ -133,7 +133,7 @@ namespace CapsuleArena.UI
         }
 
         /// <summary>
-        /// Realiza fundido a negro y ejecuta una acciÃ³n (como LoadScene), manteniendo la pantalla negra.
+        /// Realiza fundido a negro y ejecuta una acción (como LoadScene), manteniendo la pantalla negra.
         /// </summary>
         public void FadeOutThen(Action onBlack)
         {
@@ -162,7 +162,7 @@ namespace CapsuleArena.UI
         }
 
         /// <summary>
-        /// Consume una transiciÃ³n pendiente de escena y realiza fundido desde negro.
+        /// Consume una transición pendiente de escena y realiza fundido desde negro.
         /// </summary>
         public void ConsumePendingSceneFadeIn()
         {

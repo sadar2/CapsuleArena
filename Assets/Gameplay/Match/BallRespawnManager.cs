@@ -4,23 +4,23 @@ using Unity.Netcode;
 namespace Gameplay.Match
 {
     /// <summary>
-    /// PROPÃ“SITO:
-    /// Gestor responsable del posicionamiento, detecciÃ³n de lÃ­mites fuera de pista y respawn
-    /// fÃ­sico de la pelota de juego tanto en partidas locales como multijugador online.
-    /// Controla la selecciÃ³n de puntos de apariciÃ³n (spawns 1vs1 y 2vs2), anula velocidades inerciales
+    /// PROPÓSITO:
+    /// Gestor responsable del posicionamiento, detección de límites fuera de pista y respawn
+    /// físico de la pelota de juego tanto en partidas locales como multijugador online.
+    /// Controla la selección de puntos de aparición (spawns 1vs1 y 2vs2), anula velocidades inerciales
     /// acumuladas en el Rigidbody (<see cref="Rigidbody.linearVelocity"/>), reinicia el estado de peloteo
-    /// mediante <see cref="BallController.ResetMatchState"/> y notifica al Host en red vÃ­a
+    /// mediante <see cref="BallController.ResetMatchState"/> y notifica al Host en red vía
     /// <see cref="CapsuleArena.Core.Networking.Runtime.NetworkMatchBootstrapOnline.ForcePublishBallState"/>.
     ///
-    /// DÃ“NDE SE COLOCA (UNITY):
+    /// DÓNDE SE COLOCA (UNITY):
     /// En el GameObject gestor de partido o configurador de arena (ej. "MatchManager" o "BallRespawnManager")
     /// dentro de las escenas de juego "ArenaScene" / temas de estadio ("ArenaTheme_CastleChinesse", etc.).
     ///
     /// DEPENDENCIAS E INSPECTOR:
-    /// - <see cref="ballRb"/>: Referencia al Rigidbody del balÃ³n en escena.
+    /// - <see cref="ballRb"/>: Referencia al Rigidbody del balón en escena.
     /// - <see cref="spawns1v1Root"/>: Transform contenedor con los puntos de saque para 1vs1.
     /// - <see cref="spawns2v2Root"/>: Transform contenedor con los puntos de saque para 2vs2.
-    /// - Permite re-enlace dinÃ¡mico en tiempo de ejecuciÃ³n mediante <see cref="BindBall(Rigidbody)"/>.
+    /// - Permite re-enlace dinámico en tiempo de ejecución mediante <see cref="BindBall(Rigidbody)"/>.
     /// </summary>
     public class BallRespawnManager : MonoBehaviour
     {
@@ -88,7 +88,7 @@ namespace Gameplay.Match
         }
 
         /// <summary>
-        /// Inicializa los puntos de apariciÃ³n segÃºn el modo de partido activo en <see cref="MatchRuntime.Mode"/>
+        /// Inicializa los puntos de aparición según el modo de partido activo en <see cref="MatchRuntime.Mode"/>
         /// y ejecuta el saque inicial en partidas locales si procede.
         /// </summary>
         private void Start()
@@ -98,8 +98,8 @@ namespace Gameplay.Match
         }
 
         /// <summary>
-        /// Coloca la pelota en un spawn del tema al empezar partida local (la escena suele dejarla en otra posiciÃ³n).
-        /// En partidas multijugador activas, el control inicial lo toma el Host de la sesiÃ³n.
+        /// Coloca la pelota en un spawn del tema al empezar partida local (la escena suele dejarla en otra posición).
+        /// En partidas multijugador activas, el control inicial lo toma el Host de la sesión.
         /// </summary>
         public void TryInitialSpawnLocal()
         {
@@ -142,7 +142,7 @@ namespace Gameplay.Match
         }
 
         /// <summary>
-        /// Comprueba periÃ³dicamente en cada fotograma si el balÃ³n ha excedido los lÃ­mites verticales permitidos
+        /// Comprueba periódicamente en cada fotograma si el balón ha excedido los límites verticales permitidos
         /// (<see cref="minHeight"/> y <see cref="maxHeight"/>) sin estar siendo transportado por un jugador,
         /// ejecutando el respawn inmediato en dicho caso (en online, solo ejecutado por la autoridad del Servidor/Host).
         /// </summary>
@@ -170,7 +170,7 @@ namespace Gameplay.Match
         }
 
         /// <summary>
-        /// Asocia dinÃ¡micamente el Rigidbody del balÃ³n al gestor de respawn.
+        /// Asocia dinámicamente el Rigidbody del balón al gestor de respawn.
         /// </summary>
         /// <param name="rb">Rigidbody de la pelota instanciada o vinculada.</param>
         public void BindBall(Rigidbody rb)
@@ -185,8 +185,8 @@ namespace Gameplay.Match
         public Rigidbody BoundBall => ballRb;
 
         /// <summary>
-        /// Solicita el respawn inmediato del balÃ³n.
-        /// En entornos online, descarta la orden en clientes pasivos; Ãºnicamente el Servidor/Host calcula la reapariciÃ³n.
+        /// Solicita el respawn inmediato del balón.
+        /// En entornos online, descarta la orden en clientes pasivos; únicamente el Servidor/Host calcula la reaparición.
         /// </summary>
         public void RespawnNow()
         {
@@ -199,13 +199,13 @@ namespace Gameplay.Match
         }
 
         /// <summary>
-        /// Procedimiento interno que reposiciona el balÃ³n:
-        /// 1. Selecciona un punto de apariciÃ³n aleatorio evitando repeticiÃ³n inmediata si estÃ¡ habilitado.
+        /// Procedimiento interno que reposiciona el balón:
+        /// 1. Selecciona un punto de aparición aleatorio evitando repetición inmediata si está habilitado.
         /// 2. Reinicia los multiplicadores de velocidad y estados de rally con <see cref="BallController.ResetMatchState"/>.
         /// 3. Cancela velocidades lineal y angular en el Rigidbody.
-        /// 4. Asigna la posiciÃ³n y rotaciÃ³n del spawn seleccionado.
+        /// 4. Asigna la posición y rotación del spawn seleccionado.
         /// 5. Notifica a <see cref="CapsuleArena.Core.Networking.Runtime.NetworkMatchBootstrapOnline.ForcePublishBallState"/>
-        ///    para forzar la replicaciÃ³n en red inmediata a los clientes conectados.
+        ///    para forzar la replicación en red inmediata a los clientes conectados.
         /// </summary>
         private void DoRespawn()
         {
