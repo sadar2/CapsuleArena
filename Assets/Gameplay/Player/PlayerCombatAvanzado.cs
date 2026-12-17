@@ -54,6 +54,7 @@ public sealed class PlayerCombatAvanzado : MonoBehaviour
     [Tooltip("Muestra registros de solicitudes y aperturas de ventana de ataque en consola.")]
     [SerializeField] private bool debugLogs = false;
 
+    private PlayerMotor motor;
     private float lightExpireTime = -999f;
     private float strongExpireTime = -999f;
     private float nextAttackTime = -999f;
@@ -66,6 +67,7 @@ public sealed class PlayerCombatAvanzado : MonoBehaviour
     private void Awake()
     {
         if (!input) input = GetComponent<PlayerInputHandler>();
+        motor = GetComponent<PlayerMotor>();
 
         // Auto-enlace de hitboxes buscando en el objeto contenedor "Hitboxes"
         if (!hitboxLight || !hitboxStrong)
@@ -146,12 +148,16 @@ public sealed class PlayerCombatAvanzado : MonoBehaviour
                 if (carry.WantsGrab(HitType.Light) && hitboxLight != null)
                 {
                     lightExpireTime = -999f;
-                    hitboxLight.OpenWindow(GetAimDirection(), HitType.Light, lightWindow);
+                    Vector3 aimDir = GetAimDirection();
+                    motor?.AlignFacingToAim(aimDir);
+                    hitboxLight.OpenWindow(aimDir, HitType.Light, lightWindow);
                 }
                 else if (carry.WantsGrab(HitType.Strong) && hitboxStrong != null)
                 {
                     strongExpireTime = -999f;
-                    hitboxStrong.OpenWindow(GetAimDirection(), HitType.Strong, strongWindow);
+                    Vector3 aimDir = GetAimDirection();
+                    motor?.AlignFacingToAim(aimDir);
+                    hitboxStrong.OpenWindow(aimDir, HitType.Strong, strongWindow);
                 }
             }
         }
@@ -178,7 +184,9 @@ public sealed class PlayerCombatAvanzado : MonoBehaviour
         if (otherHitbox != null && otherHitbox.IsActive)
             otherHitbox.CloseWindow();
 
-        targetHitbox.OpenWindow(GetAimDirection(), type, duration);
+        Vector3 aimDir = GetAimDirection();
+        motor?.AlignFacingToAim(aimDir);
+        targetHitbox.OpenWindow(aimDir, type, duration);
         nextAttackTime = Time.time + Mathf.Max(0f, attackCooldown);
 
         if (!suppressSfx)

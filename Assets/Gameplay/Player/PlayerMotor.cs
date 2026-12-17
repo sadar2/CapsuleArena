@@ -292,6 +292,37 @@ public class PlayerMotor : MonoBehaviour
     }
 
     /// <summary>
+    /// Alinea instantáneamente la orientación horizontal (eje Y) del cuerpo físico con la dirección de apuntado
+    /// sin arrastrar la rotación mundial de cameraTransform ni modificar estados bloqueados o derribos.
+    /// </summary>
+    public void AlignFacingToAim(Vector3 aimDirection)
+    {
+        if (GameStateManager.IsFrozenNow)
+            return;
+        if (hazardDriver != null && hazardDriver.BlocksControl)
+            return;
+
+        aimDirection.y = 0f;
+        if (aimDirection.sqrMagnitude < 0.0001f)
+            return;
+
+        Quaternion targetRot = Quaternion.LookRotation(aimDirection.normalized, Vector3.up);
+        if (Quaternion.Angle(transform.rotation, targetRot) < 0.1f
+            && (rb == null || Quaternion.Angle(rb.rotation, targetRot) < 0.1f))
+            return;
+
+        bool preserveCamera = cameraTransform != null;
+        Quaternion savedCamRot = preserveCamera ? cameraTransform.rotation : Quaternion.identity;
+
+        transform.rotation = targetRot;
+        if (rb != null)
+            rb.rotation = targetRot;
+
+        if (preserveCamera)
+            cameraTransform.rotation = savedCamRot;
+    }
+
+    /// <summary>
     /// Inicia una maniobra de Dash hacia la izquierda o derecha relativa a la vista de la cámara.
     /// FLUJO Y POR QUÉ LLAMA A OTROS:
     /// - Verifica cooldown y contacto con suelo si dashOnlyOnGround está habilitado.
