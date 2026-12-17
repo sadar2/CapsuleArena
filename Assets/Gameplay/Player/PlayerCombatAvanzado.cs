@@ -157,7 +157,7 @@ public sealed class PlayerCombatAvanzado : MonoBehaviour
                     strongExpireTime = -999f;
                     Vector3 aimDir = GetAimDirection();
                     motor?.AlignFacingToAim(aimDir);
-                    hitboxStrong.OpenWindow(aimDir, HitType.Strong, strongWindow);
+                    hitboxStrong.OpenWindow(GetAimDirection3D(), HitType.Strong, strongWindow);
                 }
             }
         }
@@ -186,7 +186,8 @@ public sealed class PlayerCombatAvanzado : MonoBehaviour
 
         Vector3 aimDir = GetAimDirection();
         motor?.AlignFacingToAim(aimDir);
-        targetHitbox.OpenWindow(aimDir, type, duration);
+        Vector3 hitboxAimDir = (type == HitType.Strong) ? GetAimDirection3D() : aimDir;
+        targetHitbox.OpenWindow(hitboxAimDir, type, duration);
         nextAttackTime = Time.time + Mathf.Max(0f, attackCooldown);
 
         if (!suppressSfx)
@@ -210,6 +211,17 @@ public sealed class PlayerCombatAvanzado : MonoBehaviour
         Vector3 dir = (cameraTransform != null) ? cameraTransform.forward : transform.forward;
         dir.y = 0f;
 
+        if (dir.sqrMagnitude < 0.0001f) dir = transform.forward;
+        return dir.normalized;
+    }
+
+    /// <summary>
+    /// Obtiene el vector unitario 3D de apuntado directamente desde el forward de CameraTargets
+    /// preservando su elevación vertical sin depender de ángulos Euler.
+    /// </summary>
+    public Vector3 GetAimDirection3D()
+    {
+        Vector3 dir = (cameraTransform != null) ? cameraTransform.forward : transform.forward;
         if (dir.sqrMagnitude < 0.0001f) dir = transform.forward;
         return dir.normalized;
     }

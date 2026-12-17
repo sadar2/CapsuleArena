@@ -86,6 +86,20 @@ public sealed class PlayerJump : MonoBehaviour
     public bool IsGroundedStable => Time.time <= groundedStableUntil;
 
     /// <summary>
+    /// Comprobación puntual de contacto esférico con el suelo para validación autoritativa en el Host
+    /// cuando este componente está deshabilitado en proxies remotos.
+    /// </summary>
+    public bool IsGroundedForServerCheck()
+    {
+        if (enabled)
+            return IsGroundedStable;
+
+        Vector3 origin = (groundCheckOrigin != null ? groundCheckOrigin.position : transform.position);
+        origin += Vector3.up * castUpOffset;
+        return Physics.CheckSphere(origin, groundRadius, groundMask, QueryTriggerInteraction.Ignore);
+    }
+
+    /// <summary>
     /// Saltos disponibles en la maniobra actual antes de necesitar tocar tierra nuevamente.
     /// </summary>
     public int JumpsRemaining => jumpsRemaining;

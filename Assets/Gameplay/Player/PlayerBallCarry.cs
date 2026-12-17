@@ -331,20 +331,22 @@ public sealed class PlayerBallCarry : MonoBehaviour
     }
 
     /// <summary>
-    /// Calcula la dirección vectorial horizontal actual hacia la que apunta el jugador al lanzar el balón.
+    /// Calcula la dirección vectorial actual hacia la que apunta el jugador al lanzar el balón.
+    /// Conserva la inclinación 3D de la cámara en liberaciones fuertes y se mantiene plana (XZ) en débiles.
     /// </summary>
     private Vector3 GetCurrentThrowDirection()
     {
         var combat = GetComponent<PlayerCombatAvanzado>();
         if (combat != null)
         {
-            Vector3 aim = combat.GetAimDirection();
+            Vector3 aim = (_heldWith == HitType.Strong) ? combat.GetAimDirection3D() : combat.GetAimDirection();
             if (aim.sqrMagnitude > 0.0001f)
                 return aim.normalized;
         }
 
         Vector3 fwd = transform.forward;
-        fwd.y = 0f;
+        if (_heldWith != HitType.Strong)
+            fwd.y = 0f;
         if (fwd.sqrMagnitude > 0.0001f)
             return fwd.normalized;
 
@@ -372,7 +374,7 @@ public sealed class PlayerBallCarry : MonoBehaviour
         {
             Vector3 flat = new Vector3(aimDirection.x, 0f, aimDirection.z);
             if (flat.sqrMagnitude >= 0.0001f)
-                return flat.normalized;
+                return (_heldWith == HitType.Strong) ? aimDirection.normalized : flat.normalized;
         }
 
         return GetCurrentThrowDirection();

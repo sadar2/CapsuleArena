@@ -217,6 +217,7 @@ public sealed class PlayerHitboxAvanzado : MonoBehaviour
         if (dir.sqrMagnitude < 0.0001f)
             dir = transform.forward;
 
+        bool isAerialGoalAim = false;
         var motor = GetComponentInParent<PlayerMotor>();
         var jump = motor != null ? motor.GetComponent<PlayerJump>() : null;
         bool airborne = jump != null && !jump.IsGroundedStable;
@@ -225,19 +226,32 @@ public sealed class PlayerHitboxAvanzado : MonoBehaviour
         if (airborne && GoalShotAim.TryAimAtOpponentGoal(motor, motor.transform.position, out Vector3 airDir))
         {
             dir = airDir;
+            isAerialGoalAim = true;
         }
         else
         {
-            dir.y = 0f;
-            if (dir.sqrMagnitude < 0.0001f)
-                dir = Vector3.forward;
-            dir.Normalize();
+            Vector3 flatDir = dir;
+            flatDir.y = 0f;
+            if (flatDir.sqrMagnitude < 0.0001f)
+                flatDir = Vector3.forward;
+            flatDir.Normalize();
 
             if (hitType == HitType.Strong)
             {
+                float horizMag = new Vector2(dir.x, dir.z).magnitude;
+                float camElevationDeg = horizMag > 0.0001f
+                    ? Mathf.Atan2(dir.y, horizMag) * Mathf.Rad2Deg
+                    : (dir.y >= 0f ? 90f : -90f);
+
                 if (strongDispersionDeg > 0f)
-                    dir = ApplyYawDispersion(dir, strongDispersionDeg);
-                dir = Quaternion.AngleAxis(-22f, Vector3.Cross(Vector3.up, dir)) * dir;
+                    flatDir = ApplyYawDispersion(flatDir, strongDispersionDeg);
+
+                float rad = camElevationDeg * Mathf.Deg2Rad;
+                dir = (flatDir * Mathf.Cos(rad) + Vector3.up * Mathf.Sin(rad)).normalized;
+            }
+            else
+            {
+                dir = flatDir;
             }
         }
 
@@ -260,7 +274,7 @@ public sealed class PlayerHitboxAvanzado : MonoBehaviour
         }
 
         // Aplicación del impacto físico o captura en el balón
-        ball.ApplyPlayerHit(dir, speed, dmg, hitType, motor, grab);
+        ball.ApplyPlayerHit(dir, speed, dmg, hitType, motor, grab, isAerialGoalAim);
 
         // Regla: 1 hit por ventana activa
         active = false;

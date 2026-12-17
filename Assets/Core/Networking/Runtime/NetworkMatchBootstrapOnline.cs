@@ -989,14 +989,14 @@ namespace CapsuleArena.Core.Networking.Runtime
         /// <summary>
         /// Solicita un golpe o agarre fÃ­sico (Hold-to-Catch) sobre el balÃ³n con tipo de impacto especificado.
         /// </summary>
-        public void RequestBallHit(Vector3 direction, float speed, float damage, byte hitType, bool grab)
+        public void RequestBallHit(Vector3 direction, float speed, float damage, byte hitType, bool grab, bool preserveTrajectory = false)
         {
             if (!IsSpawned) return;
 
             if (IsServer)
-                ApplyBallHitServer(direction, speed, damage, hitType, grab, NetworkManager.LocalClientId);
+                ApplyBallHitServer(direction, speed, damage, hitType, grab, preserveTrajectory, NetworkManager.LocalClientId);
             else
-                SubmitBallHitServerRpc(direction, speed, damage, hitType, grab);
+                SubmitBallHitServerRpc(direction, speed, damage, hitType, grab, preserveTrajectory);
         }
 
         /// <summary>
@@ -1013,17 +1013,17 @@ namespace CapsuleArena.Core.Networking.Runtime
         }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
-        private void SubmitBallHitServerRpc(Vector3 direction, float speed, float damage, byte hitType, bool grab, RpcParams rpcParams = default)
+        private void SubmitBallHitServerRpc(Vector3 direction, float speed, float damage, byte hitType, bool grab, bool preserveTrajectory = false, RpcParams rpcParams = default)
         {
             ulong sender = rpcParams.Receive.SenderClientId;
-            ApplyBallHitServer(direction, speed, damage, hitType, grab, sender);
+            ApplyBallHitServer(direction, speed, damage, hitType, grab, preserveTrajectory, sender);
         }
 
-        private void ApplyBallHitServer(Vector3 direction, float speed, float damage, byte hitType, bool grab, ulong senderClientId)
+        private void ApplyBallHitServer(Vector3 direction, float speed, float damage, byte hitType, bool grab, bool preserveTrajectory, ulong senderClientId)
         {
             PlayerMotor hitter = FindPlayerMotor(senderClientId);
             if (_ballController != null)
-                _ballController.ApplyHitLocal(direction, speed, damage, (HitType)hitType, hitter, grab);
+                _ballController.ApplyHitLocal(direction, speed, damage, (HitType)hitType, hitter, grab, preserveTrajectory);
             else if (_ballRb != null)
             {
                 if (direction.sqrMagnitude < 0.0001f) direction = Vector3.forward;

@@ -1,6 +1,7 @@
 using UnityEngine;
 using Unity.Netcode;
 using CapsuleArena.Core.Networking.Runtime;
+using Gameplay.Match;
 using Gameplay.Match.Hazards;
 
 /// <summary>
@@ -58,6 +59,19 @@ public sealed class BallController : MonoBehaviour
 
     [Tooltip("Umbral de velocidad total en contacto con el suelo por debajo del cual se reinicia el nivel de potencia (m/s).")]
     [SerializeField] private float powerResetSpeedThreshold = 2.5f;
+
+    [Header("Parabolic Strong Shot (DJ02)")]
+    [Tooltip("Ángulo base en grados aplicado al golpe fuerte terrestre con cámara horizontal.")]
+    [SerializeField] private float strongBaseElevationDeg = 25f;
+
+    [Tooltip("Ángulo vertical mínimo garantizado en grados para el golpe fuerte terrestre cuando el margen de altura lo permite.")]
+    [SerializeField] private float strongMinElevationDeg = 15f;
+
+    [Tooltip("Ángulo vertical máximo permitido en grados para el golpe fuerte terrestre controlado por cámara.")]
+    [SerializeField] private float strongMaxElevationDeg = 40f;
+
+    [Tooltip("Altura máxima segura objetivo en metros para el cálculo balístico del golpe fuerte terrestre.")]
+    [SerializeField] private float strongSafeMaxApexHeight = 9f;
 
     [Header("Runtime (read-only)")]
     [Tooltip("Magnitud del daÃ±o o fuerza del Ãºltimo impacto recibido.")]
@@ -200,7 +214,8 @@ public sealed class BallController : MonoBehaviour
         float damage,
         HitType hitType,
         PlayerMotor hitter,
-        bool grab)
+        bool grab,
+        bool preserveTrajectory = false)
     {
         var nm = NetworkManager.Singleton;
         bool online = nm != null && nm.IsListening;
@@ -210,14 +225,14 @@ public sealed class BallController : MonoBehaviour
             if (NetworkMatchBootstrapOnline.Instance != null)
             {
                 NetworkMatchBootstrapOnline.Instance.RequestBallHit(
-                    direction, speed, damage, (byte)hitType, grab);
+                    direction, speed, damage, (byte)hitType, grab, preserveTrajectory);
                 return;
             }
 
             if (!nm.IsServer) return;
         }
 
-        ApplyHitLocal(direction, speed, damage, hitType, hitter, grab);
+        ApplyHitLocal(direction, speed, damage, hitType, hitter, grab, preserveTrajectory);
     }
 
     /// <summary>
@@ -245,7 +260,8 @@ public sealed class BallController : MonoBehaviour
         float damage,
         HitType hitType,
         PlayerMotor hitter,
-        bool grab)
+        bool grab,
+        bool preserveTrajectory = false)
     {
         if (rb == null) return;
         if (_carried && _carrier != null && hitter != null && _carrier.GetComponent<PlayerMotor>() == hitter)
@@ -266,7 +282,10 @@ public sealed class BallController : MonoBehaviour
         if (ballHazard != null && !ballHazard.AllowHit(hitter, hitType))
             return;
 
-        if (direction.sqrMagnitude < 0.0001f)
+        if (!float.IsFinite(direction.x)
+            || !float.IsFinite(direction.y)
+            || !float.IsFinite(direction.z)
+            || direction.sqrMagnitude < 0.0001f)
             direction = transform.forward;
         direction.Normalize();
         currentDamage = damage;
@@ -292,6 +311,11 @@ public sealed class BallController : MonoBehaviour
             speed = ResolvePowerProgressionSpeed(hitType, hitter, speed);
         _groundDecay = false;
 
+        bool isStrongGroundLaunch = hitType == HitType.Strong
+            && !CanPreserveAerialTrajectory(preserveTrajectory, hitType, hitter);
+        if (isStrongGroundLaunch)
+            direction = ResolveStrongParabolicDirection(direction, speed);
+
         if (hitter != null)
         {
             if (_selfCollider == null)
@@ -300,7 +324,7 @@ public sealed class BallController : MonoBehaviour
             PlayerHitboxAvanzado.BeginTemporaryHitIgnore(this, hitterCol, _selfCollider, 0.25f);
         }
 
-        Launch(direction, speed);
+        Launch(direction, speed, overwriteVerticalVelocity: isStrongGroundLaunch);
         timeBelowStopThreshold = 0f;
     }
 
@@ -343,7 +367,10 @@ public sealed class BallController : MonoBehaviour
         {
             var hazard = GetComponent<ArenaHazardBallDriver>();
             hazard?.SnapshotArmContacts();
-            Launch(direction, speed);
+            bool isStrongThrow = hitType == HitType.Strong;
+            if (isStrongThrow)
+                direction = ResolveStrongParabolicDirection(direction, speed);
+            Launch(direction, speed, overwriteVerticalVelocity: isStrongThrow);
         }
     }
 
@@ -400,7 +427,7 @@ public sealed class BallController : MonoBehaviour
     /// </summary>
     /// <param name="direction">Vector de direcciÃ³n normalizado.</param>
     /// <param name="speed">Magnitud de la velocidad calculada.</param>
-    private void Launch(Vector3 direction, float speed)
+    private void Launch(Vector3 direction, float speed, bool overwriteVerticalVelocity = false)
     {
         if (rb == null)
             return;
@@ -409,7 +436,7 @@ public sealed class BallController : MonoBehaviour
         direction.Normalize();
 
         Vector3 v = rb.linearVelocity;
-        if (Mathf.Abs(direction.y) < 0.02f)
+        if (!overwriteVerticalVelocity && Mathf.Abs(direction.y) < 0.02f)
         {
             Vector3 xz = new Vector3(direction.x, 0f, direction.z);
             if (xz.sqrMagnitude < 0.0001f)
@@ -421,8 +448,80 @@ public sealed class BallController : MonoBehaviour
         else
         {
             rb.linearVelocity = direction * speed;
-            ApplyHitSpin(new Vector3(direction.x, 0f, direction.z).normalized, speed);
+            Vector3 spinDir = new Vector3(direction.x, 0f, direction.z);
+            if (spinDir.sqrMagnitude < 0.0001f)
+                spinDir = Vector3.forward;
+            ApplyHitSpin(spinDir.normalized, speed);
         }
+    }
+
+    private bool CanPreserveAerialTrajectory(bool preserveTrajectory, HitType hitType, PlayerMotor hitter)
+    {
+        if (!preserveTrajectory || hitType != HitType.Strong || hitter == null)
+            return false;
+
+        var team = hitter.GetComponent<PlayerTeam>() ?? hitter.GetComponentInParent<PlayerTeam>();
+        if (team == null)
+            return false;
+
+        var jump = hitter.GetComponent<PlayerJump>();
+        if (jump != null && jump.enabled)
+            return !jump.IsGroundedStable;
+
+        if (jump != null)
+            return !jump.IsGroundedForServerCheck() || (rb != null && rb.position.y > 1.15f);
+
+        return false;
+    }
+
+    /// <summary>
+    /// Resuelve de forma autoritativa la inclinación parabólica del golpe fuerte terrestre (DJ02),
+    /// combinando elevación base más elevación de cámara y limitando el ángulo según altura y velocidad efectivas.
+    /// </summary>
+    private Vector3 ResolveStrongParabolicDirection(Vector3 rawDirection, float speed)
+    {
+        Vector3 flat = new Vector3(rawDirection.x, 0f, rawDirection.z);
+        float horizMag = flat.magnitude;
+        float cameraElevationDeg = horizMag > 0.0001f
+            ? Mathf.Atan2(rawDirection.y, horizMag) * Mathf.Rad2Deg
+            : (rawDirection.y >= 0f ? 90f : -90f);
+
+        if (horizMag <= 0.0001f)
+        {
+            flat = transform.forward;
+            flat.y = 0f;
+            if (flat.sqrMagnitude < 0.0001f)
+                flat = Vector3.forward;
+        }
+        flat.Normalize();
+
+        float minDeg = Mathf.Clamp(strongMinElevationDeg, 0f, 89f);
+        float maxDeg = Mathf.Clamp(strongMaxElevationDeg, minDeg, 89f);
+        float desiredDeg = Mathf.Clamp(strongBaseElevationDeg + cameraElevationDeg, minDeg, maxDeg);
+
+        float launchY = rb != null ? rb.position.y : transform.position.y;
+        float gravity = Mathf.Abs(Physics.gravity.y);
+        float availableHeight = strongSafeMaxApexHeight - launchY;
+        float ballisticMaxDeg;
+
+        if (availableHeight <= 0f)
+        {
+            ballisticMaxDeg = 0f;
+        }
+        else if (gravity > 0.0001f && speed > 0.0001f)
+        {
+            float maxVy = Mathf.Sqrt(2f * gravity * availableHeight);
+            float sinCap = Mathf.Clamp01(maxVy / speed);
+            ballisticMaxDeg = Mathf.Asin(sinCap) * Mathf.Rad2Deg;
+        }
+        else
+        {
+            ballisticMaxDeg = maxDeg;
+        }
+
+        float finalDeg = Mathf.Min(desiredDeg, ballisticMaxDeg);
+        float rad = finalDeg * Mathf.Deg2Rad;
+        return (flat * Mathf.Cos(rad) + Vector3.up * Mathf.Sin(rad)).normalized;
     }
 
     private void ResetPowerProgression()
