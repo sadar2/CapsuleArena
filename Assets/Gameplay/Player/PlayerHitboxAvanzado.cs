@@ -223,7 +223,33 @@ public sealed class PlayerHitboxAvanzado : MonoBehaviour
         bool airborne = jump != null && !jump.IsGroundedStable;
 
         // Volea aérea: asistencia balística hacia la portería rival si está saltando
-        if (airborne && GoalShotAim.TryAimAtOpponentGoal(motor, motor.transform.position, out Vector3 airDir))
+        if (airborne && hitType == HitType.Strong && GoalShotAim.HasOpponentGoal(motor))
+        {
+            isAerialGoalAim = true;
+            Vector3 ballCenter = ball.transform.position;
+            float ballRadius = (other is SphereCollider sc)
+                ? Mathf.Max(0.05f, sc.radius * Mathf.Max(0.01f, other.transform.lossyScale.x))
+                : 0.5f;
+
+            var cam = motor.GetComponentInChildren<Camera>(false);
+            if (cam != null && cam.enabled)
+            {
+                Ray crosshairRay = cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
+                if (GoalShotAim.TryResolveCrosshairGoalDirection(
+                        motor,
+                        ballCenter,
+                        crosshairRay.origin,
+                        crosshairRay.direction,
+                        ballRadius,
+                        GoalShotAim.DefaultGoalClearance,
+                        out Vector3 crosshairDir))
+                {
+                    dir = crosshairDir;
+                }
+            }
+        }
+        else if (airborne && hitType == HitType.Light
+            && GoalShotAim.TryAimAtOpponentGoal(motor, motor.transform.position, out Vector3 airDir))
         {
             dir = airDir;
             isAerialGoalAim = true;

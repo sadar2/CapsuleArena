@@ -82,6 +82,13 @@ public sealed class BallController : MonoBehaviour
 
     private const float ReceptionMaxApexMargin = 0.1f;
 
+    [Header("Aerial Strong Shot (DJ03)")]
+    [Tooltip("Velocidad mínima aplicada al remate aéreo fuerte en pelota normal (m/s).")]
+    [SerializeField] private float aerialStrongMinSpeed = 24f;
+
+    [Tooltip("Margen adicional al radio del balón para evitar impactos con postes y larguero en remates aéreos.")]
+    [SerializeField] private float aerialStrongGoalClearance = 0.14f;
+
     [Header("Runtime (read-only)")]
     [Tooltip("Magnitud del daÃ±o o fuerza del Ãºltimo impacto recibido.")]
     [SerializeField] private float currentDamage;
@@ -93,6 +100,7 @@ public sealed class BallController : MonoBehaviour
     private int _lastHitterId = int.MinValue;
     private int _receptionReceiverId = int.MinValue;
     private int _strongPowerLevel;
+    private float _activeShotMinCap;
     private bool _groundDecay;
     private float _lastGroundContactTime = -999f;
     private PlayerBallCarry _carrier;
@@ -341,14 +349,36 @@ public sealed class BallController : MonoBehaviour
         if (!isIron)
             speed = ResolvePowerProgressionSpeed(hitType, hitter, speed);
         _groundDecay = false;
+        _activeShotMinCap = 0f;
 
-        bool isStrongGroundLaunch = hitType == HitType.Strong && !aerialAllowed;
+        bool isAerialStrongShot = false;
+        if (hitType == HitType.Strong && aerialAllowed)
+        {
+            float effectiveSpeed = !isIron ? Mathf.Max(speed, aerialStrongMinSpeed) : speed;
+            if (GoalShotAim.TryComputeAerialStrongDirection(
+                    hitter,
+                    rb.position,
+                    direction,
+                    effectiveSpeed,
+                    GetBallRadius(),
+                    aerialStrongGoalClearance,
+                    strongSafeMaxApexHeight,
+                    out Vector3 goalDir))
+            {
+                speed = effectiveSpeed;
+                direction = goalDir;
+                isAerialStrongShot = true;
+                _activeShotMinCap = speed + 4f;
+            }
+        }
+
+        bool isStrongGroundLaunch = hitType == HitType.Strong && !isAerialStrongShot;
         if (isStrongGroundLaunch)
             direction = ResolveStrongParabolicDirection(direction, speed);
 
         ApplyTemporaryHitIgnore(hitter);
 
-        Launch(direction, speed, overwriteVerticalVelocity: isStrongGroundLaunch);
+        Launch(direction, speed, overwriteVerticalVelocity: isStrongGroundLaunch || isAerialStrongShot);
         timeBelowStopThreshold = 0f;
     }
 
@@ -380,6 +410,7 @@ public sealed class BallController : MonoBehaviour
         _strongPowerLevel = 0;
         _lastHitterId = (throwBall && hitter != null) ? hitter.GetInstanceID() : int.MinValue;
         _receptionReceiverId = int.MinValue;
+        _activeShotMinCap = 0f;
         _groundDecay = false;
         if (rb == null)
             return;
@@ -548,6 +579,7 @@ public sealed class BallController : MonoBehaviour
         int hitterId = hitter.GetInstanceID();
         _lastHitterId = hitterId;
         _receptionReceiverId = hitterId;
+        _activeShotMinCap = 0f;
         _groundDecay = false;
 
         ApplyTemporaryHitIgnore(hitter);
@@ -622,6 +654,7 @@ public sealed class BallController : MonoBehaviour
         _strongPowerLevel = 0;
         _lastHitterId = int.MinValue;
         _receptionReceiverId = int.MinValue;
+        _activeShotMinCap = 0f;
     }
 
     private int MaxPowerSteps()
@@ -772,7 +805,7 @@ public sealed class BallController : MonoBehaviour
 
         Vector3 v = rb.linearVelocity;
 
-        float cap = Mathf.Max(maxSpeed, GetCurrentStrongSpeed() + 4f);
+        float cap = Mathf.Max(Mathf.Max(maxSpeed, GetCurrentStrongSpeed() + 4f), _activeShotMinCap);
         if (ArenaHazardRuntime.Ball == BallHazard.Iron && !ArenaHazardRuntime.BallWarning)
         {
             var t = ArenaHazardDirector.Instance != null ? ArenaHazardDirector.Instance.Settings : null;
