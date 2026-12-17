@@ -901,7 +901,7 @@ public class PlayerInputHandler : MonoBehaviour
             int gpIndex = owner == Gameplay.Match.PlayerInputBinder.InputOwner.Gamepad1 ? 0 : 1;
             var dev = ResolveAssignedGamepadDevice(gpIndex);
             if (dev is Gamepad gp &&
-                (gp.leftStickButton.isPressed || gp.rightShoulder.isPressed || gp.leftShoulder.isPressed || gp.buttonEast.isPressed))
+                (gp.leftStickButton.isPressed || gp.buttonEast.isPressed))
                 return true;
 
             return false;
@@ -930,7 +930,7 @@ public class PlayerInputHandler : MonoBehaviour
                 var dev = devices[i];
                 if (dev is Keyboard kb && (kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed))
                     return true;
-                if (dev is Gamepad gp && (gp.leftStickButton.isPressed || gp.rightShoulder.isPressed || gp.leftShoulder.isPressed || gp.buttonEast.isPressed))
+                if (dev is Gamepad gp && (gp.leftStickButton.isPressed || gp.buttonEast.isPressed))
                     return true;
             }
             return false;
@@ -942,7 +942,7 @@ public class PlayerInputHandler : MonoBehaviour
             return true;
 
         var currentGp = Gamepad.current;
-        if (currentGp != null && (currentGp.leftStickButton.isPressed || currentGp.rightShoulder.isPressed || currentGp.leftShoulder.isPressed || currentGp.buttonEast.isPressed))
+        if (currentGp != null && (currentGp.leftStickButton.isPressed || currentGp.buttonEast.isPressed))
             return true;
 
         return false;
@@ -1110,7 +1110,7 @@ public class PlayerInputHandler : MonoBehaviour
         {
             int gpIndex = owner == Gameplay.Match.PlayerInputBinder.InputOwner.Gamepad1 ? 0 : 1;
             if (ResolveAssignedGamepadDevice(gpIndex) is Gamepad gp)
-                return isStrong ? gp.leftTrigger.isPressed : gp.rightTrigger.isPressed;
+                return isStrong ? gp.leftTrigger.isPressed : (gp.rightTrigger.isPressed || gp.buttonWest.isPressed);
         }
 
         return false;

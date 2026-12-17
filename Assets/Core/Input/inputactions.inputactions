@@ -208,28 +208,6 @@
                 },
                 {
                     "name": "",
-                    "id": "59a11f20-41ab-4cd8-a006-2c5a77f98e72",
-                    "path": "<Gamepad>/rightShoulder",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "",
-                    "action": "Sprint",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "",
-                    "id": "7e163b78-cb73-45f8-b649-6ee892db984a",
-                    "path": "<Gamepad>/leftShoulder",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "",
-                    "action": "Sprint",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "",
                     "id": "3a73c9f2-2bca-4b08-bcfe-e23a6f19cd35",
                     "path": "<Gamepad>/buttonEast",
                     "interactions": "",
@@ -254,6 +232,17 @@
                     "name": "",
                     "id": "2a6eb87a-95b9-4085-bbb3-e79856733a2f",
                     "path": "<Gamepad>/rightTrigger",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "HitLight",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "c8e4d12a-7b35-4e92-9f1a-4c6b8e0d2a15",
+                    "path": "<Gamepad>/buttonWest",
                     "interactions": "",
                     "processors": "",
                     "groups": "",
