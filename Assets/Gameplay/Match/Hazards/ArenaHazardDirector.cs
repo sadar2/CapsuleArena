@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using CapsuleArena.Core.Networking.Runtime;
 using Gameplay.Match.Arenas;
 using Unity.Netcode;
@@ -72,23 +73,27 @@ namespace Gameplay.Match.Hazards
         public sealed class Tuning
         {
             [Header("Escenario — terremoto / piedras (Castillo Chino)")]
-            public HazardScheduleConfig rocks = new HazardScheduleConfig(true, 1f, 3f, 15f, 20f, 32f);
-            [Tooltip("Probabilidad de caer el primer segundo. Sube cada segundo sin caer.")]
-            [Range(0f, 1f)] public float rockTripChance = 0.12f;
-            [Tooltip("Probabilidad extra de caída si el equipo va liderando el marcador.")]
-            [Range(0f, 1f)] public float rockTripChanceLeaderBonus = 0.04f;
-            [Tooltip("Cuánto sube la probabilidad cada segundo que aguanta sin caer.")]
-            [Range(0f, 1f)] public float rockTripChanceRampPerSecond = 0.03f;
-            [Tooltip("Límite máximo de probabilidad acumulada de tropiezo.")]
-            [Range(0f, 1f)] public float rockTripChanceMax = 0.28f;
-            [Tooltip("Probabilidad de caer al intentar saltar desde el suelo o al aterrizar durante el terremoto (34%).")]
-            [Range(0f, 1f)] public float rockJumpTripChance = 0.34f;
-            [Tooltip("Intervalo en segundos entre evaluaciones de tropiezo para un jugador en tierra.")]
-            public float rockTripInterval = 1.8f;
-            [Tooltip("Fuerza física de caída o impulso al tropezar.")]
-            public float rockTripForce = 8f;
+            public HazardScheduleConfig rocks = new HazardScheduleConfig(true, 1f, 2f, 8f, 35f, 55f);
             [Tooltip("Duración en segundos que el avatar permanece derribado e inmovilizado en el suelo.")]
-            public float rockKnockdownSeconds = 1f;
+            [Min(0.1f)] public float rockKnockdownSeconds = 1f;
+            [Tooltip("Intervalo en segundos entre intentos de seleccionar a un jugador para derribo durante el terremoto.")]
+            [Min(0.25f)] public float rockKnockdownInterval = 2f;
+            [Tooltip("Probabilidad de ejecutar un derribo en cada intento del terremoto.")]
+            [Range(0f, 1f)] public float rockKnockdownChance = 0.65f;
+            [Tooltip("Segundos de inmunidad individual tras recuperarse de un derribo por terremoto.")]
+            [Min(0f)] public float rockKnockdownImmunitySeconds = 3f;
+            [Tooltip("Peso de selección para jugadores del equipo que va ganando en el marcador (1 = sin compensación).")]
+            [Min(0f)] public float rockWinningTeamWeight = 1.5f;
+            [Tooltip("Intensidad máxima de la sacudida visual de cámara al iniciarse el terremoto.")]
+            [Min(0f)] public float earthquakeShakeIntensity = 0.12f;
+            [Tooltip("Frecuencia del ruido Perlin aplicado a la vibración de cámara durante el terremoto.")]
+            [Min(0.1f)] public float earthquakeShakeFrequency = 26f;
+            [Tooltip("Duración en segundos de la sacudida de cámara al comenzar el terremoto.")]
+            [Min(0f)] public float earthquakeShakeDuration = 2f;
+            [Tooltip("Número de emisores reutilizables de nubes de polvo generados sobre el suelo del escenario (0 = desactivado).")]
+            [Range(0, 12)] public int earthquakeDustEmitterCount = 0;
+            [Tooltip("Intervalo en segundos entre emisiones sucesivas de polvo durante el terremoto.")]
+            [Min(0.05f)] public float earthquakeDustEmitInterval = 0.45f;
 
             [Header("Escenario — hielo (Japón)")]
             public HazardScheduleConfig ice = new HazardScheduleConfig(true, 1f, 2f, 12f, 30f, 50f);
@@ -295,7 +300,10 @@ namespace Gameplay.Match.Hazards
         private float _windSign = 1f;
         private bool _isWindGustActive;
         private float _windGustTimer;
+        private float _rockAttemptTimer;
         private GameStateManager _gameState;
+        private ScoreManager _scoreManager;
+        private readonly List<(ArenaHazardPlayerDriver driver, float weight)> _rockCandidates = new();
 
         /// <summary>
         /// Inicializa la instancia singleton, calcula los cooldowns iniciales desfasados
@@ -320,7 +328,10 @@ namespace Gameplay.Match.Hazards
             if (Instance == this)
                 Instance = null;
             _gameState = null;
+            _scoreManager = null;
             _resolvedSettings = null;
+            _rockAttemptTimer = 0f;
+            _rockCandidates.Clear();
             ArenaHazardRuntime.Clear();
         }
 
@@ -378,7 +389,12 @@ namespace Gameplay.Match.Hazards
                 {
                     HazardScheduleConfig finishedCfg = t.GetUniqueSettings(_activeUnique) ?? allowedCfg;
                     _activeUnique = UniqueScenarioHazard.None;
+                    _rockAttemptTimer = 0f;
                     _uniqueCd = RandCooldown(finishedCfg, 20f, 32f);
+                }
+                else if (_activeUnique == UniqueScenarioHazard.Rocks)
+                {
+                    TickRocksAttempt(dt, t);
                 }
                 return;
             }
@@ -421,6 +437,144 @@ namespace Gameplay.Match.Hazards
 
             _activeUnique = hazard;
             _uniqueActive = dur;
+            if (_activeUnique == UniqueScenarioHazard.Rocks)
+            {
+                Tuning t = Settings;
+                _rockAttemptTimer = t != null ? Mathf.Max(0.25f, t.rockKnockdownInterval) : 2f;
+            }
+            else
+            {
+                _rockAttemptTimer = 0f;
+            }
+        }
+
+        /// <summary>
+        /// Evalúa periódicamente en la autoridad (Local o Host) el sorteo ponderado de derribo del terremoto,
+        /// afectando como máximo a un jugador elegible por intento y ponderando al equipo que va ganando.
+        /// </summary>
+        private void TickRocksAttempt(float dt, Tuning t)
+        {
+            if (t == null)
+                return;
+
+            _rockAttemptTimer -= dt;
+            if (_rockAttemptTimer > 0f)
+                return;
+
+            _rockAttemptTimer = Mathf.Max(0.25f, t.rockKnockdownInterval);
+            if (GameStateManager.IsFrozenNow)
+                return;
+
+            if (UnityEngine.Random.value > Mathf.Clamp01(t.rockKnockdownChance))
+                return;
+
+            if (_scoreManager == null)
+                _scoreManager = FindFirstObjectByType<ScoreManager>();
+
+            int lead = _scoreManager != null ? (_scoreManager.ScoreTeamA - _scoreManager.ScoreTeamB) : 0;
+            bool hasLeader = lead != 0;
+            Team leadingTeam = lead > 0 ? Team.TeamA : Team.TeamB;
+            float winWeight = Mathf.Max(0f, t.rockWinningTeamWeight);
+
+            var respawnMgr = PlayerRespawnManager.ResolveActive();
+            float minX = 0f;
+            float maxX = 0f;
+            float minZ = 0f;
+            float maxZ = 0f;
+            bool hasBounds = false;
+            if (respawnMgr != null && respawnMgr.TryGetPlayBounds(out float rectMinX, out float rectMaxX, out float rectMinZ, out float rectMaxZ))
+            {
+                if (rectMaxX > rectMinX && rectMaxZ > rectMinZ)
+                {
+                    minX = rectMinX;
+                    maxX = rectMaxX;
+                    minZ = rectMinZ;
+                    maxZ = rectMaxZ;
+                    hasBounds = true;
+                }
+            }
+
+            var nm = NetworkManager.Singleton;
+            bool isOnline = nm != null && nm.IsListening;
+            var drivers = FindObjectsByType<ArenaHazardPlayerDriver>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+
+            _rockCandidates.Clear();
+            float totalWeight = 0f;
+            for (int i = 0; i < drivers.Length; i++)
+            {
+                var driver = drivers[i];
+                if (driver == null || !driver.CanParticipateInEarthquake(respawnMgr, hasBounds, minX, maxX, minZ, maxZ, isOnline))
+                    continue;
+
+                float w = 1f;
+                if (hasLeader && TryResolveDriverTeam(driver, isOnline, out Team team) && team == leadingTeam)
+                    w = winWeight;
+
+                if (w <= 0f)
+                    continue;
+
+                _rockCandidates.Add((driver, w));
+                totalWeight += w;
+            }
+
+            if (_rockCandidates.Count == 0 || totalWeight <= 0f)
+                return;
+
+            float roll = UnityEngine.Random.Range(0f, totalWeight);
+            float acc = 0f;
+            ArenaHazardPlayerDriver selected = _rockCandidates[_rockCandidates.Count - 1].driver;
+            for (int i = 0; i < _rockCandidates.Count; i++)
+            {
+                acc += _rockCandidates[i].weight;
+                if (roll <= acc)
+                {
+                    selected = _rockCandidates[i].driver;
+                    break;
+                }
+            }
+
+            float knockdownDur = Mathf.Max(0.25f, t.rockKnockdownSeconds);
+            float immunityDur = Mathf.Max(0f, t.rockKnockdownImmunitySeconds);
+
+            if (isOnline)
+            {
+                var gate = selected.GetComponentInParent<NetworkPlayerInputGate>();
+                if (gate != null && gate.IsSpawned)
+                {
+                    if (gate.IsOwner)
+                        selected.TriggerAuthoritativeKnockdown(knockdownDur, immunityDur);
+                    else
+                        gate.TriggerEarthquakeKnockdownRpc(knockdownDur, immunityDur);
+                    selected.ReserveServerKnockdownWindow(knockdownDur, immunityDur);
+                    return;
+                }
+            }
+
+            selected.TriggerAuthoritativeKnockdown(knockdownDur, immunityDur);
+            selected.ReserveServerKnockdownWindow(knockdownDur, immunityDur);
+        }
+
+        private static bool TryResolveDriverTeam(ArenaHazardPlayerDriver driver, bool isOnline, out Team team)
+        {
+            if (isOnline)
+            {
+                var identity = driver.GetComponentInParent<NetworkPlayerIdentity>();
+                if (identity != null && identity.IsSpawned)
+                {
+                    team = (Team)identity.TeamValue.Value;
+                    return true;
+                }
+            }
+
+            var pt = driver.GetComponent<PlayerTeam>() ?? driver.GetComponentInParent<PlayerTeam>();
+            if (pt != null)
+            {
+                team = pt.Team;
+                return true;
+            }
+
+            team = Team.TeamA;
+            return false;
         }
 
         /// <summary>

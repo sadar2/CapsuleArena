@@ -505,6 +505,12 @@ namespace Gameplay.Match
 
         private void ExecuteLocalTeleportFallback(PlayerTeam playerTeam, Vector3 pos, Quaternion rot)
         {
+            var hazardDriver = playerTeam.GetComponentInChildren<Hazards.ArenaHazardPlayerDriver>(true);
+            if (hazardDriver != null)
+            {
+                hazardDriver.ClearKnockdownImmediate();
+                hazardDriver.NotifyRespawnGrace(1.4f);
+            }
             Transform root = playerTeam.transform;
             Transform body = root.Find("PlayerBody");
             Rigidbody rootRb = root.GetComponent<Rigidbody>();

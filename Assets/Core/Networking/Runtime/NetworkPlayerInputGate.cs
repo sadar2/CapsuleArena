@@ -241,6 +241,29 @@ public sealed class NetworkPlayerInputGate : NetworkBehaviour
     }
 
     /// <summary>
+    /// Fuerza la transmisión inmediata de la posición y rotación hacia la red sin alterar la cámara local.
+    /// </summary>
+    public void PublishPoseImmediate()
+    {
+        if (!IsSpawned || !IsOwner || _syncTransform == null)
+            return;
+        PublishPose();
+    }
+
+    /// <summary>
+    /// Ordena al propietario del avatar ejecutar un derribo autoritativo elegido por el Host durante el terremoto.
+    /// </summary>
+    [Rpc(SendTo.Owner, InvokePermission = RpcInvokePermission.Server)]
+    public void TriggerEarthquakeKnockdownRpc(float duration, float immunity)
+    {
+        if (!IsOwner)
+            return;
+
+        var driver = GetComponentInChildren<Gameplay.Match.Hazards.ArenaHazardPlayerDriver>(true);
+        driver?.TriggerAuthoritativeKnockdown(duration, immunity);
+    }
+
+    /// <summary>
     /// Fuerza la transmisión inmediata de la posición y rotación hacia la red y resetea la cámara.
     /// </summary>
     public void ForcePublishPose()
@@ -388,6 +411,13 @@ public sealed class NetworkPlayerInputGate : NetworkBehaviour
     public void ExecuteLocalTeleport(Vector3 pos, Quaternion rot)
     {
         ResolveSyncTarget();
+
+        var driver = GetComponentInChildren<Gameplay.Match.Hazards.ArenaHazardPlayerDriver>(true);
+        if (driver != null)
+        {
+            driver.ClearKnockdownImmediate();
+            driver.NotifyRespawnGrace(1.4f);
+        }
 
         if (_syncBody != null)
         {

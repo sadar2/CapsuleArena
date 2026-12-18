@@ -39,6 +39,15 @@ namespace Gameplay.Match.Hazards
 
         private static readonly int BaseMapId = Shader.PropertyToID("_BaseMap");
         private static readonly int MainTexId = Shader.PropertyToID("_MainTex");
+        private static readonly int ColorId = Shader.PropertyToID("_Color");
+        private static readonly int TintColorId = Shader.PropertyToID("_TintColor");
+
+        private struct DustEmitterSlot
+        {
+            public GameObject go;
+            public ParticleSystem[] systems;
+            public float stopAt;
+        }
 
         private bool _wired;
         private Image _iceOverlay;
@@ -61,6 +70,18 @@ namespace Gameplay.Match.Hazards
         private GameObject _lastFloodThemeRoot;
         private MatchMode _lastFloodLayoutMode;
         private bool _loggedMissingFloodPrefab;
+        private GameObject _earthquakeDustRoot;
+        private Material _earthquakeDustFallbackMat;
+        private DustEmitterSlot[] _earthquakeDustPool = System.Array.Empty<DustEmitterSlot>();
+        private int _earthquakeDustCursor;
+        private float _earthquakeDustEmitTimer;
+        private bool _rocksActiveCache;
+        private GameObject _lastRocksThemeRoot;
+        private MatchMode _lastRocksLayoutMode;
+        private Vector3 _rocksSurfaceCenter;
+        private float _rocksPlayWidth = 40f;
+        private float _rocksPlayDepth = 40f;
+        private bool _loggedMissingRocksDustPrefab;
         private GameObject _windRoot;
         private AudioSource _windAudio;
         private GameStateManager _gameState;
@@ -88,6 +109,7 @@ namespace Gameplay.Match.Hazards
                 audioSource.Stop();
             StopAndClearIceVisuals();
             StopAndClearFloodVisuals();
+            StopAndClearEarthquakeDust();
             SetWindActive(false);
             _lastActiveUnique = UniqueScenarioHazard.None;
             _gameState = null;
@@ -109,6 +131,10 @@ namespace Gameplay.Match.Hazards
                 Destroy(_floodGo);
             if (_floodMatInstance != null)
                 Destroy(_floodMatInstance);
+            if (_earthquakeDustRoot != null)
+                Destroy(_earthquakeDustRoot);
+            if (_earthquakeDustFallbackMat != null)
+                Destroy(_earthquakeDustFallbackMat);
             _iceGroundGo = null;
             _iceGroundRenderer = null;
             _iceGroundMatInstance = null;
@@ -120,6 +146,11 @@ namespace Gameplay.Match.Hazards
             _floodUvOffset = Vector2.zero;
             _floodActiveCache = false;
             _lastFloodThemeRoot = null;
+            _earthquakeDustRoot = null;
+            _earthquakeDustFallbackMat = null;
+            _earthquakeDustPool = System.Array.Empty<DustEmitterSlot>();
+            _rocksActiveCache = false;
+            _lastRocksThemeRoot = null;
             _cachedArenaConfigurator = null;
             _lastIceThemeRoot = null;
         }
@@ -139,8 +170,12 @@ namespace Gameplay.Match.Hazards
                     _windAudio.Stop();
                 StopAndClearIceVisuals();
                 StopAndClearFloodVisuals();
+                StopAndClearEarthquakeDust();
                 return;
             }
+
+            if (ArenaHazardGameplay.RocksActive)
+                UpdateEarthquakeDust(gsm);
 
             if (ArenaHazardGameplay.FloodActive)
                 UpdateFloodUvAnimation(gsm);
@@ -281,7 +316,8 @@ namespace Gameplay.Match.Hazards
             return string.Join("  ·  ", parts);
         }
 
-        private static string Prefix(UniqueScenarioHazard h) => "¡CUIDADO! " + Label(h);
+        private static string Prefix(UniqueScenarioHazard h) =>
+            h == UniqueScenarioHazard.Rocks ? "¡CUIDADO! ¡Terremoto!" : "¡CUIDADO! " + Label(h);
         private static string Prefix(ActivatableHazard h) => "¡CUIDADO! " + Label(h);
         private static string Prefix(BallHazard h) => "¡CUIDADO! " + Label(h);
 
@@ -289,7 +325,7 @@ namespace Gameplay.Match.Hazards
         {
             switch (h)
             {
-                case UniqueScenarioHazard.Rocks: return "El suelo se agrieta";
+                case UniqueScenarioHazard.Rocks: return "¡Terremoto!";
                 case UniqueScenarioHazard.Ice: return "El suelo se hiela";
                 case UniqueScenarioHazard.Flood: return "Inundación";
                 default: return string.Empty;
@@ -329,11 +365,21 @@ namespace Gameplay.Match.Hazards
 
             EnsureRuntimeVisuals(root.transform);
 
-            bool rocksOn = IsUniqueShowing(UniqueScenarioHazard.Rocks);
+            bool rocksActive = ArenaHazardGameplay.RocksActive;
             bool iceActive = ArenaHazardGameplay.IceActive;
             bool floodActive = ArenaHazardGameplay.FloodActive;
 
-            SetChildActive(root.transform, "Hazard_Stones", rocksOn);
+            SetChildActive(root.transform, "Hazard_Stones", rocksActive);
+
+            if (rocksActive && (!_rocksActiveCache || _lastRocksThemeRoot != root || _lastRocksLayoutMode != MatchRuntime.Mode))
+            {
+                EnsureEarthquakeDustPool(root.transform);
+                UpdateEarthquakeDustLayout(root.transform);
+                _earthquakeDustEmitTimer = 0f;
+            }
+            if (_rocksActiveCache && !rocksActive)
+                StopAndClearEarthquakeDust();
+            _rocksActiveCache = rocksActive;
 
             if (iceActive && (!_iceGroundActiveCache || _lastIceThemeRoot != root || _lastIceLayoutMode != MatchRuntime.Mode))
                 ApplyIceVisualLayout(root.transform);
@@ -370,11 +416,236 @@ namespace Gameplay.Match.Hazards
         }
 
         /// <summary>
+        /// Prepara una única vez el pool ligero de emisores de polvo sobre el suelo del escenario para el terremoto.
+        /// </summary>
+        private void EnsureEarthquakeDustPool(Transform root)
+        {
+            if (root == null)
+                return;
+
+            if (_lastRocksThemeRoot != null && _lastRocksThemeRoot != root.gameObject)
+            {
+                if (_earthquakeDustRoot != null)
+                    Destroy(_earthquakeDustRoot);
+                _earthquakeDustRoot = null;
+                _earthquakeDustPool = System.Array.Empty<DustEmitterSlot>();
+                _rocksActiveCache = false;
+                _cachedArenaConfigurator = null;
+            }
+
+            if (_earthquakeDustRoot != null)
+                return;
+
+            var catalog = ResolveCatalog();
+            if (catalog == null)
+                return;
+
+            GameObject prefab = catalog.earthquakeDustPrefab != null
+                ? catalog.earthquakeDustPrefab
+                : catalog.impactDustPrefab;
+            if (prefab == null)
+            {
+                if (!_loggedMissingRocksDustPrefab)
+                {
+                    _loggedMissingRocksDustPrefab = true;
+                    Debug.LogWarning("[ArenaHazardPresentation] Ni earthquakeDustPrefab ni impactDustPrefab están asignados en HazardVfxCatalog.");
+                }
+                return;
+            }
+
+            var tuning = HazardSettings.ResolveTuning();
+            int count = tuning != null ? Mathf.Clamp(tuning.earthquakeDustEmitterCount, 0, 12) : 0;
+            if (count <= 0)
+                return;
+
+            bool usingFallback = catalog.earthquakeDustPrefab == null;
+            Transform scenario = root.Find("Scenario") ?? root;
+            _earthquakeDustRoot = new GameObject("Hazard_EarthquakeDust");
+            _earthquakeDustRoot.transform.SetParent(scenario, false);
+
+            _earthquakeDustPool = new DustEmitterSlot[count];
+            _earthquakeDustCursor = 0;
+
+            for (int i = 0; i < count; i++)
+            {
+                GameObject instance = Instantiate(prefab, _earthquakeDustRoot.transform);
+                instance.name = $"EarthquakeDust_{i}";
+                StripPhysicsComponents(instance);
+                if (usingFallback)
+                    instance.transform.localScale = Vector3.one * 0.55f;
+
+                var systems = instance.GetComponentsInChildren<ParticleSystem>(true);
+                ConfigureEarthquakeDustSystems(systems, usingFallback);
+                instance.SetActive(false);
+
+                _earthquakeDustPool[i] = new DustEmitterSlot
+                {
+                    go = instance,
+                    systems = systems,
+                    stopAt = -1f
+                };
+            }
+
+            UpdateEarthquakeDustLayout(root);
+        }
+
+        private void ConfigureEarthquakeDustSystems(ParticleSystem[] systems, bool usingFallback)
+        {
+            var tintRange = new ParticleSystem.MinMaxGradient(
+                new Color(0.58f, 0.45f, 0.30f, 0.36f),
+                new Color(0.78f, 0.66f, 0.48f, 0.50f));
+
+            for (int i = 0; i < systems.Length; i++)
+            {
+                var ps = systems[i];
+                if (ps == null)
+                    continue;
+
+                ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+
+                var main = ps.main;
+                main.loop = false;
+                main.prewarm = false;
+                main.playOnAwake = false;
+                if (usingFallback)
+                {
+                    main.duration = 0.65f;
+                    main.startLifetime = 0.65f;
+                    main.maxParticles = Mathf.Min(main.maxParticles, 20);
+                    main.startColor = tintRange;
+                }
+
+                var col = ps.collision;
+                col.enabled = false;
+                var lights = ps.lights;
+                lights.enabled = false;
+                var trails = ps.trails;
+                trails.enabled = false;
+
+                if (usingFallback)
+                {
+                    var pr = ps.GetComponent<ParticleSystemRenderer>();
+                    if (pr != null && pr.sharedMaterial != null)
+                    {
+                        if (_earthquakeDustFallbackMat == null)
+                        {
+                            _earthquakeDustFallbackMat = new Material(pr.sharedMaterial)
+                            {
+                                name = pr.sharedMaterial.name + "_EarthquakeDustInstance",
+                                hideFlags = HideFlags.HideAndDontSave
+                            };
+                            var beige = new Color(0.66f, 0.53f, 0.37f, 0.55f);
+                            if (_earthquakeDustFallbackMat.HasProperty(ColorId))
+                                _earthquakeDustFallbackMat.SetColor(ColorId, beige);
+                            if (_earthquakeDustFallbackMat.HasProperty(TintColorId))
+                                _earthquakeDustFallbackMat.SetColor(TintColorId, beige);
+                        }
+                        pr.sharedMaterial = _earthquakeDustFallbackMat;
+                    }
+                }
+            }
+        }
+
+        private void UpdateEarthquakeDustLayout(Transform root)
+        {
+            if (root == null)
+                return;
+
+            Transform scenario = root.Find("Scenario") ?? root;
+            ResolvePlayArea(root, scenario, clampToModeBounds: true, out _rocksSurfaceCenter, out _rocksPlayWidth, out _rocksPlayDepth);
+            _lastRocksThemeRoot = root.gameObject;
+            _lastRocksLayoutMode = MatchRuntime.Mode;
+        }
+
+        private void UpdateEarthquakeDust(GameStateManager gsm)
+        {
+            if (_earthquakeDustPool.Length == 0 || _earthquakeDustRoot == null)
+                return;
+            if (gsm != null && gsm.IsPaused)
+                return;
+
+            float now = Time.time;
+            for (int i = 0; i < _earthquakeDustPool.Length; i++)
+            {
+                if (_earthquakeDustPool[i].stopAt > 0f && now >= _earthquakeDustPool[i].stopAt)
+                {
+                    _earthquakeDustPool[i].stopAt = -1f;
+                    var systems = _earthquakeDustPool[i].systems;
+                    for (int s = 0; s < systems.Length; s++)
+                    {
+                        if (systems[s] != null)
+                            systems[s].Stop(true, ParticleSystemStopBehavior.StopEmitting);
+                    }
+                    if (_earthquakeDustPool[i].go != null)
+                        _earthquakeDustPool[i].go.SetActive(false);
+                }
+            }
+
+            _earthquakeDustEmitTimer -= Time.deltaTime;
+            if (_earthquakeDustEmitTimer > 0f)
+                return;
+
+            var tuning = HazardSettings.ResolveTuning();
+            _earthquakeDustEmitTimer = tuning != null ? Mathf.Max(0.05f, tuning.earthquakeDustEmitInterval) : 0.45f;
+
+            ref DustEmitterSlot slot = ref _earthquakeDustPool[_earthquakeDustCursor];
+            _earthquakeDustCursor = (_earthquakeDustCursor + 1) % _earthquakeDustPool.Length;
+            if (slot.go == null)
+                return;
+
+            float halfW = Mathf.Max(1f, _rocksPlayWidth * 0.5f - 1.5f);
+            float halfD = Mathf.Max(1f, _rocksPlayDepth * 0.5f - 1.5f);
+            Vector3 pos = new Vector3(
+                _rocksSurfaceCenter.x + Random.Range(-halfW, halfW),
+                _rocksSurfaceCenter.y + 0.04f,
+                _rocksSurfaceCenter.z + Random.Range(-halfD, halfD));
+
+            slot.go.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(Vector3.up));
+            slot.go.SetActive(true);
+            for (int i = 0; i < slot.systems.Length; i++)
+            {
+                var ps = slot.systems[i];
+                if (ps == null)
+                    continue;
+                ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                ps.Play(true);
+            }
+            slot.stopAt = now + 0.65f;
+        }
+
+        private void StopAndClearEarthquakeDust()
+        {
+            _rocksActiveCache = false;
+            _earthquakeDustEmitTimer = 0f;
+            for (int i = 0; i < _earthquakeDustPool.Length; i++)
+            {
+                _earthquakeDustPool[i].stopAt = -1f;
+                var systems = _earthquakeDustPool[i].systems;
+                if (systems != null)
+                {
+                    for (int s = 0; s < systems.Length; s++)
+                    {
+                        if (systems[s] != null)
+                            systems[s].Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                    }
+                }
+                if (_earthquakeDustPool[i].go != null && _earthquakeDustPool[i].go.activeSelf)
+                    _earthquakeDustPool[i].go.SetActive(false);
+            }
+        }
+
+        /// <summary>
         /// Garantiza la existencia de los componentes visuales de apoyo (inundación y hielo/nieve)
         /// creándolos una sola vez a partir de los prefabs del catálogo.
         /// </summary>
         private void EnsureRuntimeVisuals(Transform root)
         {
+            bool shouldPrepareRocks =
+                ArenaHazardGameplay.UniqueForArena(ArenaThemeRuntime.AppliedArenaId) == UniqueScenarioHazard.Rocks ||
+                ArenaHazardRuntime.Unique == UniqueScenarioHazard.Rocks;
+            if (shouldPrepareRocks)
+                EnsureEarthquakeDustPool(root);
+
             bool shouldPrepareIce =
                 ArenaHazardGameplay.UniqueForArena(ArenaThemeRuntime.AppliedArenaId) == UniqueScenarioHazard.Ice ||
                 ArenaHazardRuntime.Unique == UniqueScenarioHazard.Ice;

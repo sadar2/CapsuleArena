@@ -73,6 +73,10 @@ namespace Gameplay.Match.Hazards
         [Tooltip("Prefab de partículas de nieve descendente (Assets/Prefabs/VFX/IceSnowVFX).")]
         public GameObject iceSnowVfxPrefab;
 
+        [Header("Terremoto (Castillo Chino)")]
+        [Tooltip("Prefab opcional de nubes de polvo marrón/beige emitidas desde el suelo durante el terremoto. Si es null, reutiliza impactDustPrefab tintado.")]
+        public GameObject earthquakeDustPrefab;
+
         [Header("Explosión de pelota")]
         [Tooltip("Prefabs HQ Explosions (Resources/Explosions). Se elige uno al azar para variar la detonación.")]
         public GameObject[] explosionVfxPrefabs;

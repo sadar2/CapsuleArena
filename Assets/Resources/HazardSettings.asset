@@ -17,17 +17,19 @@ MonoBehaviour:
       enabled: 1
       weight: 1
       warningSeconds: 2
-      duration: 15
+      duration: 8
       cooldownMin: 35
       cooldownMax: 55
-    rockTripChance: 0.12
-    rockTripChanceLeaderBonus: 0.04
-    rockTripChanceRampPerSecond: 0.03
-    rockTripChanceMax: 0.28
-    rockJumpTripChance: 0.34
-    rockTripInterval: 1.8
-    rockTripForce: 8
     rockKnockdownSeconds: 1
+    rockKnockdownInterval: 2
+    rockKnockdownChance: 0.65
+    rockKnockdownImmunitySeconds: 3
+    rockWinningTeamWeight: 1.5
+    earthquakeShakeIntensity: 0.12
+    earthquakeShakeFrequency: 26
+    earthquakeShakeDuration: 2
+    earthquakeDustEmitterCount: 0
+    earthquakeDustEmitInterval: 0.45
     ice:
       enabled: 1
       weight: 1

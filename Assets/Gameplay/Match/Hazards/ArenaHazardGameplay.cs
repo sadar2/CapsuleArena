@@ -113,6 +113,12 @@ namespace Gameplay.Match.Hazards
         }
 
         /// <summary>
+        /// Indica si el peligro de terremoto está actualmente en su fase activa (no de advertencia).
+        /// </summary>
+        public static bool RocksActive =>
+            ArenaHazardRuntime.Unique == UniqueScenarioHazard.Rocks && !ArenaHazardRuntime.UniqueWarning;
+
+        /// <summary>
         /// Indica si el peligro de pista helada está actualmente en su fase activa (no de advertencia).
         /// </summary>
         public static bool IceActive =>

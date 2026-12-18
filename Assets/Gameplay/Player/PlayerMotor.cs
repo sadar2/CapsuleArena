@@ -220,6 +220,7 @@ public class PlayerMotor : MonoBehaviour
         // Comprobación de aturdimiento / bloqueo por peligros ambientales
         if (hazardDriver != null && hazardDriver.BlocksControl)
         {
+            CancelDashForControlBlock();
             ResetIceSlideState(clearLastInput: true);
             return;
         }
@@ -440,6 +441,17 @@ public class PlayerMotor : MonoBehaviour
 
         if (preserveCamera)
             cameraTransform.rotation = savedCamRot;
+    }
+
+    /// <summary>
+    /// Cancela un dash activo y su ventana de esquiva cuando un peligro ambiental bloquea el control.
+    /// </summary>
+    public void CancelDashForControlBlock()
+    {
+        isDashing = false;
+        IsDodging = false;
+        dashTimer = 0f;
+        dashRequestedSide = 0;
     }
 
     /// <summary>

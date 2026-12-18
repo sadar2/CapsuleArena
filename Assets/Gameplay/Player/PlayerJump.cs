@@ -172,9 +172,7 @@ public sealed class PlayerJump : MonoBehaviour
     /// 1. Actualiza el estado de suelo (Ground Check).
     /// 2. Comprueba expiración del Jump Buffer (si pasaron más de jumpBufferTime segundos, descarta la pulsación).
     /// 3. Llama a CanConsumeJump() para verificar si existen saltos disponibles o Coyote Time activo.
-    /// 4. Consulta ArenaHazardPlayerDriver.TryTripOnJumpTakeoff(): si el jugador está en el suelo durante un terremoto,
-    ///    hay un 34% de probabilidad de tropezar y cancelar el salto antes de despegar.
-    /// 5. Si la prueba pasa con éxito, invoca DoJump().
+    /// 4. Si ArenaHazardPlayerDriver.BlocksControl sigue inactivo, invoca DoJump().
     /// </summary>
     private void FixedUpdate()
     {
@@ -191,24 +189,10 @@ public sealed class PlayerJump : MonoBehaviour
         if (jumpQueued && CanConsumeJump() && !GameStateManager.IsFrozenNow)
         {
             var rocks = ResolveHazardDriver();
-            if (rocks != null)
+            if (rocks != null && rocks.BlocksControl)
             {
-                if (rocks.BlocksControl)
-                {
-                    jumpQueued = false;
-                    return;
-                }
-
-                // Despegue desde el suelo durante terremoto: evaluación de tropiezo sísmico
-                if (IsGroundedStable || isGroundedRaw)
-                {
-                    if (rocks.TryTripOnJumpTakeoff())
-                    {
-                        jumpQueued = false;
-                        lastJumpPressedTime = -999f;
-                        return;
-                    }
-                }
+                jumpQueued = false;
+                return;
             }
             DoJump();
         }
@@ -218,9 +202,7 @@ public sealed class PlayerJump : MonoBehaviour
     /// Actualiza la detección de contacto con la superficie mediante SphereCast y Raycast.
     /// FLUJO Y POR QUÉ LLAMA A OTROS:
     /// - Al detectar un flanco de aterrizaje (transición aire -> tierra):
-    ///   1. Restablece jumpsRemaining = maxJumps.
-    ///   2. Invoca ArenaHazardPlayerDriver.TryTripOnLanding() para evaluar si el impacto contra el suelo
-    ///      provoca una caída durante un evento sísmico activo.
+    ///   Restablece jumpsRemaining = maxJumps.
     /// </summary>
     private void UpdateGroundState()
     {
@@ -242,10 +224,6 @@ public sealed class PlayerJump : MonoBehaviour
         // y la velocidad vertical es descendente o neutra
         if (isGroundedRaw && !wasGroundedRaw && !isTakingOff && (rb == null || rb.linearVelocity.y <= 0.2f))
         {
-            var rocks = ResolveHazardDriver();
-            if (rocks != null)
-                rocks.TryTripOnLanding();
-
             if (debugLogs)
                 Debug.Log($"[Jump] Landing -> reset jumps={jumpsRemaining} @ {Time.time:F3}");
         }

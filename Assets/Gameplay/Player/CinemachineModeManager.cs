@@ -1,4 +1,6 @@
+using Unity.Cinemachine;
 using UnityEngine;
+using Gameplay.Match.Hazards;
 
 /// <summary>
 /// Gestor de modos de cámara para Cinemachine.
@@ -19,16 +21,89 @@ public class CinemachineModeManager : MonoBehaviour
     private PlayerInputHandler input;
     private Gameplay.Match.PlayerInputBinder inputBinder;
     private Unity.Netcode.NetworkObject netObj;
+    private CinemachineBrain _brain;
+    private bool _wasRocksActive;
+    private float _earthquakeShakeUntil = -1f;
+    private float _earthquakeShakeSeed;
     
     // Empezamos en Tercera Persona por defecto (modo 2)
     private int currentMode = 2; // 0 = First, 1 = Shoulder, 2 = Third
+
+    private void OnEnable()
+    {
+        if (_brain == null)
+            _brain = GetComponentInChildren<CinemachineBrain>(true);
+        if (netObj == null)
+            netObj = GetComponentInParent<Unity.Netcode.NetworkObject>();
+        if (_earthquakeShakeSeed == 0f)
+            _earthquakeShakeSeed = (GetInstanceID() & 0xFFFF) * 0.137f;
+
+        ArenaHazardRuntime.OnChanged += HandleHazardChanged;
+        CinemachineCore.CameraUpdatedEvent.AddListener(HandleCameraUpdated);
+        HandleHazardChanged();
+    }
+
+    private void OnDisable()
+    {
+        ArenaHazardRuntime.OnChanged -= HandleHazardChanged;
+        CinemachineCore.CameraUpdatedEvent.RemoveListener(HandleCameraUpdated);
+        _wasRocksActive = false;
+        _earthquakeShakeUntil = -1f;
+    }
 
     private void Start()
     {
         input = GetComponentInParent<PlayerInputHandler>();
         inputBinder = GetComponentInParent<Gameplay.Match.PlayerInputBinder>();
         netObj = GetComponentInParent<Unity.Netcode.NetworkObject>();
+        if (_brain == null)
+            _brain = GetComponentInChildren<CinemachineBrain>(true);
         ApplyMode();
+    }
+
+    private void HandleHazardChanged()
+    {
+        bool rocksActive = ArenaHazardGameplay.RocksActive;
+        if (rocksActive && !_wasRocksActive)
+        {
+            var tuning = HazardSettings.ResolveTuning();
+            float dur = tuning != null ? Mathf.Max(0f, tuning.earthquakeShakeDuration) : 2f;
+            _earthquakeShakeUntil = dur > 0f ? Time.time + dur : -1f;
+        }
+        else if (!rocksActive)
+        {
+            _earthquakeShakeUntil = -1f;
+        }
+
+        _wasRocksActive = rocksActive;
+    }
+
+    private void HandleCameraUpdated(CinemachineBrain brain)
+    {
+        if (!enabled || _brain == null || brain != _brain)
+            return;
+        if (netObj != null && netObj.IsSpawned && !netObj.IsOwner)
+            return;
+        if (!ArenaHazardGameplay.RocksActive || Time.time >= _earthquakeShakeUntil)
+            return;
+        if (Time.timeScale <= 0f || Gameplay.Match.GameStateManager.IsFrozenNow)
+            return;
+
+        var tuning = HazardSettings.ResolveTuning();
+        float duration = tuning != null ? Mathf.Max(0.1f, tuning.earthquakeShakeDuration) : 2f;
+        float intensity = tuning != null ? Mathf.Max(0f, tuning.earthquakeShakeIntensity) : 0.12f;
+        if (intensity <= 0f)
+            return;
+
+        float freq = tuning != null ? Mathf.Max(0.1f, tuning.earthquakeShakeFrequency) : 26f;
+        float remaining = Mathf.Clamp01((_earthquakeShakeUntil - Time.time) / duration);
+        float envelope = Mathf.Min(1f, remaining * 4f);
+        float t = Time.time * freq + _earthquakeShakeSeed;
+        float offsetX = (Mathf.PerlinNoise(t, 0.25f) - 0.5f) * 2f * intensity * envelope;
+        float offsetY = (Mathf.PerlinNoise(0.75f, t) - 0.5f) * 2f * intensity * envelope;
+
+        Transform camT = brain.transform;
+        camT.position += camT.rotation * new Vector3(offsetX, offsetY, 0f);
     }
 
     private bool AllowsKeyboardMouse()

@@ -9,9 +9,8 @@ namespace Gameplay.Match.Hazards
     /// Controlador responsable de aplicar sobre la cápsula física del jugador los efectos
     /// derivados de los peligros ambientales activos:
     /// - Gravedad adicional en <see cref="FixedUpdate"/> para simular baja gravedad sobre su Rigidbody.
-    /// - Detección de tropiezo y caída por terremoto (<see cref="UniqueScenarioHazard.Rocks"/>),
-    ///   evaluando probabilidades al saltar (<see cref="TryTripOnJumpTakeoff"/>), al aterrizar (<see cref="TryTripOnLanding"/>)
-    ///   o periódicamente mientras permanece en el suelo (<see cref="TryRockTrip"/>).
+    /// - Derribo autoritativo por terremoto (<see cref="UniqueScenarioHazard.Rocks"/>),
+    ///   ejecutado por orden del director en Local/Host (<see cref="TriggerAuthoritativeKnockdown"/>).
     /// - Derribo físico: tumba la cápsula 90 grados, congela controles y otorga inmunidad (<see cref="IsImmune"/>)
     ///   para evitar caídas recursivas mientras el avatar ya está derribado.
     /// - Efecto de ceguera o fogonazo rojizo en cámara (<see cref="FlashFire"/>) si es golpeado por una pelota de fuego.
@@ -29,41 +28,46 @@ namespace Gameplay.Match.Hazards
     public sealed class ArenaHazardPlayerDriver : MonoBehaviour
     {
         private Rigidbody _rb;
-        private PlayerJump _jump;
-        private PlayerTeam _team;
+        private PlayerMotor _motor;
+        private NetworkPlayerInputGate _gate;
         private NetworkObject _netObj;
-        private float _nextTripCheck;
-        private float _tripRamp;
         private float _knockUntil = -1f;
         private float _uprightYaw;
         private RigidbodyConstraints _savedConstraints;
         private bool _knockedDown;
         private bool _hadLocalControl;
         private float _immuneUntil = -1f;
+        private float _pendingImmunitySeconds = 3f;
+        private float _serverKnockdownImmuneUntil = -1f;
+        private float _respawnGraceUntil = -1f;
         private Image _fireOverlay;
         private float _fireUntil;
 
         /// <summary>Indica si el jugador se encuentra actualmente tumbado en el suelo como consecuencia de una caída.</summary>
         public bool IsKnockedDown => _knockedDown && Time.time < _knockUntil;
 
-        /// <summary>
-        /// Determina si el jugador es inmune a nuevas caídas (mientras está caído o durante el tiempo de gracia posterior).
-        /// </summary>
-        public bool IsImmune => _knockedDown || (Time.time < _knockUntil) || (Time.time < _immuneUntil);
+        private bool IsLocallyImmune =>
+            _knockedDown || (Time.time < _knockUntil) || (Time.time < _immuneUntil)
+            || (Time.time < _respawnGraceUntil);
 
-        /// <summary>Indica si el estado actual del peligro bloquea el procesamiento del movimiento del jugador.</summary>
+        /// <summary>
+        /// Determina si el jugador es inmune a nuevos derribos (mientras está caído, en periodo de inmunidad o en gracia de respawn).
+        /// </summary>
+        public bool IsImmune =>
+            IsLocallyImmune || (Time.time < _serverKnockdownImmuneUntil);
+
+        /// <summary>Indica si el estado actual del peligro bloquea el procesamiento del movimiento, salto, dash y ataques.</summary>
         public bool BlocksControl => IsKnockedDown;
 
         /// <summary>
-        /// Cachea dependencias locales y se suscribe al evento de cambio de peligros de arena.
+        /// Cachea dependencias locales del jugador.
         /// </summary>
         private void Awake()
         {
             _rb = GetComponent<Rigidbody>();
-            _jump = GetComponent<PlayerJump>();
-            _team = GetComponent<PlayerTeam>() ?? GetComponentInParent<PlayerTeam>();
+            _motor = GetComponent<PlayerMotor>();
+            _gate = GetComponentInParent<NetworkPlayerInputGate>();
             _netObj = GetComponent<NetworkObject>() ?? GetComponentInParent<NetworkObject>();
-            ArenaHazardRuntime.OnChanged += HandleHazardChanged;
         }
 
         private bool HasLocalControlAuthority()
@@ -75,26 +79,7 @@ namespace Gameplay.Match.Hazards
         }
 
         /// <summary>
-        /// Desvincula el evento al destruirse el objeto.
-        /// </summary>
-        private void OnDestroy()
-        {
-            ArenaHazardRuntime.OnChanged -= HandleHazardChanged;
-        }
-
-        /// <summary>
-        /// Reinicia la rampa acumulada de probabilidad de tropiezo cuando finaliza el peligro de terremoto.
-        /// </summary>
-        private void HandleHazardChanged()
-        {
-            bool rocksOn = ArenaHazardRuntime.Unique == UniqueScenarioHazard.Rocks
-                           && !ArenaHazardRuntime.UniqueWarning;
-            if (!rocksOn)
-                _tripRamp = 0f;
-        }
-
-        /// <summary>
-        /// En cada paso de físicas, mantiene el estado de derribo si procede o aplica gravedad extra y chequeos de tropiezo.
+        /// En cada paso de físicas, mantiene el estado de derribo si procede o aplica gravedad extra.
         /// </summary>
         private void FixedUpdate()
         {
@@ -114,8 +99,6 @@ namespace Gameplay.Match.Hazards
             Vector3 extra = ArenaHazardGameplay.ExtraGravity(t);
             if (extra.sqrMagnitude > 0.0001f)
                 _rb.AddForce(extra, ForceMode.Acceleration);
-
-            TryRockTrip(t);
         }
 
         /// <summary>
@@ -152,133 +135,143 @@ namespace Gameplay.Match.Hazards
         }
 
         /// <summary>
-        /// Evalúa la probabilidad (ej. 34%) de tropezar y caer justo en el instante de despegar para saltar.
-        /// Si cae, cancela el salto, reproduce sonido de impacto y activa el derribo.
+        /// Comprueba si este jugador está en condiciones válidas para ser candidato en el sorteo del terremoto.
         /// </summary>
-        /// <returns>True si el jugador tropezó y debe cancelarse el salto; False si salta con éxito.</returns>
-        public bool TryTripOnJumpTakeoff()
+        public bool CanParticipateInEarthquake(
+            PlayerRespawnManager respawnMgr,
+            bool hasBounds,
+            float minX,
+            float maxX,
+            float minZ,
+            float maxZ,
+            bool isOnline)
         {
-            if (!HasLocalControlAuthority())
-                return false;
-            if (ArenaHazardRuntime.Unique != UniqueScenarioHazard.Rocks || ArenaHazardRuntime.UniqueWarning)
-                return false;
-            if (IsImmune)
+            if (!enabled || !gameObject.activeInHierarchy || IsImmune || BlocksControl)
                 return false;
 
-            var t = HazardSettings.ResolveTuning();
-            float chance = t != null ? t.rockJumpTripChance : 0.34f;
+            if (isOnline && (_netObj == null || !_netObj.IsSpawned))
+                return false;
 
-            if (Random.value < chance)
-            {
-                BeginKnockdown(t);
-                CapsuleArena.Core.Audio.SfxService.EnsureInstance().PlayFall();
-                return true;
-            }
+            Vector3 evalPos = (_gate != null && isOnline)
+                ? _gate.GetServerEvaluationPosition(transform)
+                : transform.position;
 
-            return false;
+            if (!PlayerRespawnManager.IsFinitePosition(evalPos))
+                return false;
+
+            if (hasBounds && respawnMgr != null && respawnMgr.IsOutOfBounds(evalPos, minX, maxX, minZ, maxZ, 1.0f, -4.0f))
+                return false;
+
+            return true;
         }
 
         /// <summary>
-        /// Evalúa la probabilidad de tropezar justo al aterrizar tras un salto si el terremoto sigue activo.
+        /// Reserva en el servidor la ventana combinada de derribo e inmunidad individual para evitar selecciones duplicadas.
         /// </summary>
-        public void TryTripOnLanding()
+        public void ReserveServerKnockdownWindow(float duration, float immunity)
         {
-            if (!HasLocalControlAuthority())
-                return;
-            if (ArenaHazardRuntime.Unique != UniqueScenarioHazard.Rocks || ArenaHazardRuntime.UniqueWarning)
-                return;
-            if (IsImmune)
-                return;
-
-            var t = HazardSettings.ResolveTuning();
-            float chance = t != null ? t.rockJumpTripChance : 0.34f;
-
-            if (Random.value < chance)
-            {
-                BeginKnockdown(t);
-                CapsuleArena.Core.Audio.SfxService.EnsureInstance().PlayFall();
-            }
+            _serverKnockdownImmuneUntil = Time.time + Mathf.Max(0.25f, duration) + Mathf.Max(0f, immunity);
         }
 
         /// <summary>
-        /// Comprobación periódica de tropiezo para un jugador que camina o permanece sobre el suelo.
-        /// Incrementa la probabilidad rampa cada segundo que el avatar aguanta sin caer.
+        /// Registra una ventana de gracia tras un teletransporte o respawn individual.
         /// </summary>
-        private void TryRockTrip(ArenaHazardDirector.Tuning t)
+        public void NotifyRespawnGrace(float seconds)
         {
-            if (ArenaHazardRuntime.Unique != UniqueScenarioHazard.Rocks || ArenaHazardRuntime.UniqueWarning)
-                return;
-            if (IsImmune)
-                return;
-            if (_jump != null && !_jump.IsGroundedStable)
-                return;
-            if (Time.time < _nextTripCheck)
+            _respawnGraceUntil = Mathf.Max(_respawnGraceUntil, Time.time + Mathf.Max(0f, seconds));
+        }
+
+        /// <summary>
+        /// Ejecuta el derribo autoritativo ordenado por Local o por el Host en el jugador propietario.
+        /// </summary>
+        public void TriggerAuthoritativeKnockdown(float duration, float immunity)
+        {
+            if (!HasLocalControlAuthority() || _rb == null || IsLocallyImmune)
                 return;
 
-            _nextTripCheck = Time.time + Mathf.Max(0.25f, t.rockTripInterval);
-            float chance = t.rockTripChance + _tripRamp;
-            if (ArenaHazardGameplay.IsLeader(_team))
-                chance += t.rockTripChanceLeaderBonus;
-            chance = Mathf.Clamp(chance, 0f, t.rockTripChanceMax);
+            BeginKnockdown(duration, immunity);
+        }
 
-            if (Random.value > chance)
+        /// <summary>
+        /// Limpia cualquier derribo activo al ejecutarse un respawn o teletransporte de emergencia.
+        /// </summary>
+        public void ClearKnockdownImmediate()
+        {
+            _serverKnockdownImmuneUntil = -1f;
+            if (_knockedDown)
             {
-                _tripRamp += t.rockTripChanceRampPerSecond;
-                return;
+                bool canRestoreLocal = (_netObj == null || _netObj.IsOwner)
+                    && (_hadLocalControl || HasLocalControlAuthority());
+                if (canRestoreLocal)
+                    EndKnockdown();
+                else
+                {
+                    _knockedDown = false;
+                    _hadLocalControl = false;
+                    _knockUntil = -1f;
+                }
             }
-
-            _tripRamp = 0f;
-            BeginKnockdown(t);
-            CapsuleArena.Core.Audio.SfxService.EnsureInstance().PlayFall();
+            else
+            {
+                _hadLocalControl = false;
+            }
         }
 
         /// <summary>
         /// Inicia el estado de derribo:
-        /// 1. Tumba la cápsula 90 grados horizontalmente sobre el suelo.
-        /// 2. Cancela velocidades inerciales del Rigidbody.
-        /// 3. Congela la rotación en el eje Y.
-        /// 4. Establece la marca de tiempo de finalización.
+        /// 1. Tumba la cápsula 90 grados sobre el suelo manteniendo su orientación horizontal previa.
+        /// 2. Detiene un dash activo y anula la inercia horizontal voluntaria previa preservando gravedad y fuerzas posteriores.
+        /// 3. Congela la rotación automática física y programa su recuperación e inmunidad posterior.
         /// </summary>
-        private void BeginKnockdown(ArenaHazardDirector.Tuning t)
+        private void BeginKnockdown(float duration, float immunity)
         {
-            if (_rb == null)
+            if (_rb == null || _knockedDown)
                 return;
 
-            float dur = t != null ? Mathf.Max(0.35f, t.rockKnockdownSeconds) : 1f;
-            if (_knockedDown && Time.time < _knockUntil)
-                return;
+            if (_motor == null)
+                _motor = GetComponent<PlayerMotor>();
+            _motor?.CancelDashForControlBlock();
 
+            float dur = Mathf.Max(0.25f, duration);
             _uprightYaw = transform.eulerAngles.y;
             _savedConstraints = _rb.constraints;
             _knockUntil = Time.time + dur;
+            _pendingImmunitySeconds = Mathf.Max(0f, immunity);
             _knockedDown = true;
             _hadLocalControl = true;
-            _nextTripCheck = Time.time + dur + 1.2f;
 
-            _rb.constraints = RigidbodyConstraints.FreezeRotationY;
+            _rb.constraints = RigidbodyConstraints.FreezeRotation;
             if (!_rb.isKinematic)
             {
-                _rb.linearVelocity = Vector3.zero;
+                Vector3 v = _rb.linearVelocity;
+                _rb.linearVelocity = new Vector3(0f, v.y, 0f);
                 _rb.angularVelocity = Vector3.zero;
             }
 
             Quaternion down = Quaternion.Euler(0f, _uprightYaw, 90f);
             _rb.MoveRotation(down);
             transform.rotation = down;
+            CapsuleArena.Core.Audio.SfxService.EnsureInstance().PlayFall();
+            _gate?.PublishPoseImmediate();
         }
 
         /// <summary>
-        /// Mantiene la rotación derribada de la cápsula durante la duración del derribo.
-        /// Al expirar el tiempo, llama a <see cref="EndKnockdown"/>.
+        /// Mantiene la rotación derribada de la cápsula durante la duración del derribo sin anular fuerzas externas ni gravedad.
+        /// Al expirar el tiempo o congelarse el partido, llama a <see cref="EndKnockdown"/>.
         /// </summary>
         private void TickKnockdown()
         {
+            if (GameStateManager.IsFrozenNow)
+            {
+                EndKnockdown();
+                return;
+            }
+
             if (Time.time < _knockUntil)
             {
                 Quaternion down = Quaternion.Euler(0f, _uprightYaw, 90f);
                 if (!_rb.isKinematic)
                 {
-                    _rb.linearVelocity = Vector3.zero;
                     _rb.angularVelocity = Vector3.zero;
                     _rb.MoveRotation(down);
                 }
@@ -291,28 +284,28 @@ namespace Gameplay.Match.Hazards
         }
 
         /// <summary>
-        /// Restaura al jugador a la posición vertical erguida, restaura constraints físicos
-        /// y otorga un periodo de inmunidad transitorio para incorporarse sin caer de nuevo.
+        /// Restaura al jugador a la posición vertical erguida, recupera constraints físicos
+        /// y otorga el periodo individual de inmunidad configurado.
         /// </summary>
         private void EndKnockdown()
         {
             _knockedDown = false;
             _hadLocalControl = false;
             _knockUntil = -1f;
-            _immuneUntil = Time.time + 1.2f;
+            _immuneUntil = Time.time + Mathf.Max(0f, _pendingImmunitySeconds);
             Quaternion up = Quaternion.Euler(0f, _uprightYaw, 0f);
             if (_rb != null)
             {
                 _rb.constraints = _savedConstraints;
                 if (!_rb.isKinematic)
                 {
-                    _rb.linearVelocity = Vector3.zero;
                     _rb.angularVelocity = Vector3.zero;
                     _rb.MoveRotation(up);
                 }
             }
 
             transform.rotation = up;
+            _gate?.PublishPoseImmediate();
         }
 
         /// <summary>
@@ -320,25 +313,7 @@ namespace Gameplay.Match.Hazards
         /// </summary>
         private void OnDisable()
         {
-            if (_knockedDown)
-            {
-                bool canRestoreLocal = (_netObj == null || _netObj.IsOwner)
-                    && (_hadLocalControl || HasLocalControlAuthority());
-                if (canRestoreLocal)
-                {
-                    EndKnockdown();
-                }
-                else
-                {
-                    _knockedDown = false;
-                    _hadLocalControl = false;
-                    _knockUntil = -1f;
-                }
-            }
-            else
-            {
-                _hadLocalControl = false;
-            }
+            ClearKnockdownImmediate();
         }
 
         /// <summary>
