@@ -91,7 +91,7 @@ namespace Gameplay.Match.Hazards
             public float rockKnockdownSeconds = 1f;
 
             [Header("Escenario — hielo (Japón)")]
-            public HazardScheduleConfig ice = new HazardScheduleConfig(true, 1f, 3f, 15f, 20f, 32f);
+            public HazardScheduleConfig ice = new HazardScheduleConfig(true, 1f, 2f, 12f, 30f, 50f);
             [Tooltip("Acelerar / girar sobre hielo. Más bajo = más inercia.")]
             public float iceAccelerationMultiplier = 0.07f;
             [Tooltip("Frenar al soltar el stick. Más bajo = se desliza más.")]
@@ -290,9 +290,9 @@ namespace Gameplay.Match.Hazards
             Instance = this;
             Tuning t = Settings;
             var uniqueAllowed = ArenaHazardGameplay.UniqueForArena(ArenaThemeRuntime.AppliedArenaId);
-            _uniqueCd = RandCooldown(t.GetUniqueSettings(uniqueAllowed), 20f, 32f) * 0.45f;
-            _actCd = EstimateInitialCooldown(t, isBall: false) * 0.5f;
-            _ballCd = EstimateInitialCooldown(t, isBall: true) * 0.4f;
+            _uniqueCd = RandCooldown(t.GetUniqueSettings(uniqueAllowed), 20f, 32f);
+            _actCd = EstimateInitialCooldown(t, isBall: false);
+            _ballCd = EstimateInitialCooldown(t, isBall: true);
             PushState();
         }
 

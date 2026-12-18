@@ -16,10 +16,10 @@ MonoBehaviour:
     rocks:
       enabled: 1
       weight: 1
-      warningSeconds: 3
+      warningSeconds: 2
       duration: 15
-      cooldownMin: 20
-      cooldownMax: 32
+      cooldownMin: 35
+      cooldownMax: 55
     rockTripChance: 0.12
     rockTripChanceLeaderBonus: 0.04
     rockTripChanceRampPerSecond: 0.03
@@ -31,28 +31,28 @@ MonoBehaviour:
     ice:
       enabled: 1
       weight: 1
-      warningSeconds: 3
-      duration: 15
-      cooldownMin: 20
-      cooldownMax: 32
+      warningSeconds: 2
+      duration: 12
+      cooldownMin: 30
+      cooldownMax: 50
     iceAccelerationMultiplier: 0.07
     iceBrakeMultiplier: 0.03
     flood:
       enabled: 1
       weight: 1
-      warningSeconds: 3
-      duration: 15
-      cooldownMin: 20
-      cooldownMax: 32
+      warningSeconds: 2
+      duration: 12
+      cooldownMin: 30
+      cooldownMax: 50
     floodJumpMultiplier: 0.5
     floodMoveMultiplier: 0.55
     wind:
       enabled: 1
       weight: 1
-      warningSeconds: 3
+      warningSeconds: 2
       duration: 20
-      cooldownMin: 18
-      cooldownMax: 28
+      cooldownMin: 35
+      cooldownMax: 55
     windGustDurationMin: 4.5
     windGustDurationMax: 5.5
     windPauseDurationMin: 4.5
@@ -71,28 +71,28 @@ MonoBehaviour:
     lowGravityBodyMultiplier: 0.45
     fatigue:
       enabled: 1
-      weight: 1
-      warningSeconds: 3
-      duration: 20
-      cooldownMin: 18
-      cooldownMax: 28
+      weight: 0.7
+      warningSeconds: 2
+      duration: 8
+      cooldownMin: 35
+      cooldownMax: 55
     energyDrink:
       enabled: 1
-      weight: 1
-      warningSeconds: 3
-      duration: 20
-      cooldownMin: 18
-      cooldownMax: 28
+      weight: 1.5
+      warningSeconds: 2
+      duration: 12
+      cooldownMin: 35
+      cooldownMax: 55
     energyAlwaysSprintMultiplier: 1.5
     energyPressedSprintMultiplier: 2
     normalSprintMultiplier: 1.5
     nausea:
       enabled: 1
-      weight: 1
-      warningSeconds: 3
-      duration: 20
-      cooldownMin: 18
-      cooldownMax: 28
+      weight: 0.4
+      warningSeconds: 2
+      duration: 5
+      cooldownMin: 35
+      cooldownMax: 55
     iron:
       enabled: 1
       weight: 1
