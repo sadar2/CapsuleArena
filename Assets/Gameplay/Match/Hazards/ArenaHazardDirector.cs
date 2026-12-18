@@ -126,21 +126,21 @@ namespace Gameplay.Match.Hazards
             public float floodUvScrollY = 0.015f;
 
             [Header("Activable — viento")]
-            public HazardScheduleConfig wind = new HazardScheduleConfig(true, 1f, 3f, 20f, 18f, 28f);
+            public HazardScheduleConfig wind = new HazardScheduleConfig(true, 1f, 2f, 8f, 35f, 55f);
             [Tooltip("Duración mínima en segundos de una oleada de viento (ráfaga activa).")]
-            public float windGustDurationMin = 4.5f;
+            public float windGustDurationMin = 2f;
             [Tooltip("Duración máxima en segundos de una oleada de viento (ráfaga activa).")]
-            public float windGustDurationMax = 5.5f;
+            public float windGustDurationMax = 2f;
             [Tooltip("Duración mínima en segundos de una pausa entre oleadas (calma).")]
-            public float windPauseDurationMin = 4.5f;
+            public float windPauseDurationMin = 1f;
             [Tooltip("Duración máxima en segundos de una pausa entre oleadas (calma).")]
-            public float windPauseDurationMax = 5.5f;
+            public float windPauseDurationMax = 1f;
             [Tooltip("Empuje extra (pelota). Jugadores usan windDriftSpeed.")]
             public float windAcceleration = 12f;
             [Tooltip("Multiplicador del empuje de viento sobre la pelota.")]
             public float windBallScale = 0.5f;
             [Tooltip("Velocidad de deriva con viento. Sin caminar contra él, te arrastra.")]
-            public float windDriftSpeed = 5f;
+            public float windDriftSpeed = 3f;
 
             [Header("Activable — baja gravedad")]
             public HazardScheduleConfig lowGravity = new HazardScheduleConfig(false, 1f, 3f, 20f, 18f, 28f);
@@ -297,7 +297,8 @@ namespace Gameplay.Match.Hazards
         private float _ballActive;
         private BallHazard _pendingBall;
         private BallHazard _activeBall;
-        private float _windSign = 1f;
+        private float _windSign;
+        private int _lastWindDirectionIndex = -1;
         private bool _isWindGustActive;
         private float _windGustTimer;
         private float _rockAttemptTimer;
@@ -331,6 +332,8 @@ namespace Gameplay.Match.Hazards
             _scoreManager = null;
             _resolvedSettings = null;
             _rockAttemptTimer = 0f;
+            _lastWindDirectionIndex = -1;
+            _isWindGustActive = false;
             _rockCandidates.Clear();
             ArenaHazardRuntime.Clear();
         }
@@ -619,7 +622,7 @@ namespace Gameplay.Match.Hazards
             }
 
             if (picked == ActivatableHazard.Wind)
-                _windSign = UnityEngine.Random.value < 0.5f ? -1f : 1f;
+                _windSign = PickNextWindDirection();
 
             HazardScheduleConfig cfg = t.GetActivatableSettings(picked);
             float warn = cfg != null ? Mathf.Max(0f, cfg.warningSeconds) : 3f;
@@ -652,6 +655,8 @@ namespace Gameplay.Match.Hazards
             _actActive = dur;
             if (_activeAct == ActivatableHazard.Wind)
             {
+                if (_lastWindDirectionIndex < 0)
+                    _windSign = PickNextWindDirection();
                 _isWindGustActive = true;
                 _windGustTimer = Rand(t.windGustDurationMin, t.windGustDurationMax);
             }
@@ -662,7 +667,8 @@ namespace Gameplay.Match.Hazards
         }
 
         /// <summary>
-        /// Alterna el viento en oleadas de ráfagas activas y pausas de calma (~5s cada una).
+        /// Alterna el viento en oleadas de ráfagas activas y pausas de calma, cambiando entre
+        /// las cuatro direcciones cardinales del mundo (N/S/E/O) evitando repetir la inmediatamente anterior.
         /// </summary>
         private void TickWindGusts(float dt, Tuning t)
         {
@@ -673,16 +679,30 @@ namespace Gameplay.Match.Hazards
             _isWindGustActive = !_isWindGustActive;
             if (_isWindGustActive)
             {
-                // Inicia nueva oleada: el viento vuelve a soplar
                 _windGustTimer = Rand(t.windGustDurationMin, t.windGustDurationMax);
-                if (UnityEngine.Random.value < 0.35f)
-                    _windSign = -_windSign;
+                _windSign = PickNextWindDirection();
             }
             else
             {
-                // Inicia pausa de calma: el viento descansa
                 _windGustTimer = Rand(t.windPauseDurationMin, t.windPauseDurationMax);
             }
+        }
+
+        private float PickNextWindDirection()
+        {
+            int next;
+            if (_lastWindDirectionIndex >= 0 && _lastWindDirectionIndex <= 3)
+            {
+                int offset = UnityEngine.Random.Range(1, 4);
+                next = (_lastWindDirectionIndex + offset) % 4;
+            }
+            else
+            {
+                next = UnityEngine.Random.Range(0, 4);
+            }
+
+            _lastWindDirectionIndex = next;
+            return next;
         }
 
         /// <summary>

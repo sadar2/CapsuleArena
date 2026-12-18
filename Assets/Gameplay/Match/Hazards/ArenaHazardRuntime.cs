@@ -35,14 +35,28 @@ namespace Gameplay.Match.Hazards
         /// <summary>Indica si el modificador de la pelota está en periodo preliminar de advertencia.</summary>
         public static bool BallWarning { get; private set; }
 
-        /// <summary>Signo de dirección del viento (+1 o -1 a lo largo del eje lateral del estadio).</summary>
-        public static float WindSign { get; private set; } = 1f;
+        /// <summary>Índice cardinal del viento (0=Norte/+Z, 1=Sur/-Z, 2=Este/+X, 3=Oeste/-X).</summary>
+        public static float WindSign { get; private set; } = 0f;
 
         /// <summary>Indica si actualmente la ráfaga/oleada de viento está activa o en pausa de calma.</summary>
-        public static bool IsWindGustActive { get; private set; } = true;
+        public static bool IsWindGustActive { get; private set; } = false;
 
         /// <summary>Evento disparado siempre que cualquier estado o aviso de peligro sufre una alteración.</summary>
         public static event Action OnChanged;
+
+        /// <summary>
+        /// Normaliza el código cardinal del viento (0=Norte/+Z, 1=Sur/-Z, 2=Este/+X, 3=Oeste/-X),
+        /// manteniendo compatibilidad segura con valores legados (-1 = Oeste).
+        /// </summary>
+        public static int NormalizeWindDirectionIndex(float windCode)
+        {
+            if (Mathf.Approximately(windCode, -1f))
+                return 3;
+            int idx = Mathf.RoundToInt(windCode);
+            if (idx >= 0 && idx <= 3)
+                return idx;
+            return 2;
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStaticState()
@@ -53,8 +67,8 @@ namespace Gameplay.Match.Hazards
             ActivatableWarning = ActivatableHazard.None;
             Ball = BallHazard.None;
             BallWarning = false;
-            WindSign = 1f;
-            IsWindGustActive = true;
+            WindSign = 0f;
+            IsWindGustActive = false;
             OnChanged = null;
             ArenaHazardGameplay.ClearCaches();
         }
@@ -87,6 +101,7 @@ namespace Gameplay.Match.Hazards
             float windSign,
             bool isWindGustActive = true)
         {
+            float normalizedWind = NormalizeWindDirectionIndex(windSign);
             bool changed =
                 Unique != unique ||
                 UniqueWarning != uniqueWarning ||
@@ -94,7 +109,7 @@ namespace Gameplay.Match.Hazards
                 ActivatableWarning != activatableWarning ||
                 Ball != ball ||
                 BallWarning != ballWarning ||
-                !Mathf.Approximately(WindSign, windSign) ||
+                !Mathf.Approximately(WindSign, normalizedWind) ||
                 IsWindGustActive != isWindGustActive;
 
             Unique = unique;
@@ -103,7 +118,7 @@ namespace Gameplay.Match.Hazards
             ActivatableWarning = activatableWarning;
             Ball = ball;
             BallWarning = ballWarning;
-            WindSign = windSign == 0f ? 1f : Mathf.Sign(windSign);
+            WindSign = normalizedWind;
             IsWindGustActive = isWindGustActive;
 
             if (changed)

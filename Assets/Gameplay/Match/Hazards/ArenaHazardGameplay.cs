@@ -131,28 +131,20 @@ namespace Gameplay.Match.Hazards
             ArenaHazardRuntime.Unique == UniqueScenarioHazard.Flood && !ArenaHazardRuntime.UniqueWarning;
 
         /// <summary>
-        /// Calcula el vector 3D de aceleración por viento relativo al eje lateral de la arena activa.
+        /// Calcula el vector 3D de aceleración por viento en dirección cardinal horizontal del mundo.
         /// </summary>
         /// <param name="t">Configuración de director de peligros.</param>
         /// <param name="forBall">True si la aceleración se aplica sobre la pelota (escalada por <see cref="ArenaHazardDirector.Tuning.windBallScale"/>).</param>
-        /// <returns>Vector de fuerza en el espacio mundial.</returns>
+        /// <returns>Vector de fuerza en el espacio mundial (componente Y siempre cero).</returns>
         public static Vector3 WindAcceleration(ArenaHazardDirector.Tuning t, bool forBall = false)
         {
             if (t == null || !ArenaHazardRuntime.Has(ActivatableHazard.Wind) || !ArenaHazardRuntime.IsWindGustActive)
                 return Vector3.zero;
 
-            Transform root = ArenaThemeRuntime.ActiveThemeRoot != null
-                ? ArenaThemeRuntime.ActiveThemeRoot.transform
-                : null;
-            Vector3 right = root != null ? root.right : Vector3.right;
-            right.y = 0f;
-            if (right.sqrMagnitude < 0.0001f)
-                right = Vector3.right;
-            right.Normalize();
             float mag = t.windAcceleration;
             if (forBall)
                 mag *= t.windBallScale;
-            return right * (ArenaHazardRuntime.WindSign * mag);
+            return WindDirection() * mag;
         }
 
         /// <summary>
@@ -162,32 +154,22 @@ namespace Gameplay.Match.Hazards
         {
             if (t == null || !ArenaHazardRuntime.Has(ActivatableHazard.Wind) || !ArenaHazardRuntime.IsWindGustActive)
                 return Vector3.zero;
-            Vector3 dir = WindDirection();
-            if (dir.sqrMagnitude < 0.0001f)
-                return Vector3.zero;
-            return dir * t.windDriftSpeed;
+            return WindDirection() * t.windDriftSpeed;
         }
 
         /// <summary>
-        /// Retorna el vector director normalizado hacia donde sopla el viento en la escena activa.
+        /// Retorna el vector director unitario cardinal del mundo hacia donde sopla el viento (N/S/E/O).
         /// </summary>
         public static Vector3 WindDirection()
         {
-            var t = HazardSettings.ResolveTuning();
-            Vector3 acc = WindAcceleration(t);
-            if (acc.sqrMagnitude < 0.0001f)
+            switch (ArenaHazardRuntime.NormalizeWindDirectionIndex(ArenaHazardRuntime.WindSign))
             {
-                Transform root = ArenaThemeRuntime.ActiveThemeRoot != null
-                    ? ArenaThemeRuntime.ActiveThemeRoot.transform
-                    : null;
-                Vector3 right = root != null ? root.right : Vector3.right;
-                right.y = 0f;
-                if (right.sqrMagnitude < 0.0001f)
-                    right = Vector3.right;
-                return right.normalized * (ArenaHazardRuntime.WindSign >= 0f ? 1f : -1f);
+                case 0: return Vector3.forward; // Norte (+Z)
+                case 1: return Vector3.back;    // Sur (-Z)
+                case 2: return Vector3.right;   // Este (+X)
+                case 3: return Vector3.left;    // Oeste (-X)
+                default: return Vector3.right;
             }
-
-            return acc.normalized;
         }
 
         /// <summary>

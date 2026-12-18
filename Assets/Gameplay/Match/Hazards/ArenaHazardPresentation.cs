@@ -82,8 +82,21 @@ namespace Gameplay.Match.Hazards
         private float _rocksPlayWidth = 40f;
         private float _rocksPlayDepth = 40f;
         private bool _loggedMissingRocksDustPrefab;
+        private const int WindMaxParticlesPerEmitter = 80;
+        private const float WindEmissionRatePerEmitter = 24f;
+        private const float WindBaseVolume = 0.55f;
+
         private GameObject _windRoot;
         private AudioSource _windAudio;
+        private ParticleSystem[] _windEmittingSystems = System.Array.Empty<ParticleSystem>();
+        private bool _windActiveCache;
+        private bool _windGustActiveCache;
+        private int _lastWindDirIndex = -1;
+        private GameObject _lastWindThemeRoot;
+        private MatchMode _lastWindLayoutMode;
+        private bool _lastWindAudioPaused;
+        private bool _lastWindAudioGust;
+        private float _lastWindAudioVolumeScale = -1f;
         private GameStateManager _gameState;
         private HazardVfxCatalog _catalog;
         private UniqueScenarioHazard _lastActiveUnique = UniqueScenarioHazard.None;
@@ -110,7 +123,7 @@ namespace Gameplay.Match.Hazards
             StopAndClearIceVisuals();
             StopAndClearFloodVisuals();
             StopAndClearEarthquakeDust();
-            SetWindActive(false);
+            StopAndClearWindVisuals();
             _lastActiveUnique = UniqueScenarioHazard.None;
             _gameState = null;
             _catalog = null;
@@ -135,6 +148,8 @@ namespace Gameplay.Match.Hazards
                 Destroy(_earthquakeDustRoot);
             if (_earthquakeDustFallbackMat != null)
                 Destroy(_earthquakeDustFallbackMat);
+            if (_windRoot != null)
+                Destroy(_windRoot);
             _iceGroundGo = null;
             _iceGroundRenderer = null;
             _iceGroundMatInstance = null;
@@ -151,6 +166,11 @@ namespace Gameplay.Match.Hazards
             _earthquakeDustPool = System.Array.Empty<DustEmitterSlot>();
             _rocksActiveCache = false;
             _lastRocksThemeRoot = null;
+            _windRoot = null;
+            _windAudio = null;
+            _windEmittingSystems = System.Array.Empty<ParticleSystem>();
+            _lastWindThemeRoot = null;
+            _lastWindDirIndex = -1;
             _cachedArenaConfigurator = null;
             _lastIceThemeRoot = null;
         }
@@ -171,6 +191,7 @@ namespace Gameplay.Match.Hazards
                 StopAndClearIceVisuals();
                 StopAndClearFloodVisuals();
                 StopAndClearEarthquakeDust();
+                StopAndClearWindVisuals();
                 return;
             }
 
@@ -180,14 +201,8 @@ namespace Gameplay.Match.Hazards
             if (ArenaHazardGameplay.FloodActive)
                 UpdateFloodUvAnimation(gsm);
 
-            if (ArenaHazardRuntime.Has(ActivatableHazard.Wind) && _windRoot != null)
-            {
-                OrientWindFx();
-                bool gustActive = ArenaHazardRuntime.IsWindGustActive;
-                SetParticlePlaying(_windRoot, gustActive);
-            }
-
-            UpdateWindAudioPause();
+            if (_windActiveCache)
+                UpdateWindAudioPause(gsm);
         }
 
         /// <summary>
@@ -657,6 +672,8 @@ namespace Gameplay.Match.Hazards
                 ArenaHazardRuntime.Unique == UniqueScenarioHazard.Flood;
             if (shouldPrepareFlood)
                 EnsureFloodVisuals(root);
+
+            EnsureWindFx();
         }
 
         private static Transform FindNamed(Transform root, string name)
@@ -1122,7 +1139,8 @@ namespace Gameplay.Match.Hazards
         }
 
         /// <summary>
-        /// Activa o detiene los efectos visuales y el bucle de sonido de las ráfagas de viento.
+        /// Activa o detiene los efectos visuales y el bucle de sonido de las ráfagas de viento
+        /// ejecutando Play/Stop y reorientación únicamente cuando cambia el estado real.
         /// </summary>
         private void SetWindActive(bool on)
         {
@@ -1132,41 +1150,71 @@ namespace Gameplay.Match.Hazards
             if (_windRoot == null)
                 return;
 
-            bool gustActive = on && ArenaHazardRuntime.IsWindGustActive;
-
-            if (on)
+            if (!on)
             {
-                if (!_windRoot.activeSelf)
-                    _windRoot.SetActive(true);
-                OrientWindFx();
-                SetParticlePlaying(_windRoot, gustActive);
-                if (_windAudio != null && _windAudio.clip != null)
+                StopAndClearWindVisuals();
+                return;
+            }
+
+            bool gustActive = ArenaHazardRuntime.IsWindGustActive;
+            int dirIndex = ArenaHazardRuntime.NormalizeWindDirectionIndex(ArenaHazardRuntime.WindSign);
+            GameObject activeTheme = ArenaThemeRuntime.ActiveThemeRoot;
+
+            if (!_windActiveCache && !_windRoot.activeSelf)
+                _windRoot.SetActive(true);
+
+            bool needsLayout =
+                !_windActiveCache ||
+                _lastWindDirIndex != dirIndex ||
+                _lastWindThemeRoot != activeTheme ||
+                _lastWindLayoutMode != MatchRuntime.Mode;
+            if (needsLayout)
+                OrientWindFx(activeTheme, dirIndex);
+
+            if (!_windActiveCache || _windGustActiveCache != gustActive)
+                SetWindParticlesPlaying(gustActive);
+
+            _windActiveCache = true;
+            _windGustActiveCache = gustActive;
+            UpdateWindAudioPause(ResolveGameState());
+        }
+
+        private void StopAndClearWindVisuals()
+        {
+            if (_windEmittingSystems.Length > 0)
+            {
+                for (int i = 0; i < _windEmittingSystems.Length; i++)
                 {
-                    if (gustActive && !_windAudio.isPlaying)
-                        _windAudio.Play();
-                    else if (!gustActive && _windAudio.isPlaying)
-                        _windAudio.Pause();
+                    var ps = _windEmittingSystems[i];
+                    if (ps != null)
+                        ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
                 }
             }
-            else
-            {
-                SetParticlePlaying(_windRoot, false);
-                if (_windAudio != null)
-                    _windAudio.Stop();
-                if (_windRoot.activeSelf)
-                    _windRoot.SetActive(false);
-            }
+
+            if (_windAudio != null && _windAudio.isPlaying)
+                _windAudio.Stop();
+
+            if (_windRoot != null && _windRoot.activeSelf)
+                _windRoot.SetActive(false);
+
+            _windActiveCache = false;
+            _windGustActiveCache = false;
+            _lastWindDirIndex = -1;
+            _lastWindAudioPaused = false;
+            _lastWindAudioGust = false;
+            _lastWindAudioVolumeScale = -1f;
         }
 
         /// <summary>
-        /// Instancia la red de prefabs emisores de partículas de viento procedentes del catálogo <see cref="HazardVfxCatalog"/>.
+        /// Instancia una sola copia por prefab de viento del catálogo <see cref="HazardVfxCatalog"/>,
+        /// optimizando módulos y presupuesto de partículas en runtime sin modificar los prefabs originales.
         /// </summary>
         private void EnsureWindFx()
         {
             if (_windRoot != null)
                 return;
 
-            var catalog = HazardVfxCatalog.Load();
+            var catalog = ResolveCatalog();
             if (catalog == null)
                 return;
 
@@ -1174,72 +1222,85 @@ namespace Gameplay.Match.Hazards
             _windRoot.SetActive(false);
             _windRoot.transform.SetParent(transform, false);
 
+            var emitters = new List<ParticleSystem>(4);
             if (catalog.windVfxPrefabs != null)
             {
-                Vector3[] offsets =
-                {
-                    Vector3.zero,
-                    new Vector3(9f, 0f, 0f),
-                    new Vector3(-9f, 0f, 0f),
-                    new Vector3(0f, 0f, 7f),
-                    new Vector3(0f, 0f, -7f)
-                };
-
                 for (int i = 0; i < catalog.windVfxPrefabs.Length; i++)
                 {
                     var prefab = catalog.windVfxPrefabs[i];
                     if (prefab == null)
                         continue;
-                    for (int o = 0; o < offsets.Length; o++)
-                    {
-                        var instance = Instantiate(prefab, _windRoot.transform);
-                        instance.name = prefab.name;
-                        instance.transform.localPosition = offsets[o];
-                        instance.transform.localRotation = Quaternion.identity;
-                        instance.transform.localScale = Vector3.one * 1.25f;
-                        BoostWindParticles(instance);
-                    }
+
+                    var instance = Instantiate(prefab, _windRoot.transform);
+                    instance.name = prefab.name;
+                    instance.transform.localPosition = Vector3.zero;
+                    instance.transform.localRotation = Quaternion.identity;
+                    instance.transform.localScale = Vector3.one;
+                    StripPhysicsComponents(instance);
+                    ConfigureWindParticles(instance, emitters);
                 }
             }
+
+            _windEmittingSystems = emitters.Count > 0 ? emitters.ToArray() : System.Array.Empty<ParticleSystem>();
 
             _windAudio = _windRoot.AddComponent<AudioSource>();
             _windAudio.playOnAwake = false;
             _windAudio.loop = true;
             _windAudio.spatialBlend = 0f;
             _windAudio.dopplerLevel = 0f;
-            _windAudio.volume = 0.55f * CapsuleArena.Core.Audio.SfxService.VolumeScale;
+            _windAudio.volume = WindBaseVolume * CapsuleArena.Core.Audio.SfxService.VolumeScale;
             _windAudio.clip = catalog.windLoopClip;
         }
 
         /// <summary>
-        /// Alinea la rotación del contenedor de viento hacia el vector director obtenido en <see cref="ArenaHazardGameplay.WindDirection"/>.
+        /// Alinea la rotación y cobertura del contenedor de viento hacia la dirección cardinal activa.
         /// </summary>
-        private void OrientWindFx()
+        private void OrientWindFx(GameObject arenaRoot, int dirIndex)
         {
             if (_windRoot == null)
                 return;
 
-            Transform arena = ArenaThemeRuntime.ActiveThemeRoot != null
-                ? ArenaThemeRuntime.ActiveThemeRoot.transform
-                : null;
-            Vector3 pos = arena != null ? arena.position : Vector3.zero;
-            pos.y += 1.4f;
-            _windRoot.transform.position = pos;
+            Vector3 center = Vector3.zero;
+            float width = MatchRuntime.Mode == MatchMode.TwoVsTwo ? 60f : 40f;
+            float depth = width;
+
+            if (arenaRoot != null)
+            {
+                Transform t = arenaRoot.transform;
+                Transform scenario = t.Find("Scenario") ?? t;
+                ResolvePlayArea(t, scenario, clampToModeBounds: true, out center, out width, out depth);
+            }
+
+            _windRoot.transform.position = new Vector3(center.x, center.y + 1.8f, center.z);
             _windRoot.transform.localScale = Vector3.one;
 
             Vector3 dir = ArenaHazardGameplay.WindDirection();
             if (dir.sqrMagnitude > 0.0001f)
                 _windRoot.transform.rotation = Quaternion.LookRotation(dir, Vector3.up);
+
+            bool alongZ = Mathf.Abs(dir.z) > 0.5f;
+            float spanX = alongZ ? width : depth;
+            float spanZ = alongZ ? depth : width;
+            for (int i = 0; i < _windEmittingSystems.Length; i++)
+            {
+                var ps = _windEmittingSystems[i];
+                if (ps == null)
+                    continue;
+                var shape = ps.shape;
+                shape.shapeType = ParticleSystemShapeType.Box;
+                shape.scale = new Vector3(spanX, 4f, spanZ);
+            }
+
+            _lastWindDirIndex = dirIndex;
+            _lastWindThemeRoot = arenaRoot;
+            _lastWindLayoutMode = MatchRuntime.Mode;
         }
 
-        private static void SetParticlePlaying(GameObject root, bool on)
+        private void SetWindParticlesPlaying(bool on)
         {
-            if (root == null)
-                return;
-            var systems = root.GetComponentsInChildren<ParticleSystem>(true);
-            for (int i = 0; i < systems.Length; i++)
+            for (int i = 0; i < _windEmittingSystems.Length; i++)
             {
-                var ps = systems[i];
+                var ps = _windEmittingSystems[i];
                 if (ps == null)
                     continue;
                 if (on)
@@ -1248,11 +1309,13 @@ namespace Gameplay.Match.Hazards
                         ps.Play(true);
                 }
                 else
+                {
                     ps.Stop(true, ParticleSystemStopBehavior.StopEmitting);
+                }
             }
         }
 
-        private static void BoostWindParticles(GameObject root)
+        private static void ConfigureWindParticles(GameObject root, List<ParticleSystem> emittingOut)
         {
             if (root == null)
                 return;
@@ -1264,32 +1327,66 @@ namespace Gameplay.Match.Hazards
                 if (ps == null)
                     continue;
 
-                var main = ps.main;
-                main.loop = true;
-                main.prewarm = true;
-                main.maxParticles = Mathf.Max(main.maxParticles * 8, 500);
+                ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
 
                 var emission = ps.emission;
-                emission.enabled = true;
-                emission.rateOverTime = 48f;
+                bool emitsInPrefab = emission.enabled;
+
+                var main = ps.main;
+                main.prewarm = false;
+                main.playOnAwake = false;
+
+                var collision = ps.collision;
+                collision.enabled = false;
+                var lights = ps.lights;
+                lights.enabled = false;
+                var trails = ps.trails;
+                trails.enabled = false;
+                var noise = ps.noise;
+                noise.enabled = false;
+
+                if (emitsInPrefab)
+                {
+                    main.loop = true;
+                    main.maxParticles = Mathf.Min(main.maxParticles, WindMaxParticlesPerEmitter);
+                    emission.rateOverTime = WindEmissionRatePerEmitter;
+                    emittingOut.Add(ps);
+                }
+                else
+                {
+                    main.loop = false;
+                    emission.enabled = false;
+                }
             }
         }
 
         /// <summary>
-        /// Pausa o reanuda el audio del viento en consonancia con el estado de pausa del partido.
+        /// Pausa o reanuda el audio del viento en consonancia con el estado de pausa del partido y las ráfagas activas.
         /// </summary>
-        private void UpdateWindAudioPause()
+        private void UpdateWindAudioPause(GameStateManager gsm)
         {
             if (_windAudio == null || _windAudio.clip == null)
                 return;
             if (!ArenaHazardRuntime.Has(ActivatableHazard.Wind))
                 return;
 
-            var gsm = ResolveGameState();
             bool paused = gsm != null && gsm.IsPaused;
             bool gustActive = ArenaHazardRuntime.IsWindGustActive;
+            float volScale = CapsuleArena.Core.Audio.SfxService.VolumeScale;
 
-            _windAudio.volume = 0.55f * CapsuleArena.Core.Audio.SfxService.VolumeScale;
+            if (_lastWindAudioVolumeScale != volScale)
+            {
+                _windAudio.volume = WindBaseVolume * volScale;
+                _lastWindAudioVolumeScale = volScale;
+            }
+
+            if (_lastWindAudioPaused == paused && _lastWindAudioGust == gustActive &&
+                ((paused || !gustActive) ? !_windAudio.isPlaying : _windAudio.isPlaying))
+                return;
+
+            _lastWindAudioPaused = paused;
+            _lastWindAudioGust = gustActive;
+
             if (paused || !gustActive)
             {
                 if (_windAudio.isPlaying)

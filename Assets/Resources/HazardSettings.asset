@@ -60,16 +60,16 @@ MonoBehaviour:
       enabled: 1
       weight: 1
       warningSeconds: 2
-      duration: 20
+      duration: 8
       cooldownMin: 35
       cooldownMax: 55
-    windGustDurationMin: 4.5
-    windGustDurationMax: 5.5
-    windPauseDurationMin: 4.5
-    windPauseDurationMax: 5.5
+    windGustDurationMin: 2
+    windGustDurationMax: 2
+    windPauseDurationMin: 1
+    windPauseDurationMax: 1
     windAcceleration: 12
     windBallScale: 0.5
-    windDriftSpeed: 5
+    windDriftSpeed: 3
     lowGravity:
       enabled: 0
       weight: 1
