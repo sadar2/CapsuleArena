@@ -67,6 +67,12 @@ namespace Gameplay.Match.Hazards
         [Tooltip("Cámara de reflexión auxiliar del paquete Simple Water Shader.")]
         public GameObject floodReflectionCameraPrefab;
 
+        [Header("Hielo (Japanese Town)")]
+        [Tooltip("Prefab de la capa visual de hielo (Assets/Prefabs/VFX/IceGroundVFX).")]
+        public GameObject iceGroundPrefab;
+        [Tooltip("Prefab de partículas de nieve descendente (Assets/Prefabs/VFX/IceSnowVFX).")]
+        public GameObject iceSnowVfxPrefab;
+
         [Header("Explosión de pelota")]
         [Tooltip("Prefabs HQ Explosions (Resources/Explosions). Se elige uno al azar para variar la detonación.")]
         public GameObject[] explosionVfxPrefabs;

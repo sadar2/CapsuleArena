@@ -15,7 +15,7 @@ namespace Gameplay.Match.Hazards
     /// - Reproducción de clips acústicos de advertencia (<see cref="warningClip"/>).
     /// - Activación o instanciación procedural en tiempo de ejecución de props del escenario:
     ///   agua con shader URP y cámara de reflexión para la inundación ("Hazard_Water"),
-    ///   tinte de suelo para la pista de hielo ("Hazard_IceTint"), partículas de nieve adosadas a las cámaras ("Hazard_Snow")
+    ///   capa de hielo del catálogo (<see cref="HazardVfxCatalog.iceGroundPrefab"/>: "Hazard_IceGround"), partículas de nieve descendente (<see cref="HazardVfxCatalog.iceSnowVfxPrefab"/>: "Hazard_IceSnow")
     ///   y grietas de rocas para el terremoto ("Hazard_Stones").
     /// - Efectos volumétricos y sonido en bucle de ráfagas de viento lateral (<see cref="EnsureWindFx"/>, <see cref="OrientWindFx"/>).
     /// - Pausa sincronizada del audio ambiental durante interrupciones de partido.
@@ -37,9 +37,22 @@ namespace Gameplay.Match.Hazards
         [Tooltip("Clip acústico reproducido cuando un peligro ingresa en su fase de advertencia.")]
         [SerializeField] private AudioClip warningClip;
 
+        private static readonly int BaseMapId = Shader.PropertyToID("_BaseMap");
+        private static readonly int MainTexId = Shader.PropertyToID("_MainTex");
+
         private bool _wired;
         private Image _iceOverlay;
-        private readonly List<ParticleSystem> _snow = new List<ParticleSystem>();
+        private GameObject _iceGroundGo;
+        private Renderer _iceGroundRenderer;
+        private Material _iceGroundMatInstance;
+        private GameObject _iceSnowGo;
+        private ParticleSystem[] _iceSnowSystems = System.Array.Empty<ParticleSystem>();
+        private bool _iceSnowPlaying;
+        private bool _iceGroundActiveCache;
+        private GameObject _lastIceThemeRoot;
+        private MatchMode _lastIceLayoutMode;
+        private ArenaConfigurator _cachedArenaConfigurator;
+        private bool _loggedMissingIcePrefabs;
         private GameObject _windRoot;
         private AudioSource _windAudio;
         private GameStateManager _gameState;
@@ -58,13 +71,14 @@ namespace Gameplay.Match.Hazards
         }
 
         /// <summary>
-        /// Desvincula el evento, detiene reproducciones pendientes y apaga los efectos de viento al deshabilitar el componente.
+        /// Desvincula el evento, detiene reproducciones pendientes y apaga los efectos de hielo y viento al deshabilitar el componente.
         /// </summary>
         private void OnDisable()
         {
             ArenaHazardRuntime.OnChanged -= HandleChanged;
             if (audioSource != null)
                 audioSource.Stop();
+            StopAndClearIceVisuals();
             SetWindActive(false);
             _lastActiveUnique = UniqueScenarioHazard.None;
             _gameState = null;
@@ -72,8 +86,27 @@ namespace Gameplay.Match.Hazards
         }
 
         /// <summary>
-        /// Comprueba en cada fotograma si es necesario instanciar la nieve en cámaras,
-        /// actualiza la rotación de los emisores de viento hacia la dirección calculada
+        /// Libera instancias auxiliares creadas para los efectos visuales al destruirse el componente.
+        /// </summary>
+        private void OnDestroy()
+        {
+            if (_iceGroundGo != null)
+                Destroy(_iceGroundGo);
+            if (_iceSnowGo != null)
+                Destroy(_iceSnowGo);
+            if (_iceGroundMatInstance != null)
+                Destroy(_iceGroundMatInstance);
+            _iceGroundGo = null;
+            _iceGroundRenderer = null;
+            _iceGroundMatInstance = null;
+            _iceSnowGo = null;
+            _iceSnowSystems = System.Array.Empty<ParticleSystem>();
+            _cachedArenaConfigurator = null;
+            _lastIceThemeRoot = null;
+        }
+
+        /// <summary>
+        /// Actualiza la rotación de los emisores de viento hacia la dirección calculada
         /// y modula la pausa o detención del audio.
         /// </summary>
         private void Update()
@@ -85,11 +118,9 @@ namespace Gameplay.Match.Hazards
                     audioSource.Stop();
                 if (_windAudio != null && _windAudio.isPlaying)
                     _windAudio.Stop();
+                StopAndClearIceVisuals();
                 return;
             }
-
-            if (ArenaHazardRuntime.Unique == UniqueScenarioHazard.Ice && _snow.Count == 0)
-                CreateCameraSnow();
 
             if (ArenaHazardRuntime.Has(ActivatableHazard.Wind) && _windRoot != null)
             {
@@ -265,7 +296,7 @@ namespace Gameplay.Match.Hazards
 
         /// <summary>
         /// Aplica los cambios visuales sobre la jerarquía de la arena activa: activa o desactiva
-        /// las grietas de piedras, el plano de hielo, el plano de agua y modula la nieve y overlay azulado.
+        /// las grietas de piedras, la capa visual de hielo, la nieve descendente y el plano de agua.
         /// </summary>
         private void ApplyThemeVisuals()
         {
@@ -276,32 +307,27 @@ namespace Gameplay.Match.Hazards
             EnsureRuntimeVisuals(root.transform);
 
             bool rocksOn = IsUniqueShowing(UniqueScenarioHazard.Rocks);
-            bool iceOn = IsUniqueShowing(UniqueScenarioHazard.Ice);
+            bool iceActive = ArenaHazardGameplay.IceActive;
             bool floodOn = IsUniqueShowing(UniqueScenarioHazard.Flood);
 
             SetChildActive(root.transform, "Hazard_Stones", rocksOn);
-            SetChildActive(root.transform, "Hazard_IceTint", iceOn);
-            SetChildActive(root.transform, "Hazard_Snow", iceOn);
             SetChildActive(root.transform, "Hazard_Water", floodOn);
+
+            if (iceActive && (!_iceGroundActiveCache || _lastIceThemeRoot != root || _lastIceLayoutMode != MatchRuntime.Mode))
+                ApplyIceVisualLayout(root.transform);
+            _iceGroundActiveCache = iceActive;
+
+            if (_iceGroundGo != null && _iceGroundGo.activeSelf != iceActive)
+                _iceGroundGo.SetActive(iceActive);
 
             if (_iceOverlay != null)
             {
                 var c = _iceOverlay.color;
-                c.a = iceOn ? 0.22f : 0f;
+                c.a = iceActive ? 0.22f : 0f;
                 _iceOverlay.color = c;
             }
 
-            for (int i = 0; i < _snow.Count; i++)
-            {
-                if (_snow[i] == null)
-                    continue;
-                var em = _snow[i].emission;
-                em.enabled = iceOn;
-                if (iceOn && !_snow[i].isPlaying)
-                    _snow[i].Play();
-                else if (!iceOn)
-                    _snow[i].Stop(true, ParticleSystemStopBehavior.StopEmitting);
-            }
+            SetIceSnowActive(iceActive);
         }
 
         private static bool IsUniqueShowing(UniqueScenarioHazard hazard)
@@ -310,17 +336,19 @@ namespace Gameplay.Match.Hazards
         }
 
         /// <summary>
-        /// Garantiza la existencia de los componentes visuales de apoyo (agua, tinte de hielo, nieve en cámaras)
-        /// creándolos procedimentalmente si el tema instanciado carece de ellos en su prefab.
+        /// Garantiza la existencia de los componentes visuales de apoyo (agua y, cuando corresponde, hielo y nieve)
+        /// creándolos una sola vez a partir de los prefabs del catálogo.
         /// </summary>
         private void EnsureRuntimeVisuals(Transform root)
         {
             if (FindNamed(root, "Hazard_Water") == null)
                 CreateWater(root);
-            if (FindNamed(root, "Hazard_IceTint") == null)
-                CreateIceTint(root);
-            if (_snow.Count == 0)
-                CreateCameraSnow();
+
+            bool shouldPrepareIce =
+                ArenaHazardGameplay.UniqueForArena(ArenaThemeRuntime.AppliedArenaId) == UniqueScenarioHazard.Ice ||
+                ArenaHazardRuntime.Unique == UniqueScenarioHazard.Ice;
+            if (shouldPrepareIce)
+                EnsureIceVisuals(root);
         }
 
         private static Transform FindNamed(Transform root, string name)
@@ -406,32 +434,6 @@ namespace Gameplay.Match.Hazards
             go.SetActive(false);
         }
 
-        /// <summary>
-        /// Instancia procedimentalmente un plano semitransparente azulado para reflejar la superficie helada.
-        /// </summary>
-        private static void CreateIceTint(Transform root)
-        {
-            var go = GameObject.CreatePrimitive(PrimitiveType.Plane);
-            go.name = "Hazard_IceTint";
-            go.transform.SetParent(root, false);
-            go.transform.localPosition = new Vector3(0f, 0.04f, 0f);
-            go.transform.localScale = new Vector3(8f, 1f, 8f);
-            var col = go.GetComponent<Collider>();
-            if (col != null)
-                col.enabled = false;
-
-            Shader shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-            if (shader != null)
-            {
-                var mat = new Material(shader);
-                mat.color = new Color(0.55f, 0.78f, 1f, 0.35f);
-                SetTransparent(mat);
-                go.GetComponent<MeshRenderer>().sharedMaterial = mat;
-            }
-
-            go.SetActive(false);
-        }
-
         private static void SetTransparent(Material mat)
         {
             mat.SetOverrideTag("RenderType", "Transparent");
@@ -444,41 +446,307 @@ namespace Gameplay.Match.Hazards
         }
 
         /// <summary>
-        /// Acopla un sistema de partículas de nieve volumétrica delante de cada cámara activa en la escena.
+        /// Instancia una única vez la superficie de hielo y las partículas de nieve configuradas en <see cref="HazardVfxCatalog"/>.
         /// </summary>
-        private void CreateCameraSnow()
+        private void EnsureIceVisuals(Transform root)
         {
-            var cams = Object.FindObjectsByType<Camera>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
-            for (int i = 0; i < cams.Length; i++)
+            if (root == null)
+                return;
+
+            if (_lastIceThemeRoot != null && _lastIceThemeRoot != root.gameObject)
             {
-                if (cams[i] == null || !cams[i].enabled)
-                    continue;
-                if (cams[i].CompareTag("MainCamera") == false && cams[i].GetComponentInParent<PlayerMotor>() == null)
+                if (_iceGroundGo != null) Destroy(_iceGroundGo);
+                if (_iceSnowGo != null) Destroy(_iceSnowGo);
+                _iceGroundGo = null;
+                _iceGroundRenderer = null;
+                _iceSnowGo = null;
+                _iceSnowSystems = System.Array.Empty<ParticleSystem>();
+                _cachedArenaConfigurator = null;
+                _iceSnowPlaying = false;
+            }
+
+            if (_iceGroundGo != null && _iceSnowGo != null)
+                return;
+
+            Transform scenario = root.Find("Scenario");
+            if (scenario == null)
+                scenario = root;
+
+            var catalog = ResolveCatalog();
+            if (catalog == null)
+                return;
+
+            if (_iceGroundGo == null)
+            {
+                if (catalog.iceGroundPrefab != null)
+                {
+                    _iceGroundGo = Instantiate(catalog.iceGroundPrefab, scenario);
+                    _iceGroundGo.name = "Hazard_IceGround";
+                    StripPhysicsComponents(_iceGroundGo);
+                    _iceGroundRenderer = _iceGroundGo.GetComponentInChildren<Renderer>(true);
+                    if (_iceGroundRenderer != null && _iceGroundRenderer.sharedMaterial != null)
+                    {
+                        if (_iceGroundMatInstance == null)
+                        {
+                            _iceGroundMatInstance = new Material(_iceGroundRenderer.sharedMaterial)
+                            {
+                                name = _iceGroundRenderer.sharedMaterial.name + "_RuntimeInstance",
+                                hideFlags = HideFlags.HideAndDontSave
+                            };
+                        }
+                        _iceGroundRenderer.sharedMaterial = _iceGroundMatInstance;
+                    }
+                    _iceGroundGo.SetActive(false);
+                }
+                else if (!_loggedMissingIcePrefabs)
+                {
+                    _loggedMissingIcePrefabs = true;
+                    Debug.LogWarning("[ArenaHazardPresentation] HazardVfxCatalog.iceGroundPrefab no asignado.");
+                }
+            }
+
+            if (_iceSnowGo == null)
+            {
+                if (catalog.iceSnowVfxPrefab != null)
+                {
+                    _iceSnowGo = Instantiate(catalog.iceSnowVfxPrefab, scenario);
+                    _iceSnowGo.name = "Hazard_IceSnow";
+                    _iceSnowGo.transform.localScale = Vector3.one;
+                    _iceSnowSystems = _iceSnowGo.GetComponentsInChildren<ParticleSystem>(true);
+                    ConfigureIceSnowStaticModules(_iceSnowSystems);
+                    _iceSnowGo.SetActive(false);
+                    _iceSnowPlaying = false;
+                }
+                else if (!_loggedMissingIcePrefabs)
+                {
+                    _loggedMissingIcePrefabs = true;
+                    Debug.LogWarning("[ArenaHazardPresentation] HazardVfxCatalog.iceSnowVfxPrefab no asignado.");
+                }
+            }
+
+            ApplyIceVisualLayout(root);
+        }
+
+        private static void StripPhysicsComponents(GameObject go)
+        {
+            var rbs = go.GetComponentsInChildren<Rigidbody>(true);
+            for (int i = 0; i < rbs.Length; i++)
+            {
+                if (rbs[i] != null)
+                    Destroy(rbs[i]);
+            }
+
+            var cols = go.GetComponentsInChildren<Collider>(true);
+            for (int i = 0; i < cols.Length; i++)
+            {
+                if (cols[i] != null)
+                    Destroy(cols[i]);
+            }
+        }
+
+        private static void ConfigureIceSnowStaticModules(ParticleSystem[] systems)
+        {
+            for (int i = 0; i < systems.Length; i++)
+            {
+                var ps = systems[i];
+                if (ps == null)
                     continue;
 
-                var go = new GameObject("Hazard_Snow");
-                go.transform.SetParent(cams[i].transform, false);
-                go.transform.localPosition = new Vector3(0f, 1.2f, 1.5f);
-                var ps = go.AddComponent<ParticleSystem>();
                 var main = ps.main;
-                main.loop = true;
-                main.startLifetime = 2.2f;
-                main.startSpeed = 1.4f;
-                main.startSize = 0.06f;
-                main.startColor = Color.white;
-                main.maxParticles = 120;
-                main.simulationSpace = ParticleSystemSimulationSpace.World;
-                var emission = ps.emission;
-                emission.rateOverTime = 35f;
-                var shape = ps.shape;
-                shape.shapeType = ParticleSystemShapeType.Box;
-                shape.scale = new Vector3(6f, 0.2f, 6f);
-                var vel = ps.velocityOverLifetime;
-                vel.enabled = true;
-                vel.y = new ParticleSystem.MinMaxCurve(-1.8f);
+                main.prewarm = false;
+                main.playOnAwake = false;
+
+                var col = ps.collision;
+                col.enabled = false;
+
+                var lights = ps.lights;
+                lights.enabled = false;
+
+                var trails = ps.trails;
+                trails.enabled = false;
+
+                var em = ps.emission;
+                em.enabled = false;
+
                 ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-                _snow.Add(ps);
             }
+        }
+
+        private void ApplyIceVisualLayout(Transform root)
+        {
+            if (root == null)
+                return;
+
+            Transform scenario = root.Find("Scenario") ?? root;
+            ResolveIcePlayArea(root, scenario, out Vector3 surfaceCenter, out float width, out float depth);
+
+            var tuning = HazardSettings.ResolveTuning();
+            float thickness = tuning != null ? Mathf.Max(0.01f, tuning.iceVisualThickness) : 0.20f;
+            float snowHeight = tuning != null ? Mathf.Max(0.5f, tuning.iceSnowHeight) : 9f;
+
+            if (_iceGroundGo != null)
+            {
+                _iceGroundGo.transform.position = new Vector3(
+                    surfaceCenter.x,
+                    surfaceCenter.y + thickness * 0.5f,
+                    surfaceCenter.z);
+                _iceGroundGo.transform.rotation = scenario.rotation;
+                _iceGroundGo.transform.localScale = new Vector3(width, thickness, depth);
+
+                if (_iceGroundMatInstance != null)
+                {
+                    Vector2 tiling = new Vector2(width / 5f, depth / 5f);
+                    if (_iceGroundMatInstance.HasProperty(BaseMapId))
+                        _iceGroundMatInstance.SetTextureScale(BaseMapId, tiling);
+                    if (_iceGroundMatInstance.HasProperty(MainTexId))
+                        _iceGroundMatInstance.SetTextureScale(MainTexId, tiling);
+                }
+            }
+
+            if (_iceSnowGo != null)
+            {
+                _iceSnowGo.transform.position = new Vector3(
+                    surfaceCenter.x,
+                    surfaceCenter.y + snowHeight,
+                    surfaceCenter.z);
+                _iceSnowGo.transform.rotation = scenario.rotation * Quaternion.Euler(90f, 0f, 0f);
+                _iceSnowGo.transform.localScale = Vector3.one;
+
+                for (int i = 0; i < _iceSnowSystems.Length; i++)
+                {
+                    var ps = _iceSnowSystems[i];
+                    if (ps == null)
+                        continue;
+
+                    var shape = ps.shape;
+                    shape.shapeType = ParticleSystemShapeType.Box;
+                    float shapeThicknessZ = shape.scale.z > 0.001f ? shape.scale.z : 0.1f;
+                    shape.scale = new Vector3(width, depth, shapeThicknessZ);
+                }
+            }
+
+            _lastIceThemeRoot = root.gameObject;
+            _lastIceLayoutMode = MatchRuntime.Mode;
+        }
+
+        private void ResolveIcePlayArea(
+            Transform root,
+            Transform scenario,
+            out Vector3 surfaceCenter,
+            out float width,
+            out float depth)
+        {
+            Transform ground = scenario.Find("Ground") ?? FindNamed(root, "Ground");
+            Vector3 center = scenario.position;
+            float topY = scenario.position.y;
+
+            if (ground != null)
+            {
+                var groundCol = ground.GetComponent<Collider>();
+                if (groundCol != null && groundCol.enabled)
+                {
+                    center = groundCol.bounds.center;
+                    topY = groundCol.bounds.max.y;
+                }
+                else
+                {
+                    var groundRenderer = ground.GetComponent<Renderer>();
+                    if (groundRenderer != null)
+                    {
+                        center = groundRenderer.bounds.center;
+                        topY = groundRenderer.bounds.max.y;
+                    }
+                    else
+                    {
+                        center = ground.position;
+                        topY = ground.position.y + 0.5f * ground.lossyScale.y;
+                    }
+                }
+            }
+
+            if (_cachedArenaConfigurator == null || _cachedArenaConfigurator.transform.root != root.root)
+                _cachedArenaConfigurator = root.GetComponent<ArenaConfigurator>() ?? root.GetComponentInChildren<ArenaConfigurator>(true);
+
+            const float arenaPlayRectPad = 0.85f;
+            if (_cachedArenaConfigurator != null &&
+                _cachedArenaConfigurator.TryGetPlayRect(out float minX, out float maxX, out float minZ, out float maxZ))
+            {
+                width = Mathf.Max(1f, (maxX - minX) + arenaPlayRectPad * 2f);
+                depth = Mathf.Max(1f, (maxZ - minZ) + arenaPlayRectPad * 2f);
+                center.x = (minX + maxX) * 0.5f;
+                center.z = (minZ + maxZ) * 0.5f;
+            }
+            else
+            {
+                float fallbackSize = MatchRuntime.Mode == MatchMode.TwoVsTwo ? 60f : 40f;
+                width = fallbackSize;
+                depth = fallbackSize;
+            }
+
+            surfaceCenter = new Vector3(center.x, topY, center.z);
+        }
+
+        private void SetIceSnowActive(bool active)
+        {
+            if (_iceSnowGo == null)
+                return;
+
+            if (_iceSnowPlaying == active && _iceSnowGo.activeSelf == active)
+                return;
+
+            _iceSnowPlaying = active;
+
+            if (active)
+            {
+                if (!_iceSnowGo.activeSelf)
+                    _iceSnowGo.SetActive(true);
+
+                for (int i = 0; i < _iceSnowSystems.Length; i++)
+                {
+                    var ps = _iceSnowSystems[i];
+                    if (ps == null)
+                        continue;
+
+                    var em = ps.emission;
+                    em.enabled = true;
+                    ps.Play(true);
+                }
+            }
+            else
+            {
+                for (int i = 0; i < _iceSnowSystems.Length; i++)
+                {
+                    var ps = _iceSnowSystems[i];
+                    if (ps == null)
+                        continue;
+
+                    var em = ps.emission;
+                    em.enabled = false;
+                    ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                }
+
+                if (_iceSnowGo.activeSelf)
+                    _iceSnowGo.SetActive(false);
+            }
+        }
+
+        private void StopAndClearIceVisuals()
+        {
+            _iceGroundActiveCache = false;
+            if (_iceGroundGo != null && _iceGroundGo.activeSelf)
+                _iceGroundGo.SetActive(false);
+
+            if (_iceOverlay != null)
+            {
+                var c = _iceOverlay.color;
+                if (c.a != 0f)
+                {
+                    c.a = 0f;
+                    _iceOverlay.color = c;
+                }
+            }
+
+            SetIceSnowActive(false);
         }
 
         /// <summary>

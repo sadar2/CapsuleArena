@@ -102,28 +102,6 @@ namespace Gameplay.Match.Hazards
         }
 
         /// <summary>
-        /// Multiplicador de aceleración del avatar (drásticamente reducido si el suelo está congelado por Hielo).
-        /// </summary>
-        public static float AccelerationScale(ArenaHazardDirector.Tuning t)
-        {
-            if (t == null) return 1f;
-            if (!IceActive)
-                return 1f;
-            return t.iceAccelerationMultiplier;
-        }
-
-        /// <summary>
-        /// Multiplicador de frenado del avatar al soltar el stick (reducido para patinar si hay Hielo activo).
-        /// </summary>
-        public static float BrakeScale(ArenaHazardDirector.Tuning t)
-        {
-            if (t == null) return 1f;
-            if (!IceActive)
-                return 1f;
-            return t.iceBrakeMultiplier;
-        }
-
-        /// <summary>
         /// Indica si el peligro de pista helada está actualmente en su fase activa (no de advertencia).
         /// </summary>
         public static bool IceActive =>

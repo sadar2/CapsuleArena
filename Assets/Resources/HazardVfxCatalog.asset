@@ -31,6 +31,8 @@ MonoBehaviour:
   windLoopClip: {fileID: 8300000, guid: 47d76cceee808dc4f957feee6a54abd1, type: 3}
   floodWaterPrefab: {fileID: 1507636620937791836, guid: 7097ba7ba649e1f41bba232312bdcbd8, type: 3}
   floodReflectionCameraPrefab: {fileID: 2535954103604261519, guid: 838c0bef810bfe94d8e33947c3cba7c6, type: 3}
+  iceGroundPrefab: {fileID: 2114309210516771445, guid: c07e70a01abd5bc44b9f40c7b7e464c6, type: 3}
+  iceSnowVfxPrefab: {fileID: 5671027252365445554, guid: 23f5c39170948fb4787f81f18f664ec1, type: 3}
   explosionVfxPrefabs:
   - {fileID: 7354695869903840038, guid: 8d03efb8852445040b36a90d33f0f5c6, type: 3}
   - {fileID: 3702631383622039973, guid: fbbda809d59774e4cbd37c5c2341e9a8, type: 3}

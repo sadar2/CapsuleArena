@@ -94,6 +94,23 @@ public class PlayerMotor : MonoBehaviour
     private float dashCooldownTimer;
     private Vector3 dashDir;
 
+    // Estado de deslizamiento sobre hielo (HAZ-03)
+    private bool _hadIceMoveInput;
+    private Vector3 _lastIceMoveDir;
+    private bool _lastIceMoveWasSprinting;
+    private bool _isIceSliding;
+    private Vector3 _iceSlideDir;
+    private float _iceSlideStartSpeed;
+    private float _iceSlideDuration;
+    private float _iceSlideElapsed;
+    private bool _hasExpectedIceVel;
+    private Vector3 _expectedIceVelXZ;
+    private Vector2 _lastIceBodyPosXZ;
+
+    private const float IceSteerAccelerationFactor = 0.45f;
+    private const float IceExternalVelocityDeltaThresholdSq = 1.0f;
+    private const float IceTeleportDeltaThresholdSq = 4.0f;
+
     // Referencias auxiliares cacheadas
     private PlayerJump playerJump;
     private ArenaHazardPlayerDriver hazardDriver;
@@ -195,11 +212,17 @@ public class PlayerMotor : MonoBehaviour
 
         // Comprobación de congelación por estado de partida
         if (GameStateManager.IsFrozenNow)
+        {
+            ResetIceSlideState(clearLastInput: true);
             return;
+        }
 
         // Comprobación de aturdimiento / bloqueo por peligros ambientales
         if (hazardDriver != null && hazardDriver.BlocksControl)
+        {
+            ResetIceSlideState(clearLastInput: true);
             return;
+        }
 
         bool grounded = playerJump != null ? playerJump.IsGroundedStable : false;
 
@@ -268,11 +291,18 @@ public class PlayerMotor : MonoBehaviour
         Vector3 vel = rb.linearVelocity;
         Vector3 velXZ = new Vector3(vel.x, 0f, vel.z);
 
-        // Aceleración y frenado físico adaptable a superficies resbaladizas o frenado normal
-        float accelMul = moveDir.sqrMagnitude > 0.0001f
-            ? ArenaHazardGameplay.AccelerationScale(hazardTuning)
-            : ArenaHazardGameplay.BrakeScale(hazardTuning);
-        float accel = acceleration * accelMul;
+        bool iceActive = ArenaHazardGameplay.IceActive;
+        if (!iceActive || isDashing)
+        {
+            ResetIceSlideState(clearLastInput: true);
+        }
+        else if (TryUpdateIceMovement(moveDir, hazardTuning, vel, velXZ))
+        {
+            return;
+        }
+
+        // Aceleración y frenado físico estándar (o control progresivo con inercia reducida en hielo)
+        float accel = iceActive ? acceleration * IceSteerAccelerationFactor : acceleration;
         Vector3 velChange = (targetVel - velXZ);
         Vector3 accelStep = Vector3.ClampMagnitude(velChange, accel * Time.fixedDeltaTime);
         rb.AddForce(accelStep, ForceMode.VelocityChange);
@@ -287,6 +317,98 @@ public class PlayerMotor : MonoBehaviour
             Quaternion targetRot = Quaternion.LookRotation(desiredLook.normalized, Vector3.up);
             rb.MoveRotation(Quaternion.Slerp(rb.rotation, targetRot, turnSpeed * Time.fixedDeltaTime));
         }
+    }
+
+    private void OnDisable()
+    {
+        ResetIceSlideState(clearLastInput: true);
+    }
+
+    private void ResetIceSlideState(bool clearLastInput)
+    {
+        _isIceSliding = false;
+        _hasExpectedIceVel = false;
+        _iceSlideElapsed = 0f;
+        if (clearLastInput)
+            _hadIceMoveInput = false;
+    }
+
+    /// <summary>
+    /// Gestiona el registro de dirección y la transición única a deslizamiento progresivo sobre hielo.
+    /// Devuelve true si en este paso físico aplica deslizamiento y debe omitirse el frenado normal.
+    /// </summary>
+    private bool TryUpdateIceMovement(
+        Vector3 moveDir,
+        ArenaHazardDirector.Tuning hazardTuning,
+        Vector3 currentVelocity,
+        Vector3 velXZ)
+    {
+        bool hasMoveInput = moveDir.sqrMagnitude > 0.0001f;
+        if (hasMoveInput)
+        {
+            _lastIceMoveDir = moveDir.normalized;
+            _lastIceMoveWasSprinting = input != null && input.SprintHeld;
+            _hadIceMoveInput = true;
+            ResetIceSlideState(clearLastInput: false);
+            return false;
+        }
+
+        if (!_isIceSliding && _hadIceMoveInput)
+        {
+            _hadIceMoveInput = false;
+            if (Vector3.Dot(velXZ, _lastIceMoveDir) > 0.75f && hazardTuning != null)
+            {
+                float slideDur = _lastIceMoveWasSprinting
+                    ? hazardTuning.iceSprintSlideDuration
+                    : hazardTuning.iceWalkSlideDuration;
+                float slideSpeed = _lastIceMoveWasSprinting
+                    ? hazardTuning.iceSprintSlideInitialSpeed
+                    : hazardTuning.iceWalkSlideInitialSpeed;
+
+                if (slideDur > 0.0001f && slideSpeed > 0.0001f)
+                {
+                    _isIceSliding = true;
+                    _iceSlideDir = _lastIceMoveDir;
+                    _iceSlideStartSpeed = slideSpeed;
+                    _iceSlideDuration = slideDur;
+                    _iceSlideElapsed = 0f;
+                    _hasExpectedIceVel = false;
+                }
+            }
+        }
+
+        if (!_isIceSliding)
+            return false;
+
+        if (_hasExpectedIceVel)
+        {
+            Vector2 posXZ = new Vector2(rb.position.x, rb.position.z);
+            bool teleported = (posXZ - _lastIceBodyPosXZ).sqrMagnitude > IceTeleportDeltaThresholdSq;
+            bool externalVelocityChanged = (velXZ - _expectedIceVelXZ).sqrMagnitude > IceExternalVelocityDeltaThresholdSq;
+            if (teleported || externalVelocityChanged)
+            {
+                // Colisión fuerte, knockback externo o respawn: ceder el control al motor físico sin sobrescribir la fuerza.
+                ResetIceSlideState(clearLastInput: true);
+                return false;
+            }
+        }
+
+        _iceSlideElapsed += Time.fixedDeltaTime;
+        if (_iceSlideElapsed >= _iceSlideDuration)
+        {
+            ResetIceSlideState(clearLastInput: true);
+            return false;
+        }
+
+        float progress = Mathf.Clamp01(_iceSlideElapsed / _iceSlideDuration);
+        float currentSlideSpeed = Mathf.Lerp(_iceSlideStartSpeed, 0f, progress);
+        Vector3 slideVelXZ = _iceSlideDir * currentSlideSpeed + ArenaHazardGameplay.WindDriftVelocity(hazardTuning);
+
+        rb.linearVelocity = new Vector3(slideVelXZ.x, currentVelocity.y, slideVelXZ.z);
+        _expectedIceVelXZ = slideVelXZ;
+        _lastIceBodyPosXZ = new Vector2(rb.position.x, rb.position.z);
+        _hasExpectedIceVel = true;
+        return true;
     }
 
     /// <summary>

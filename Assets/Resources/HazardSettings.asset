@@ -35,8 +35,12 @@ MonoBehaviour:
       duration: 12
       cooldownMin: 30
       cooldownMax: 50
-    iceAccelerationMultiplier: 0.07
-    iceBrakeMultiplier: 0.03
+    iceWalkSlideDuration: 2
+    iceSprintSlideDuration: 3
+    iceWalkSlideInitialSpeed: 6
+    iceSprintSlideInitialSpeed: 9
+    iceSnowHeight: 9
+    iceVisualThickness: 0.2
     flood:
       enabled: 1
       weight: 1

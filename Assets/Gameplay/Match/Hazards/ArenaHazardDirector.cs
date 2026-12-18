@@ -92,10 +92,18 @@ namespace Gameplay.Match.Hazards
 
             [Header("Escenario — hielo (Japón)")]
             public HazardScheduleConfig ice = new HazardScheduleConfig(true, 1f, 2f, 12f, 30f, 50f);
-            [Tooltip("Acelerar / girar sobre hielo. Más bajo = más inercia.")]
-            public float iceAccelerationMultiplier = 0.07f;
-            [Tooltip("Frenar al soltar el stick. Más bajo = se desliza más.")]
-            public float iceBrakeMultiplier = 0.03f;
+            [Tooltip("Duración en segundos del deslizamiento progresivo al soltar controles tras caminar.")]
+            [Min(0f)] public float iceWalkSlideDuration = 2f;
+            [Tooltip("Duración en segundos del deslizamiento progresivo al soltar controles tras correr.")]
+            [Min(0f)] public float iceSprintSlideDuration = 3f;
+            [Tooltip("Velocidad inicial en m/s del deslizamiento al soltar controles tras caminar.")]
+            [Min(0f)] public float iceWalkSlideInitialSpeed = 6f;
+            [Tooltip("Velocidad inicial en m/s del deslizamiento al soltar controles tras correr.")]
+            [Min(0f)] public float iceSprintSlideInitialSpeed = 9f;
+            [Tooltip("Altura en metros sobre la superficie del terreno donde se emiten los copos de nieve.")]
+            [Min(0.5f)] public float iceSnowHeight = 9f;
+            [Tooltip("Grosor vertical en metros de la capa visual de hielo sobre el suelo.")]
+            [Min(0.01f)] public float iceVisualThickness = 0.20f;
 
             [Header("Escenario — inundación (Ruinas)")]
             public HazardScheduleConfig flood = new HazardScheduleConfig(true, 1f, 3f, 15f, 20f, 32f);
