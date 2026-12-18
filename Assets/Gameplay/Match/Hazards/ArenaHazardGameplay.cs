@@ -66,8 +66,8 @@ namespace Gameplay.Match.Hazards
         {
             if (t == null) return 1f;
             float s = 1f;
-            if (ArenaHazardRuntime.Unique == UniqueScenarioHazard.Flood && !ArenaHazardRuntime.UniqueWarning)
-                s *= t.floodJumpMultiplier;
+            if (FloodActive)
+                s *= Mathf.Max(0f, t.floodJumpMultiplier);
             if (ArenaHazardRuntime.Has(ActivatableHazard.LowGravity))
                 s *= t.lowGravityJumpMultiplier;
             return s;
@@ -82,8 +82,8 @@ namespace Gameplay.Match.Hazards
             if (t == null) return sprintHeld ? sprintMultiplier : 1f;
             float s = 1f;
 
-            if (ArenaHazardRuntime.Unique == UniqueScenarioHazard.Flood && !ArenaHazardRuntime.UniqueWarning)
-                s *= t.floodMoveMultiplier;
+            if (FloodActive)
+                s *= Mathf.Max(0f, t.floodMoveMultiplier);
 
             if (ArenaHazardRuntime.Has(ActivatableHazard.Fatigue))
                 return s;
@@ -102,10 +102,27 @@ namespace Gameplay.Match.Hazards
         }
 
         /// <summary>
+        /// Calcula el factor multiplicador sobre la velocidad efectiva de lanzamiento de la pelota
+        /// durante la inundación activa (sin modificar los niveles internos de potencia ni recepciones).
+        /// </summary>
+        public static float ShotSpeedScale(ArenaHazardDirector.Tuning t)
+        {
+            if (t == null || !FloodActive)
+                return 1f;
+            return Mathf.Max(0f, t.floodShotMultiplier);
+        }
+
+        /// <summary>
         /// Indica si el peligro de pista helada está actualmente en su fase activa (no de advertencia).
         /// </summary>
         public static bool IceActive =>
             ArenaHazardRuntime.Unique == UniqueScenarioHazard.Ice && !ArenaHazardRuntime.UniqueWarning;
+
+        /// <summary>
+        /// Indica si el peligro de inundación está actualmente en su fase activa (no de advertencia).
+        /// </summary>
+        public static bool FloodActive =>
+            ArenaHazardRuntime.Unique == UniqueScenarioHazard.Flood && !ArenaHazardRuntime.UniqueWarning;
 
         /// <summary>
         /// Calcula el vector 3D de aceleración por viento relativo al eje lateral de la arena activa.

@@ -106,11 +106,19 @@ namespace Gameplay.Match.Hazards
             [Min(0.01f)] public float iceVisualThickness = 0.20f;
 
             [Header("Escenario — inundación (Ruinas)")]
-            public HazardScheduleConfig flood = new HazardScheduleConfig(true, 1f, 3f, 15f, 20f, 32f);
-            [Tooltip("Multiplicador de salto bajo el agua.")]
-            public float floodJumpMultiplier = 0.5f;
-            [Tooltip("Multiplicador de velocidad de desplazamiento sobre el agua.")]
-            public float floodMoveMultiplier = 0.55f;
+            public HazardScheduleConfig flood = new HazardScheduleConfig(true, 1f, 2f, 12f, 30f, 50f);
+            [Tooltip("Multiplicador de velocidad inicial de salto y doble salto bajo el agua.")]
+            [Min(0f)] public float floodJumpMultiplier = 0.60f;
+            [Tooltip("Multiplicador de velocidad de desplazamiento normal y sprint bajo el agua.")]
+            [Min(0f)] public float floodMoveMultiplier = 0.60f;
+            [Tooltip("Multiplicador de velocidad de lanzamiento de pelota mientras la inundación está activa.")]
+            [Min(0f)] public float floodShotMultiplier = 0.70f;
+            [Tooltip("Profundidad o grosor vertical en metros de la superficie visual de agua.")]
+            [Min(0.01f)] public float floodVisualDepth = 0.40f;
+            [Tooltip("Desplazamiento horizontal de coordenadas UV por segundo en la superficie del agua.")]
+            public float floodUvScrollX = 0.025f;
+            [Tooltip("Desplazamiento vertical de coordenadas UV por segundo en la superficie del agua.")]
+            public float floodUvScrollY = 0.015f;
 
             [Header("Activable — viento")]
             public HazardScheduleConfig wind = new HazardScheduleConfig(true, 1f, 3f, 20f, 18f, 28f);

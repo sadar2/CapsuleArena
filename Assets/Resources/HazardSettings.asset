@@ -48,8 +48,12 @@ MonoBehaviour:
       duration: 12
       cooldownMin: 30
       cooldownMax: 50
-    floodJumpMultiplier: 0.5
-    floodMoveMultiplier: 0.55
+    floodJumpMultiplier: 0.6
+    floodMoveMultiplier: 0.6
+    floodShotMultiplier: 0.7
+    floodVisualDepth: 0.4
+    floodUvScrollX: 0.025
+    floodUvScrollY: 0.015
     wind:
       enabled: 1
       weight: 1

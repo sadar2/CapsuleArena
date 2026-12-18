@@ -14,7 +14,7 @@ namespace Gameplay.Match.Hazards
     ///   y estados en vigor para peligros únicos, activables y de pelota.
     /// - Reproducción de clips acústicos de advertencia (<see cref="warningClip"/>).
     /// - Activación o instanciación procedural en tiempo de ejecución de props del escenario:
-    ///   agua con shader URP y cámara de reflexión para la inundación ("Hazard_Water"),
+    ///   superficie de agua animada desde <see cref="HazardVfxCatalog.floodWaterPrefab"/> ("Hazard_Water"),
     ///   capa de hielo del catálogo (<see cref="HazardVfxCatalog.iceGroundPrefab"/>: "Hazard_IceGround"), partículas de nieve descendente (<see cref="HazardVfxCatalog.iceSnowVfxPrefab"/>: "Hazard_IceSnow")
     ///   y grietas de rocas para el terremoto ("Hazard_Stones").
     /// - Efectos volumétricos y sonido en bucle de ráfagas de viento lateral (<see cref="EnsureWindFx"/>, <see cref="OrientWindFx"/>).
@@ -53,6 +53,14 @@ namespace Gameplay.Match.Hazards
         private MatchMode _lastIceLayoutMode;
         private ArenaConfigurator _cachedArenaConfigurator;
         private bool _loggedMissingIcePrefabs;
+        private GameObject _floodGo;
+        private Renderer _floodRenderer;
+        private Material _floodMatInstance;
+        private Vector2 _floodUvOffset;
+        private bool _floodActiveCache;
+        private GameObject _lastFloodThemeRoot;
+        private MatchMode _lastFloodLayoutMode;
+        private bool _loggedMissingFloodPrefab;
         private GameObject _windRoot;
         private AudioSource _windAudio;
         private GameStateManager _gameState;
@@ -79,6 +87,7 @@ namespace Gameplay.Match.Hazards
             if (audioSource != null)
                 audioSource.Stop();
             StopAndClearIceVisuals();
+            StopAndClearFloodVisuals();
             SetWindActive(false);
             _lastActiveUnique = UniqueScenarioHazard.None;
             _gameState = null;
@@ -96,11 +105,21 @@ namespace Gameplay.Match.Hazards
                 Destroy(_iceSnowGo);
             if (_iceGroundMatInstance != null)
                 Destroy(_iceGroundMatInstance);
+            if (_floodGo != null)
+                Destroy(_floodGo);
+            if (_floodMatInstance != null)
+                Destroy(_floodMatInstance);
             _iceGroundGo = null;
             _iceGroundRenderer = null;
             _iceGroundMatInstance = null;
             _iceSnowGo = null;
             _iceSnowSystems = System.Array.Empty<ParticleSystem>();
+            _floodGo = null;
+            _floodRenderer = null;
+            _floodMatInstance = null;
+            _floodUvOffset = Vector2.zero;
+            _floodActiveCache = false;
+            _lastFloodThemeRoot = null;
             _cachedArenaConfigurator = null;
             _lastIceThemeRoot = null;
         }
@@ -119,8 +138,12 @@ namespace Gameplay.Match.Hazards
                 if (_windAudio != null && _windAudio.isPlaying)
                     _windAudio.Stop();
                 StopAndClearIceVisuals();
+                StopAndClearFloodVisuals();
                 return;
             }
+
+            if (ArenaHazardGameplay.FloodActive)
+                UpdateFloodUvAnimation(gsm);
 
             if (ArenaHazardRuntime.Has(ActivatableHazard.Wind) && _windRoot != null)
             {
@@ -308,10 +331,9 @@ namespace Gameplay.Match.Hazards
 
             bool rocksOn = IsUniqueShowing(UniqueScenarioHazard.Rocks);
             bool iceActive = ArenaHazardGameplay.IceActive;
-            bool floodOn = IsUniqueShowing(UniqueScenarioHazard.Flood);
+            bool floodActive = ArenaHazardGameplay.FloodActive;
 
             SetChildActive(root.transform, "Hazard_Stones", rocksOn);
-            SetChildActive(root.transform, "Hazard_Water", floodOn);
 
             if (iceActive && (!_iceGroundActiveCache || _lastIceThemeRoot != root || _lastIceLayoutMode != MatchRuntime.Mode))
                 ApplyIceVisualLayout(root.transform);
@@ -328,6 +350,18 @@ namespace Gameplay.Match.Hazards
             }
 
             SetIceSnowActive(iceActive);
+
+            if (floodActive && (!_floodActiveCache || _lastFloodThemeRoot != root || _lastFloodLayoutMode != MatchRuntime.Mode))
+            {
+                EnsureFloodVisuals(root.transform);
+                ApplyFloodVisualLayout(root.transform);
+            }
+            if (_floodActiveCache && !floodActive)
+                ResetFloodUvOffset();
+            _floodActiveCache = floodActive;
+
+            if (_floodGo != null && _floodGo.activeSelf != floodActive)
+                _floodGo.SetActive(floodActive);
         }
 
         private static bool IsUniqueShowing(UniqueScenarioHazard hazard)
@@ -336,19 +370,22 @@ namespace Gameplay.Match.Hazards
         }
 
         /// <summary>
-        /// Garantiza la existencia de los componentes visuales de apoyo (agua y, cuando corresponde, hielo y nieve)
+        /// Garantiza la existencia de los componentes visuales de apoyo (inundación y hielo/nieve)
         /// creándolos una sola vez a partir de los prefabs del catálogo.
         /// </summary>
         private void EnsureRuntimeVisuals(Transform root)
         {
-            if (FindNamed(root, "Hazard_Water") == null)
-                CreateWater(root);
-
             bool shouldPrepareIce =
                 ArenaHazardGameplay.UniqueForArena(ArenaThemeRuntime.AppliedArenaId) == UniqueScenarioHazard.Ice ||
                 ArenaHazardRuntime.Unique == UniqueScenarioHazard.Ice;
             if (shouldPrepareIce)
                 EnsureIceVisuals(root);
+
+            bool shouldPrepareFlood =
+                ArenaHazardGameplay.UniqueForArena(ArenaThemeRuntime.AppliedArenaId) == UniqueScenarioHazard.Flood ||
+                ArenaHazardRuntime.Unique == UniqueScenarioHazard.Flood;
+            if (shouldPrepareFlood)
+                EnsureFloodVisuals(root);
         }
 
         private static Transform FindNamed(Transform root, string name)
@@ -374,75 +411,150 @@ namespace Gameplay.Match.Hazards
         }
 
         /// <summary>
-        /// Instancia el plano de agua para la inundación a partir del prefab en catálogo o un plano procedimental URP.
+        /// Instancia una única vez la superficie de agua para la inundación desde <see cref="HazardVfxCatalog.floodWaterPrefab"/>.
         /// </summary>
-        private static void CreateWater(Transform root)
+        private void EnsureFloodVisuals(Transform root)
         {
-            Transform parent = root.Find("Scenario");
-            if (parent == null)
-                parent = root;
+            if (root == null)
+                return;
 
-            GameObject go = null;
-            var catalog = HazardVfxCatalog.Load();
-            if (catalog != null && catalog.floodWaterPrefab != null)
+            if (_lastFloodThemeRoot != null && _lastFloodThemeRoot != root.gameObject)
             {
-                go = Object.Instantiate(catalog.floodWaterPrefab, parent);
-                go.name = "Hazard_Water";
-                go.transform.localRotation = Quaternion.identity;
-                // WaterBlock_50m â†’ 60Ã—60 para cubrir el Ground 2v2.
-                go.transform.localScale = new Vector3(1.2f, 1f, 1.2f);
-                go.transform.localPosition = new Vector3(0f, 0.55f, 0f);
-
-                if (catalog.floodReflectionCameraPrefab != null)
-                {
-                    var cam = Object.Instantiate(catalog.floodReflectionCameraPrefab, go.transform);
-                    cam.name = "WaterReflectionCamera";
-                    cam.transform.localPosition = Vector3.zero;
-                    cam.transform.localRotation = Quaternion.identity;
-                    var reflection = cam.GetComponent<WaterReflection>();
-                    if (reflection != null)
-                        reflection.reflectionPlane = go.transform;
-                }
-            }
-            else
-            {
-                go = GameObject.CreatePrimitive(PrimitiveType.Plane);
-                go.name = "Hazard_Water";
-                go.transform.SetParent(parent, false);
-                go.transform.localPosition = new Vector3(0f, 0.75f, 0f);
-                go.transform.localScale = new Vector3(6f, 1f, 6f);
-
-                Shader shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-                if (shader != null)
-                {
-                    var mat = new Material(shader);
-                    mat.color = new Color(0.15f, 0.45f, 0.75f, 0.45f);
-                    if (mat.HasProperty("_Surface"))
-                        mat.SetFloat("_Surface", 1f);
-                    SetTransparent(mat);
-                    go.GetComponent<MeshRenderer>().sharedMaterial = mat;
-                }
+                if (_floodGo != null) Destroy(_floodGo);
+                _floodGo = null;
+                _floodRenderer = null;
+                _floodUvOffset = Vector2.zero;
+                _cachedArenaConfigurator = null;
             }
 
-            var cols = go.GetComponentsInChildren<Collider>(true);
-            for (int i = 0; i < cols.Length; i++)
+            if (_floodGo != null)
+                return;
+
+            Transform scenario = root.Find("Scenario") ?? root;
+            var catalog = ResolveCatalog();
+            if (catalog == null)
+                return;
+
+            if (catalog.floodWaterPrefab != null)
             {
-                if (cols[i] != null)
-                    cols[i].enabled = false;
+                _floodGo = Instantiate(catalog.floodWaterPrefab, scenario);
+                _floodGo.name = "Hazard_Water";
+                StripPhysicsComponents(_floodGo);
+                _floodRenderer = _floodGo.GetComponentInChildren<Renderer>(true);
+                _floodMatInstance = AssignRuntimeMaterialInstance(_floodRenderer, _floodMatInstance);
+                _floodUvOffset = Vector2.zero;
+                if (_floodMatInstance != null)
+                    ApplyTextureOffset(_floodMatInstance, _floodUvOffset);
+                _floodGo.SetActive(false);
+            }
+            else if (!_loggedMissingFloodPrefab)
+            {
+                _loggedMissingFloodPrefab = true;
+                Debug.LogWarning("[ArenaHazardPresentation] HazardVfxCatalog.floodWaterPrefab no asignado.");
             }
 
-            go.SetActive(false);
+            ApplyFloodVisualLayout(root);
         }
 
-        private static void SetTransparent(Material mat)
+        private void ApplyFloodVisualLayout(Transform root)
         {
-            mat.SetOverrideTag("RenderType", "Transparent");
-            mat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
-            mat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-            mat.SetInt("_ZWrite", 0);
-            mat.DisableKeyword("_ALPHATEST_ON");
-            mat.EnableKeyword("_ALPHABLEND_ON");
-            mat.renderQueue = 3000;
+            if (root == null)
+                return;
+
+            Transform scenario = root.Find("Scenario") ?? root;
+            ResolvePlayArea(root, scenario, clampToModeBounds: true, out Vector3 surfaceCenter, out float width, out float depth);
+
+            var tuning = HazardSettings.ResolveTuning();
+            float visualDepth = tuning != null ? Mathf.Max(0.01f, tuning.floodVisualDepth) : 0.40f;
+
+            if (_floodGo != null)
+            {
+                _floodGo.transform.position = new Vector3(
+                    surfaceCenter.x,
+                    surfaceCenter.y + visualDepth * 0.5f,
+                    surfaceCenter.z);
+                _floodGo.transform.rotation = scenario.rotation;
+                _floodGo.transform.localScale = new Vector3(width, visualDepth, depth);
+
+                if (_floodMatInstance != null)
+                {
+                    Vector2 tiling = new Vector2(width / 5f, depth / 5f);
+                    ApplyTextureScale(_floodMatInstance, tiling);
+                    ApplyTextureOffset(_floodMatInstance, _floodUvOffset);
+                }
+            }
+
+            _lastFloodThemeRoot = root.gameObject;
+            _lastFloodLayoutMode = MatchRuntime.Mode;
+        }
+
+        private void UpdateFloodUvAnimation(GameStateManager gsm)
+        {
+            if (_floodGo == null || !_floodGo.activeSelf || _floodMatInstance == null)
+                return;
+            if (gsm != null && gsm.IsPaused)
+                return;
+
+            float dt = Time.deltaTime;
+            if (dt <= 0f)
+                return;
+
+            var tuning = HazardSettings.ResolveTuning();
+            float scrollX = tuning != null ? tuning.floodUvScrollX : 0.025f;
+            float scrollY = tuning != null ? tuning.floodUvScrollY : 0.015f;
+
+            _floodUvOffset.x = Mathf.Repeat(_floodUvOffset.x + scrollX * dt, 1f);
+            _floodUvOffset.y = Mathf.Repeat(_floodUvOffset.y + scrollY * dt, 1f);
+            ApplyTextureOffset(_floodMatInstance, _floodUvOffset);
+        }
+
+        private void ResetFloodUvOffset()
+        {
+            _floodUvOffset = Vector2.zero;
+            if (_floodMatInstance != null)
+                ApplyTextureOffset(_floodMatInstance, _floodUvOffset);
+        }
+
+        private void StopAndClearFloodVisuals()
+        {
+            _floodActiveCache = false;
+            ResetFloodUvOffset();
+            if (_floodGo != null && _floodGo.activeSelf)
+                _floodGo.SetActive(false);
+        }
+
+        private static Material AssignRuntimeMaterialInstance(Renderer renderer, Material existingInstance)
+        {
+            if (renderer == null || renderer.sharedMaterial == null)
+                return existingInstance;
+
+            if (existingInstance == null)
+            {
+                existingInstance = new Material(renderer.sharedMaterial)
+                {
+                    name = renderer.sharedMaterial.name + "_RuntimeInstance",
+                    hideFlags = HideFlags.HideAndDontSave
+                };
+            }
+
+            renderer.sharedMaterial = existingInstance;
+            return existingInstance;
+        }
+
+        private static void ApplyTextureScale(Material mat, Vector2 tiling)
+        {
+            if (mat.HasProperty(BaseMapId))
+                mat.SetTextureScale(BaseMapId, tiling);
+            if (mat.HasProperty(MainTexId))
+                mat.SetTextureScale(MainTexId, tiling);
+        }
+
+        private static void ApplyTextureOffset(Material mat, Vector2 offset)
+        {
+            if (mat.HasProperty(BaseMapId))
+                mat.SetTextureOffset(BaseMapId, offset);
+            if (mat.HasProperty(MainTexId))
+                mat.SetTextureOffset(MainTexId, offset);
         }
 
         /// <summary>
@@ -484,18 +596,7 @@ namespace Gameplay.Match.Hazards
                     _iceGroundGo.name = "Hazard_IceGround";
                     StripPhysicsComponents(_iceGroundGo);
                     _iceGroundRenderer = _iceGroundGo.GetComponentInChildren<Renderer>(true);
-                    if (_iceGroundRenderer != null && _iceGroundRenderer.sharedMaterial != null)
-                    {
-                        if (_iceGroundMatInstance == null)
-                        {
-                            _iceGroundMatInstance = new Material(_iceGroundRenderer.sharedMaterial)
-                            {
-                                name = _iceGroundRenderer.sharedMaterial.name + "_RuntimeInstance",
-                                hideFlags = HideFlags.HideAndDontSave
-                            };
-                        }
-                        _iceGroundRenderer.sharedMaterial = _iceGroundMatInstance;
-                    }
+                    _iceGroundMatInstance = AssignRuntimeMaterialInstance(_iceGroundRenderer, _iceGroundMatInstance);
                     _iceGroundGo.SetActive(false);
                 }
                 else if (!_loggedMissingIcePrefabs)
@@ -578,7 +679,7 @@ namespace Gameplay.Match.Hazards
                 return;
 
             Transform scenario = root.Find("Scenario") ?? root;
-            ResolveIcePlayArea(root, scenario, out Vector3 surfaceCenter, out float width, out float depth);
+            ResolvePlayArea(root, scenario, clampToModeBounds: false, out Vector3 surfaceCenter, out float width, out float depth);
 
             var tuning = HazardSettings.ResolveTuning();
             float thickness = tuning != null ? Mathf.Max(0.01f, tuning.iceVisualThickness) : 0.20f;
@@ -594,13 +695,7 @@ namespace Gameplay.Match.Hazards
                 _iceGroundGo.transform.localScale = new Vector3(width, thickness, depth);
 
                 if (_iceGroundMatInstance != null)
-                {
-                    Vector2 tiling = new Vector2(width / 5f, depth / 5f);
-                    if (_iceGroundMatInstance.HasProperty(BaseMapId))
-                        _iceGroundMatInstance.SetTextureScale(BaseMapId, tiling);
-                    if (_iceGroundMatInstance.HasProperty(MainTexId))
-                        _iceGroundMatInstance.SetTextureScale(MainTexId, tiling);
-                }
+                    ApplyTextureScale(_iceGroundMatInstance, new Vector2(width / 5f, depth / 5f));
             }
 
             if (_iceSnowGo != null)
@@ -629,9 +724,10 @@ namespace Gameplay.Match.Hazards
             _lastIceLayoutMode = MatchRuntime.Mode;
         }
 
-        private void ResolveIcePlayArea(
+        private void ResolvePlayArea(
             Transform root,
             Transform scenario,
+            bool clampToModeBounds,
             out Vector3 surfaceCenter,
             out float width,
             out float depth)
@@ -668,19 +764,24 @@ namespace Gameplay.Match.Hazards
                 _cachedArenaConfigurator = root.GetComponent<ArenaConfigurator>() ?? root.GetComponentInChildren<ArenaConfigurator>(true);
 
             const float arenaPlayRectPad = 0.85f;
+            float modeSize = MatchRuntime.Mode == MatchMode.TwoVsTwo ? 60f : 40f;
             if (_cachedArenaConfigurator != null &&
                 _cachedArenaConfigurator.TryGetPlayRect(out float minX, out float maxX, out float minZ, out float maxZ))
             {
                 width = Mathf.Max(1f, (maxX - minX) + arenaPlayRectPad * 2f);
                 depth = Mathf.Max(1f, (maxZ - minZ) + arenaPlayRectPad * 2f);
+                if (clampToModeBounds)
+                {
+                    width = Mathf.Min(width, modeSize);
+                    depth = Mathf.Min(depth, modeSize);
+                }
                 center.x = (minX + maxX) * 0.5f;
                 center.z = (minZ + maxZ) * 0.5f;
             }
             else
             {
-                float fallbackSize = MatchRuntime.Mode == MatchMode.TwoVsTwo ? 60f : 40f;
-                width = fallbackSize;
-                depth = fallbackSize;
+                width = modeSize;
+                depth = modeSize;
             }
 
             surfaceCenter = new Vector3(center.x, topY, center.z);

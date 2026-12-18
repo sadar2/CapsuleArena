@@ -351,10 +351,11 @@ public sealed class BallController : MonoBehaviour
         _groundDecay = false;
         _activeShotMinCap = 0f;
 
+        float shotScale = ArenaHazardGameplay.ShotSpeedScale(HazardSettings.ResolveTuning());
         bool isAerialStrongShot = false;
         if (hitType == HitType.Strong && aerialAllowed)
         {
-            float effectiveSpeed = !isIron ? Mathf.Max(speed, aerialStrongMinSpeed) : speed;
+            float effectiveSpeed = (!isIron ? Mathf.Max(speed, aerialStrongMinSpeed) : speed) * shotScale;
             if (GoalShotAim.TryComputeAerialStrongDirection(
                     hitter,
                     rb.position,
@@ -371,6 +372,9 @@ public sealed class BallController : MonoBehaviour
                 _activeShotMinCap = speed + 4f;
             }
         }
+
+        if (!isAerialStrongShot)
+            speed *= shotScale;
 
         bool isStrongGroundLaunch = hitType == HitType.Strong && !isAerialStrongShot;
         if (isStrongGroundLaunch)
@@ -421,6 +425,7 @@ public sealed class BallController : MonoBehaviour
 
         if (throwBall)
         {
+            speed *= ArenaHazardGameplay.ShotSpeedScale(HazardSettings.ResolveTuning());
             var hazard = GetComponent<ArenaHazardBallDriver>();
             hazard?.SnapshotArmContacts();
             bool isStrongThrow = hitType == HitType.Strong;

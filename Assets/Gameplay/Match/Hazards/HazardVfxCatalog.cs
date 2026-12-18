@@ -61,10 +61,10 @@ namespace Gameplay.Match.Hazards
         [Tooltip("Audio/SFX/WindSound — loop continuo mientras el viento lateral está activo.")]
         public AudioClip windLoopClip;
 
-        [Header("Inundación (Ruis)")]
-        [Tooltip("Resources/Water/Simple Water Shader/Prefabs/WaterBlock_50m")]
+        [Header("Inundación (Ruins)")]
+        [Tooltip("Prefab de superficie visual de agua para la inundación (Assets/Prefabs/VFX/WaterFloodVFX).")]
         public GameObject floodWaterPrefab;
-        [Tooltip("Cámara de reflexión auxiliar del paquete Simple Water Shader.")]
+        [Tooltip("Campo heredado de cámara de reflexión auxiliar (no utilizado en runtime).")]
         public GameObject floodReflectionCameraPrefab;
 
         [Header("Hielo (Japanese Town)")]
