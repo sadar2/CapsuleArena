@@ -63,6 +63,7 @@ public sealed class PlayerJump : MonoBehaviour
 
     private Rigidbody rb;
     private PlayerInputHandler input;
+    private ArenaHazardPlayerDriver hazardDriver;
 
     // --- Variables de Estado Interno ---
     private int jumpsRemaining;
@@ -121,6 +122,7 @@ public sealed class PlayerJump : MonoBehaviour
     {
         rb = GetComponent<Rigidbody>();
         input = GetComponent<PlayerInputHandler>();
+        hazardDriver = GetComponent<ArenaHazardPlayerDriver>();
         if (groundCheckOrigin == null) groundCheckOrigin = transform;
 
         jumpsRemaining = maxJumps;
@@ -128,6 +130,13 @@ public sealed class PlayerJump : MonoBehaviour
         groundedStableUntil = -999f;
         lastJumpPressedTime = -999f;
         jumpQueued = false;
+    }
+
+    private ArenaHazardPlayerDriver ResolveHazardDriver()
+    {
+        if (hazardDriver == null)
+            hazardDriver = GetComponent<ArenaHazardPlayerDriver>();
+        return hazardDriver;
     }
 
     /// <summary>
@@ -141,7 +150,7 @@ public sealed class PlayerJump : MonoBehaviour
     {
         if (input != null && !GameStateManager.IsFrozenNow)
         {
-            var rocks = GetComponent<ArenaHazardPlayerDriver>();
+            var rocks = ResolveHazardDriver();
             bool canControl = (rocks == null || !rocks.BlocksControl);
 
             if (canControl)
@@ -181,7 +190,7 @@ public sealed class PlayerJump : MonoBehaviour
         // Ejecutar el salto exclusivamente dentro del ciclo de física
         if (jumpQueued && CanConsumeJump() && !GameStateManager.IsFrozenNow)
         {
-            var rocks = GetComponent<ArenaHazardPlayerDriver>();
+            var rocks = ResolveHazardDriver();
             if (rocks != null)
             {
                 if (rocks.BlocksControl)
@@ -233,7 +242,7 @@ public sealed class PlayerJump : MonoBehaviour
         // y la velocidad vertical es descendente o neutra
         if (isGroundedRaw && !wasGroundedRaw && !isTakingOff && (rb == null || rb.linearVelocity.y <= 0.2f))
         {
-            var rocks = GetComponent<ArenaHazardPlayerDriver>();
+            var rocks = ResolveHazardDriver();
             if (rocks != null)
                 rocks.TryTripOnLanding();
 
@@ -300,9 +309,7 @@ public sealed class PlayerJump : MonoBehaviour
         if (zeroYBeforeJump) v.y = 0f;
 
         // Escalado determinista del impulso vertical según modificadores ambientales
-        var hazardTuning = ArenaHazardDirector.Instance != null
-            ? ArenaHazardDirector.Instance.Settings
-            : null;
+        var hazardTuning = HazardSettings.ResolveTuning();
         v.y += jumpVelocity * ArenaHazardGameplay.JumpScale(hazardTuning);
         rb.linearVelocity = v;
 

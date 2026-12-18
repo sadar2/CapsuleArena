@@ -233,9 +233,7 @@ public class PlayerMotor : MonoBehaviour
 
         // Movimiento relativo a cámara con filtrado ambiental (inversión por náusea, etc.)
         Vector2 m = ArenaHazardGameplay.FilterMove(input.Move);
-        var hazardTuning = ArenaHazardDirector.Instance != null
-            ? ArenaHazardDirector.Instance.Settings
-            : null;
+        var hazardTuning = HazardSettings.ResolveTuning();
 
         Vector3 camForward = Vector3.forward;
         Vector3 camRight = Vector3.right;

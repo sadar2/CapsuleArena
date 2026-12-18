@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using Unity.Netcode;
+using UnityEngine;
 using UnityEngine.UI;
 
 namespace Gameplay.Match.Hazards
@@ -30,12 +31,14 @@ namespace Gameplay.Match.Hazards
         private Rigidbody _rb;
         private PlayerJump _jump;
         private PlayerTeam _team;
+        private NetworkObject _netObj;
         private float _nextTripCheck;
         private float _tripRamp;
         private float _knockUntil = -1f;
         private float _uprightYaw;
         private RigidbodyConstraints _savedConstraints;
         private bool _knockedDown;
+        private bool _hadLocalControl;
         private float _immuneUntil = -1f;
         private Image _fireOverlay;
         private float _fireUntil;
@@ -59,7 +62,16 @@ namespace Gameplay.Match.Hazards
             _rb = GetComponent<Rigidbody>();
             _jump = GetComponent<PlayerJump>();
             _team = GetComponent<PlayerTeam>() ?? GetComponentInParent<PlayerTeam>();
+            _netObj = GetComponent<NetworkObject>() ?? GetComponentInParent<NetworkObject>();
             ArenaHazardRuntime.OnChanged += HandleHazardChanged;
+        }
+
+        private bool HasLocalControlAuthority()
+        {
+            var nm = NetworkManager.Singleton;
+            if (nm == null || !nm.IsListening)
+                return true;
+            return _netObj == null || (_netObj.IsSpawned && _netObj.IsOwner);
         }
 
         /// <summary>
@@ -86,7 +98,7 @@ namespace Gameplay.Match.Hazards
         /// </summary>
         private void FixedUpdate()
         {
-            if (_rb == null)
+            if (_rb == null || !HasLocalControlAuthority())
                 return;
 
             if (_knockedDown)
@@ -95,9 +107,7 @@ namespace Gameplay.Match.Hazards
                 return;
             }
 
-            var t = ArenaHazardDirector.Instance != null
-                ? ArenaHazardDirector.Instance.Settings
-                : null;
+            var t = HazardSettings.ResolveTuning();
             if (t == null)
                 return;
 
@@ -113,15 +123,14 @@ namespace Gameplay.Match.Hazards
         /// </summary>
         private void Update()
         {
-            if (_fireOverlay == null)
+            if (_fireOverlay == null || !HasLocalControlAuthority())
                 return;
 
             float a = 0f;
             if (_fireUntil > Time.unscaledTime)
             {
-                float t = ArenaHazardDirector.Instance != null
-                    ? ArenaHazardDirector.Instance.Settings.fireScreenSeconds
-                    : 1.8f;
+                var tuning = HazardSettings.ResolveTuning();
+                float t = tuning != null ? tuning.fireScreenSeconds : 1.8f;
                 a = Mathf.Clamp01((_fireUntil - Time.unscaledTime) / Mathf.Max(0.1f, t)) * 0.7f;
             }
 
@@ -136,6 +145,8 @@ namespace Gameplay.Match.Hazards
         /// <param name="seconds">Tiempo de permanencia del fogonazo.</param>
         public void FlashFire(float seconds)
         {
+            if (!HasLocalControlAuthority())
+                return;
             EnsureFireOverlay();
             _fireUntil = Time.unscaledTime + Mathf.Max(0.1f, seconds);
         }
@@ -147,12 +158,14 @@ namespace Gameplay.Match.Hazards
         /// <returns>True si el jugador tropezó y debe cancelarse el salto; False si salta con éxito.</returns>
         public bool TryTripOnJumpTakeoff()
         {
+            if (!HasLocalControlAuthority())
+                return false;
             if (ArenaHazardRuntime.Unique != UniqueScenarioHazard.Rocks || ArenaHazardRuntime.UniqueWarning)
                 return false;
             if (IsImmune)
                 return false;
 
-            var t = ArenaHazardDirector.Instance != null ? ArenaHazardDirector.Instance.Settings : null;
+            var t = HazardSettings.ResolveTuning();
             float chance = t != null ? t.rockJumpTripChance : 0.34f;
 
             if (Random.value < chance)
@@ -170,12 +183,14 @@ namespace Gameplay.Match.Hazards
         /// </summary>
         public void TryTripOnLanding()
         {
+            if (!HasLocalControlAuthority())
+                return;
             if (ArenaHazardRuntime.Unique != UniqueScenarioHazard.Rocks || ArenaHazardRuntime.UniqueWarning)
                 return;
             if (IsImmune)
                 return;
 
-            var t = ArenaHazardDirector.Instance != null ? ArenaHazardDirector.Instance.Settings : null;
+            var t = HazardSettings.ResolveTuning();
             float chance = t != null ? t.rockJumpTripChance : 0.34f;
 
             if (Random.value < chance)
@@ -237,6 +252,7 @@ namespace Gameplay.Match.Hazards
             _savedConstraints = _rb.constraints;
             _knockUntil = Time.time + dur;
             _knockedDown = true;
+            _hadLocalControl = true;
             _nextTripCheck = Time.time + dur + 1.2f;
 
             _rb.constraints = RigidbodyConstraints.FreezeRotationY;
@@ -281,6 +297,7 @@ namespace Gameplay.Match.Hazards
         private void EndKnockdown()
         {
             _knockedDown = false;
+            _hadLocalControl = false;
             _knockUntil = -1f;
             _immuneUntil = Time.time + 1.2f;
             Quaternion up = Quaternion.Euler(0f, _uprightYaw, 0f);
@@ -304,7 +321,24 @@ namespace Gameplay.Match.Hazards
         private void OnDisable()
         {
             if (_knockedDown)
-                EndKnockdown();
+            {
+                bool canRestoreLocal = (_netObj == null || _netObj.IsOwner)
+                    && (_hadLocalControl || HasLocalControlAuthority());
+                if (canRestoreLocal)
+                {
+                    EndKnockdown();
+                }
+                else
+                {
+                    _knockedDown = false;
+                    _hadLocalControl = false;
+                    _knockUntil = -1f;
+                }
+            }
+            else
+            {
+                _hadLocalControl = false;
+            }
         }
 
         /// <summary>

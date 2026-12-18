@@ -745,7 +745,7 @@ public sealed class BallController : MonoBehaviour
     /// </summary>
     private float GetSpinScale()
     {
-        var t = ArenaHazardDirector.Instance != null ? ArenaHazardDirector.Instance.Settings : null;
+        var t = HazardSettings.ResolveTuning();
         return t != null ? t.ballSpinScale : 1f;
     }
 
@@ -808,7 +808,7 @@ public sealed class BallController : MonoBehaviour
         float cap = Mathf.Max(Mathf.Max(maxSpeed, GetCurrentStrongSpeed() + 4f), _activeShotMinCap);
         if (ArenaHazardRuntime.Ball == BallHazard.Iron && !ArenaHazardRuntime.BallWarning)
         {
-            var t = ArenaHazardDirector.Instance != null ? ArenaHazardDirector.Instance.Settings : null;
+            var t = HazardSettings.ResolveTuning();
             if (t != null)
                 cap = t.ironMaxSpeed;
         }

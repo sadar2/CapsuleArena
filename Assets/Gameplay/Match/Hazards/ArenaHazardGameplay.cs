@@ -172,9 +172,7 @@ namespace Gameplay.Match.Hazards
         /// </summary>
         public static Vector3 WindDirection()
         {
-            var t = ArenaHazardDirector.Instance != null
-                ? ArenaHazardDirector.Instance.Settings
-                : null;
+            var t = HazardSettings.ResolveTuning();
             Vector3 acc = WindAcceleration(t);
             if (acc.sqrMagnitude < 0.0001f)
             {
@@ -201,6 +199,16 @@ namespace Gameplay.Match.Hazards
             return Physics.gravity * (t.lowGravityBodyMultiplier - 1f);
         }
 
+        private static ScoreManager _cachedScoreManager;
+
+        /// <summary>
+        /// Limpia las referencias cacheadas de escena al finalizar la partida o cambiar de escena.
+        /// </summary>
+        public static void ClearCaches()
+        {
+            _cachedScoreManager = null;
+        }
+
         /// <summary>
         /// Comprueba si el equipo del jugador lidera el marcador por al menos 2 goles de ventaja,
         /// utilizado para aplicar handicap en la probabilidad de tropezar por terremoto.
@@ -208,9 +216,10 @@ namespace Gameplay.Match.Hazards
         public static bool IsLeader(PlayerTeam team)
         {
             if (team == null) return false;
-            var scores = Object.FindFirstObjectByType<ScoreManager>();
-            if (scores == null) return false;
-            int lead = scores.ScoreTeamA - scores.ScoreTeamB;
+            if (_cachedScoreManager == null)
+                _cachedScoreManager = Object.FindFirstObjectByType<ScoreManager>();
+            if (_cachedScoreManager == null) return false;
+            int lead = _cachedScoreManager.ScoreTeamA - _cachedScoreManager.ScoreTeamB;
             if (Mathf.Abs(lead) < 2) return false;
             if (lead >= 2) return team.Team == Team.TeamA;
             return team.Team == Team.TeamB;

@@ -44,6 +44,21 @@ namespace Gameplay.Match.Hazards
         /// <summary>Evento disparado siempre que cualquier estado o aviso de peligro sufre una alteración.</summary>
         public static event Action OnChanged;
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStaticState()
+        {
+            Unique = UniqueScenarioHazard.None;
+            UniqueWarning = false;
+            Activatable = ActivatableHazard.None;
+            ActivatableWarning = ActivatableHazard.None;
+            Ball = BallHazard.None;
+            BallWarning = false;
+            WindSign = 1f;
+            IsWindGustActive = true;
+            OnChanged = null;
+            ArenaHazardGameplay.ClearCaches();
+        }
+
         /// <summary>
         /// Comprueba si un flag específico de peligro activable está encendido en el estado actual.
         /// </summary>
@@ -98,8 +113,8 @@ namespace Gameplay.Match.Hazards
         }
 
         /// <summary>
-        /// Reinicia todos los peligros y advertencias a su estado neutral (<see cref="UniqueScenarioHazard.None"/>, etc.).
-        /// Invocado al finalizar la partida o descargar la escena.
+        /// Reinicia todos los peligros y advertencias a su estado neutral (<see cref="UniqueScenarioHazard.None"/>, etc.)
+        /// y limpia los cachés de escena asociados. Invocado al finalizar la partida o descargar la escena.
         /// </summary>
         public static void Clear()
         {
@@ -108,6 +123,7 @@ namespace Gameplay.Match.Hazards
                 ActivatableHazard.None, ActivatableHazard.None,
                 BallHazard.None, false,
                 1f, false);
+            ArenaHazardGameplay.ClearCaches();
         }
     }
 }

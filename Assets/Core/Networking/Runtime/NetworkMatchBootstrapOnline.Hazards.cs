@@ -68,12 +68,13 @@ namespace CapsuleArena.Core.Networking.Runtime
         }
 
         /// <summary>
-        /// Libera suscripciones a callbacks de conexión al finalizar la partida o desmontar el bootstrap.
+        /// Libera suscripciones a callbacks de conexión y limpia el estado de peligros al finalizar la partida o desmontar el bootstrap.
         /// </summary>
         public void TeardownHazardSystems()
         {
             if (NetworkManager != null)
                 NetworkManager.OnClientConnectedCallback -= OnHazardClientConnected;
+            ArenaHazardRuntime.Clear();
         }
 
         /// <summary>

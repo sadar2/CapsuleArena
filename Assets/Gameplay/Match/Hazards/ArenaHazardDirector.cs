@@ -13,59 +13,66 @@ namespace Gameplay.Match.Hazards
     /// 1. Peligro Único de Escenario (<see cref="UniqueScenarioHazard"/>: Rocas/Terremoto, Hielo, Inundación).
     /// 2. Peligros Activables acumulables (<see cref="ActivatableHazard"/>: Viento, Baja Gravedad, Fatiga, etc.).
     /// 3. Modificador de Pelota (<see cref="BallHazard"/>: Hierro, Fuego, Explosiva).
-    /// Controla intervalos aleatorios de enfriamiento, periodo de advertencia previa (<see cref="Tuning.warningSeconds"/>)
-    /// y tiempo de duración activo. Difunde el estado a <see cref="ArenaHazardRuntime"/> y lo transmite a clientes
+    /// Controla intervalos aleatorios de enfriamiento, periodo de advertencia previa y tiempo de duración
+    /// individualizados mediante <see cref="HazardSettings"/> / <see cref="Tuning"/>. Difunde el estado a <see cref="ArenaHazardRuntime"/> y lo transmite a clientes
     /// mediante <see cref="NetworkMatchBootstrapOnline.BroadcastHazardState"/>.
     ///
     /// DÓNDE SE COLOCA (UNITY):
     /// En el GameObject "MatchSystems" o gestor de partido con prioridad de ejecución alta (<see cref="DefaultExecutionOrder"/> -40).
     ///
     /// DEPENDENCIAS E INSPECTOR:
-    /// - <see cref="tuning"/>: Contenedor con los parámetros de probabilidad, tiempos y fuerzas físicas.
+    /// - <see cref="settings"/>: Asset <see cref="HazardSettings"/> opcional (por defecto <c>Resources/HazardSettings</c>).
     /// - <see cref="GameStateManager"/>: Para congelar los contadores durante pausas de partido.
     /// </summary>
     [DefaultExecutionOrder(-40)]
     public sealed class ArenaHazardDirector : MonoBehaviour
     {
         /// <summary>
+        /// Configuración individual de activación, peso, aviso previo, duración y cooldown para un hazard.
+        /// </summary>
+        [Serializable]
+        public sealed class HazardScheduleConfig
+        {
+            [Tooltip("Si está desactivado, este hazard queda excluido de la rotación.")]
+            public bool enabled = true;
+            [Tooltip("Peso relativo en el sorteo aleatorio entre los hazards habilitados de su canal.")]
+            [Min(0f)] public float weight = 1f;
+            [Tooltip("Segundos de advertencia previa antes de activar el efecto.")]
+            [Min(0f)] public float warningSeconds = 3f;
+            [Tooltip("Duración en segundos mientras el hazard permanece activo.")]
+            [Min(0f)] public float duration = 15f;
+            [Tooltip("Tiempo mínimo de espera (cooldown) tras finalizar este hazard.")]
+            [Min(0f)] public float cooldownMin = 20f;
+            [Tooltip("Tiempo máximo de espera (cooldown) tras finalizar este hazard.")]
+            [Min(0f)] public float cooldownMax = 32f;
+
+            public HazardScheduleConfig() { }
+
+            public HazardScheduleConfig(
+                bool enabled,
+                float weight,
+                float warningSeconds,
+                float duration,
+                float cooldownMin,
+                float cooldownMax)
+            {
+                this.enabled = enabled;
+                this.weight = weight;
+                this.warningSeconds = warningSeconds;
+                this.duration = duration;
+                this.cooldownMin = cooldownMin;
+                this.cooldownMax = cooldownMax;
+            }
+        }
+
+        /// <summary>
         /// Parámetros de configuración y balanceo para todos los peligros de la arena.
         /// </summary>
         [Serializable]
         public sealed class Tuning
         {
-            [Header("Tiempos comunes")]
-            [Tooltip("Segundos que dura el aviso previo antes de activar plenamente un peligro.")]
-            public float warningSeconds = 3f;
-            [Tooltip("Duración en segundos del peligro único de escenario (acortado para mayor dinamismo).")]
-            public float uniqueDuration = 15f;
-            [Tooltip("Tiempo mínimo de espera entre peligros únicos.")]
-            public float uniqueCooldownMin = 20f;
-            [Tooltip("Tiempo máximo de espera entre peligros únicos.")]
-            public float uniqueCooldownMax = 32f;
-            [Tooltip("Duración en segundos de los peligros activables (viento, baja gravedad, etc.).")]
-            public float activatableDuration = 20f;
-            [Tooltip("Tiempo mínimo de espera entre activables.")]
-            public float activatableCooldownMin = 18f;
-            [Tooltip("Tiempo máximo de espera entre activables.")]
-            public float activatableCooldownMax = 28f;
-            [Tooltip("Duración en segundos del modificador de pelota (fuego, hierro, explosiva).")]
-            public float ballDuration = 14f;
-            [Tooltip("Tiempo mínimo de espera entre bufos de pelota.")]
-            public float ballCooldownMin = 20f;
-            [Tooltip("Tiempo máximo de espera entre bufos de pelota.")]
-            public float ballCooldownMax = 32f;
-
-            [Header("Viento — oleadas y pausas")]
-            [Tooltip("Duración mínima en segundos de una oleada de viento (ráfaga activa).")]
-            public float windGustDurationMin = 4.5f;
-            [Tooltip("Duración máxima en segundos de una oleada de viento (ráfaga activa).")]
-            public float windGustDurationMax = 5.5f;
-            [Tooltip("Duración mínima en segundos de una pausa entre oleadas (calma).")]
-            public float windPauseDurationMin = 4.5f;
-            [Tooltip("Duración máxima en segundos de una pausa entre oleadas (calma).")]
-            public float windPauseDurationMax = 5.5f;
-
-            [Header("Escenario — piedras")]
+            [Header("Escenario — terremoto / piedras (Castillo Chino)")]
+            public HazardScheduleConfig rocks = new HazardScheduleConfig(true, 1f, 3f, 15f, 20f, 32f);
             [Tooltip("Probabilidad de caer el primer segundo. Sube cada segundo sin caer.")]
             [Range(0f, 1f)] public float rockTripChance = 0.12f;
             [Tooltip("Probabilidad extra de caída si el equipo va liderando el marcador.")]
@@ -83,31 +90,49 @@ namespace Gameplay.Match.Hazards
             [Tooltip("Duración en segundos que el avatar permanece derribado e inmovilizado en el suelo.")]
             public float rockKnockdownSeconds = 1f;
 
-            [Header("Escenario — hielo")]
+            [Header("Escenario — hielo (Japón)")]
+            public HazardScheduleConfig ice = new HazardScheduleConfig(true, 1f, 3f, 15f, 20f, 32f);
             [Tooltip("Acelerar / girar sobre hielo. Más bajo = más inercia.")]
             public float iceAccelerationMultiplier = 0.07f;
             [Tooltip("Frenar al soltar el stick. Más bajo = se desliza más.")]
             public float iceBrakeMultiplier = 0.03f;
 
-            [Header("Escenario — inundación")]
+            [Header("Escenario — inundación (Ruinas)")]
+            public HazardScheduleConfig flood = new HazardScheduleConfig(true, 1f, 3f, 15f, 20f, 32f);
             [Tooltip("Multiplicador de salto bajo el agua.")]
             public float floodJumpMultiplier = 0.5f;
             [Tooltip("Multiplicador de velocidad de desplazamiento sobre el agua.")]
             public float floodMoveMultiplier = 0.55f;
 
-            [Header("Activables")]
-            [Tooltip("Incluye el evento de baja gravedad en la rotación aleatoria de activables.")]
-            public bool enableLowGravity = false;
+            [Header("Activable — viento")]
+            public HazardScheduleConfig wind = new HazardScheduleConfig(true, 1f, 3f, 20f, 18f, 28f);
+            [Tooltip("Duración mínima en segundos de una oleada de viento (ráfaga activa).")]
+            public float windGustDurationMin = 4.5f;
+            [Tooltip("Duración máxima en segundos de una oleada de viento (ráfaga activa).")]
+            public float windGustDurationMax = 5.5f;
+            [Tooltip("Duración mínima en segundos de una pausa entre oleadas (calma).")]
+            public float windPauseDurationMin = 4.5f;
+            [Tooltip("Duración máxima en segundos de una pausa entre oleadas (calma).")]
+            public float windPauseDurationMax = 5.5f;
             [Tooltip("Empuje extra (pelota). Jugadores usan windDriftSpeed.")]
             public float windAcceleration = 12f;
             [Tooltip("Multiplicador del empuje de viento sobre la pelota.")]
             public float windBallScale = 0.5f;
             [Tooltip("Velocidad de deriva con viento. Sin caminar contra él, te arrastra.")]
             public float windDriftSpeed = 5f;
+
+            [Header("Activable — baja gravedad")]
+            public HazardScheduleConfig lowGravity = new HazardScheduleConfig(false, 1f, 3f, 20f, 18f, 28f);
             [Tooltip("Multiplicador de salto en baja gravedad.")]
             public float lowGravityJumpMultiplier = 1.45f;
             [Tooltip("Multiplicador de gravedad efectiva sobre los cuerpos.")]
             public float lowGravityBodyMultiplier = 0.45f;
+
+            [Header("Activable — cansancio")]
+            public HazardScheduleConfig fatigue = new HazardScheduleConfig(true, 1f, 3f, 20f, 18f, 28f);
+
+            [Header("Activable — bebida energética")]
+            public HazardScheduleConfig energyDrink = new HazardScheduleConfig(true, 1f, 3f, 20f, 18f, 28f);
             [Tooltip("Velocidad base bajo efecto de bebida energética.")]
             public float energyAlwaysSprintMultiplier = 1.5f;
             [Tooltip("Multiplicador si se pulsa esprint con bebida energética.")]
@@ -115,7 +140,11 @@ namespace Gameplay.Match.Hazards
             [Tooltip("Multiplicador de esprint normal.")]
             public float normalSprintMultiplier = 1.5f;
 
-            [Header("Pelota")]
+            [Header("Activable — náuseas")]
+            public HazardScheduleConfig nausea = new HazardScheduleConfig(true, 1f, 3f, 20f, 18f, 28f);
+
+            [Header("Pelota — hierro")]
+            public HazardScheduleConfig iron = new HazardScheduleConfig(true, 1f, 3f, 14f, 20f, 32f);
             [Tooltip("Incremento de velocidad por golpe en pelota de hierro.")]
             public float ironSpeedPerHit = 3.5f;
             [Tooltip("Velocidad máxima alcanzable por la pelota de hierro.")]
@@ -126,8 +155,14 @@ namespace Gameplay.Match.Hazards
             public float ironDecayPerSecond = 0.15f;
             [Tooltip("Multiplicador de retroceso recibido por quien intente golpear hierro a alta velocidad.")]
             public float ironKnockbackScale = 0.55f;
+
+            [Header("Pelota — fuego")]
+            public HazardScheduleConfig fire = new HazardScheduleConfig(true, 1f, 3f, 14f, 20f, 32f);
             [Tooltip("Duración del efecto de ceguera en pantalla por pelota de fuego.")]
             public float fireScreenSeconds = 1.8f;
+
+            [Header("Pelota — explosiva")]
+            public HazardScheduleConfig explosive = new HazardScheduleConfig(true, 1f, 3f, 14f, 20f, 32f);
             [Tooltip("Radio de alcance de la onda expansiva en pelota explosiva.")]
             public float explosiveRadius = 12f;
             [Tooltip("Fuerza de empuje de la explosión.")]
@@ -148,14 +183,81 @@ namespace Gameplay.Match.Hazards
             public float impactDustMinSpeed = 2.2f;
             [Tooltip("Tiempo mínimo entre emisiones sucesivas de polvo.")]
             public float impactDustCooldown = 0.12f;
+
+            /// <summary>Obtiene la configuración temporal del peligro de escenario indicado.</summary>
+            public HazardScheduleConfig GetUniqueSettings(UniqueScenarioHazard hazard)
+            {
+                switch (hazard)
+                {
+                    case UniqueScenarioHazard.Rocks: return rocks;
+                    case UniqueScenarioHazard.Ice: return ice;
+                    case UniqueScenarioHazard.Flood: return flood;
+                    default: return null;
+                }
+            }
+
+            /// <summary>Obtiene la configuración temporal del peligro activable indicado.</summary>
+            public HazardScheduleConfig GetActivatableSettings(ActivatableHazard hazard)
+            {
+                switch (hazard)
+                {
+                    case ActivatableHazard.Wind: return wind;
+                    case ActivatableHazard.LowGravity: return lowGravity;
+                    case ActivatableHazard.Fatigue: return fatigue;
+                    case ActivatableHazard.EnergyDrink: return energyDrink;
+                    case ActivatableHazard.Nausea: return nausea;
+                    default: return null;
+                }
+            }
+
+            /// <summary>Obtiene la configuración temporal del modificador de pelota indicado.</summary>
+            public HazardScheduleConfig GetBallSettings(BallHazard hazard)
+            {
+                switch (hazard)
+                {
+                    case BallHazard.Iron: return iron;
+                    case BallHazard.Fire: return fire;
+                    case BallHazard.Explosive: return explosive;
+                    default: return null;
+                }
+            }
         }
+
+        private static readonly ActivatableHazard[] ActivatablePool =
+        {
+            ActivatableHazard.Wind,
+            ActivatableHazard.LowGravity,
+            ActivatableHazard.Fatigue,
+            ActivatableHazard.EnergyDrink,
+            ActivatableHazard.Nausea
+        };
+
+        private static readonly BallHazard[] BallPool =
+        {
+            BallHazard.Iron,
+            BallHazard.Fire,
+            BallHazard.Explosive
+        };
 
         /// <summary>Instancia activa del director de peligros en la escena.</summary>
         public static ArenaHazardDirector Instance { get; private set; }
 
-        [SerializeField] private Tuning tuning = new Tuning();
+        [Tooltip("Asset centralizado de configuración. Si es null se carga automáticamente Resources/HazardSettings.")]
+        [SerializeField] private HazardSettings settings;
+
+        private HazardSettings _resolvedSettings;
+
         /// <summary>Acceso público a la configuración de parámetros de peligros.</summary>
-        public Tuning Settings => tuning;
+        public Tuning Settings => ResolveSettings().Tuning;
+
+        private HazardSettings ResolveSettings()
+        {
+            if (_resolvedSettings != null)
+                return _resolvedSettings;
+
+            _resolvedSettings = settings != null ? settings : HazardSettings.Load();
+            return _resolvedSettings;
+        }
 
         private float _uniqueCd;
         private float _uniqueWarn;
@@ -186,9 +288,11 @@ namespace Gameplay.Match.Hazards
         private void OnEnable()
         {
             Instance = this;
-            _uniqueCd = Rand(tuning.uniqueCooldownMin, tuning.uniqueCooldownMax) * 0.45f;
-            _actCd = Rand(tuning.activatableCooldownMin, tuning.activatableCooldownMax) * 0.5f;
-            _ballCd = Rand(tuning.ballCooldownMin, tuning.ballCooldownMax) * 0.4f;
+            Tuning t = Settings;
+            var uniqueAllowed = ArenaHazardGameplay.UniqueForArena(ArenaThemeRuntime.AppliedArenaId);
+            _uniqueCd = RandCooldown(t.GetUniqueSettings(uniqueAllowed), 20f, 32f) * 0.45f;
+            _actCd = EstimateInitialCooldown(t, isBall: false) * 0.5f;
+            _ballCd = EstimateInitialCooldown(t, isBall: true) * 0.4f;
             PushState();
         }
 
@@ -199,6 +303,8 @@ namespace Gameplay.Match.Hazards
         {
             if (Instance == this)
                 Instance = null;
+            _gameState = null;
+            _resolvedSettings = null;
             ArenaHazardRuntime.Clear();
         }
 
@@ -215,9 +321,10 @@ namespace Gameplay.Match.Hazards
                 return;
 
             float dt = Time.deltaTime;
-            TickUnique(dt);
-            TickActivatable(dt);
-            TickBall(dt);
+            Tuning t = Settings;
+            TickUnique(dt, t);
+            TickActivatable(dt, t);
+            TickBall(dt, t);
             PushState();
         }
 
@@ -235,10 +342,11 @@ namespace Gameplay.Match.Hazards
         /// <summary>
         /// Avanza la máquina de estados del Peligro Único (cooldown -> aviso preliminar -> duración activa).
         /// </summary>
-        private void TickUnique(float dt)
+        private void TickUnique(float dt, Tuning t)
         {
             var allowed = ArenaHazardGameplay.UniqueForArena(ArenaThemeRuntime.AppliedArenaId);
-            if (allowed == UniqueScenarioHazard.None)
+            HazardScheduleConfig allowedCfg = t.GetUniqueSettings(allowed);
+            if (allowed == UniqueScenarioHazard.None || allowedCfg == null || !allowedCfg.enabled || allowedCfg.weight <= 0f)
             {
                 _activeUnique = UniqueScenarioHazard.None;
                 _pendingUnique = UniqueScenarioHazard.None;
@@ -252,8 +360,9 @@ namespace Gameplay.Match.Hazards
                 _uniqueActive -= dt;
                 if (_uniqueActive <= 0f)
                 {
+                    HazardScheduleConfig finishedCfg = t.GetUniqueSettings(_activeUnique) ?? allowedCfg;
                     _activeUnique = UniqueScenarioHazard.None;
-                    _uniqueCd = Rand(tuning.uniqueCooldownMin, tuning.uniqueCooldownMax);
+                    _uniqueCd = RandCooldown(finishedCfg, 20f, 32f);
                 }
                 return;
             }
@@ -262,11 +371,7 @@ namespace Gameplay.Match.Hazards
             {
                 _uniqueWarn -= dt;
                 if (_uniqueWarn <= 0f)
-                {
-                    _activeUnique = _pendingUnique;
-                    _pendingUnique = UniqueScenarioHazard.None;
-                    _uniqueActive = tuning.uniqueDuration;
-                }
+                    ActivateUnique(_pendingUnique, t.GetUniqueSettings(_pendingUnique) ?? allowedCfg);
                 return;
             }
 
@@ -274,27 +379,52 @@ namespace Gameplay.Match.Hazards
             if (_uniqueCd > 0f)
                 return;
 
-            _pendingUnique = allowed;
-            _uniqueWarn = tuning.warningSeconds;
+            float warn = Mathf.Max(0f, allowedCfg.warningSeconds);
+            if (warn > 0f)
+            {
+                _pendingUnique = allowed;
+                _uniqueWarn = warn;
+            }
+            else
+            {
+                ActivateUnique(allowed, allowedCfg);
+            }
+        }
+
+        private void ActivateUnique(UniqueScenarioHazard hazard, HazardScheduleConfig cfg)
+        {
+            _pendingUnique = UniqueScenarioHazard.None;
+            float dur = cfg != null ? Mathf.Max(0f, cfg.duration) : 15f;
+            if (dur <= 0f)
+            {
+                _activeUnique = UniqueScenarioHazard.None;
+                _uniqueActive = 0f;
+                _uniqueCd = RandCooldown(cfg, 20f, 32f);
+                return;
+            }
+
+            _activeUnique = hazard;
+            _uniqueActive = dur;
         }
 
         /// <summary>
         /// Avanza la máquina de estados de los Peligros Activables acumulables.
         /// </summary>
-        private void TickActivatable(float dt)
+        private void TickActivatable(float dt, Tuning t)
         {
             if (_actActive > 0f)
             {
                 _actActive -= dt;
                 if (_actActive <= 0f)
                 {
+                    HazardScheduleConfig finishedCfg = t.GetActivatableSettings(_activeAct);
                     _activeAct = ActivatableHazard.None;
                     _isWindGustActive = false;
-                    _actCd = Rand(tuning.activatableCooldownMin, tuning.activatableCooldownMax);
+                    _actCd = RandCooldown(finishedCfg, 18f, 28f);
                 }
                 else if (_activeAct == ActivatableHazard.Wind)
                 {
-                    TickWindGusts(dt);
+                    TickWindGusts(dt, t);
                 }
                 return;
             }
@@ -303,20 +433,7 @@ namespace Gameplay.Match.Hazards
             {
                 _actWarn -= dt;
                 if (_actWarn <= 0f)
-                {
-                    _activeAct = _pendingAct;
-                    _pendingAct = ActivatableHazard.None;
-                    _actActive = tuning.activatableDuration;
-                    if (_activeAct == ActivatableHazard.Wind)
-                    {
-                        _isWindGustActive = true;
-                        _windGustTimer = Rand(tuning.windGustDurationMin, tuning.windGustDurationMax);
-                    }
-                    else
-                    {
-                        _isWindGustActive = false;
-                    }
-                }
+                    ActivateActivatable(_pendingAct, t);
                 return;
             }
 
@@ -324,16 +441,60 @@ namespace Gameplay.Match.Hazards
             if (_actCd > 0f)
                 return;
 
-            _pendingAct = RollActivatable();
-            if (_pendingAct == ActivatableHazard.Wind)
+            ActivatableHazard picked = RollActivatable(t);
+            if (picked == ActivatableHazard.None)
+            {
+                _actCd = 1f;
+                return;
+            }
+
+            if (picked == ActivatableHazard.Wind)
                 _windSign = UnityEngine.Random.value < 0.5f ? -1f : 1f;
-            _actWarn = tuning.warningSeconds;
+
+            HazardScheduleConfig cfg = t.GetActivatableSettings(picked);
+            float warn = cfg != null ? Mathf.Max(0f, cfg.warningSeconds) : 3f;
+            if (warn > 0f)
+            {
+                _pendingAct = picked;
+                _actWarn = warn;
+            }
+            else
+            {
+                ActivateActivatable(picked, t);
+            }
+        }
+
+        private void ActivateActivatable(ActivatableHazard hazard, Tuning t)
+        {
+            _pendingAct = ActivatableHazard.None;
+            HazardScheduleConfig cfg = t.GetActivatableSettings(hazard);
+            float dur = cfg != null ? Mathf.Max(0f, cfg.duration) : 20f;
+            if (dur <= 0f)
+            {
+                _activeAct = ActivatableHazard.None;
+                _isWindGustActive = false;
+                _actActive = 0f;
+                _actCd = RandCooldown(cfg, 18f, 28f);
+                return;
+            }
+
+            _activeAct = hazard;
+            _actActive = dur;
+            if (_activeAct == ActivatableHazard.Wind)
+            {
+                _isWindGustActive = true;
+                _windGustTimer = Rand(t.windGustDurationMin, t.windGustDurationMax);
+            }
+            else
+            {
+                _isWindGustActive = false;
+            }
         }
 
         /// <summary>
         /// Alterna el viento en oleadas de ráfagas activas y pausas de calma (~5s cada una).
         /// </summary>
-        private void TickWindGusts(float dt)
+        private void TickWindGusts(float dt, Tuning t)
         {
             _windGustTimer -= dt;
             if (_windGustTimer > 0f)
@@ -343,29 +504,30 @@ namespace Gameplay.Match.Hazards
             if (_isWindGustActive)
             {
                 // Inicia nueva oleada: el viento vuelve a soplar
-                _windGustTimer = Rand(tuning.windGustDurationMin, tuning.windGustDurationMax);
+                _windGustTimer = Rand(t.windGustDurationMin, t.windGustDurationMax);
                 if (UnityEngine.Random.value < 0.35f)
                     _windSign = -_windSign;
             }
             else
             {
                 // Inicia pausa de calma: el viento descansa
-                _windGustTimer = Rand(tuning.windPauseDurationMin, tuning.windPauseDurationMax);
+                _windGustTimer = Rand(t.windPauseDurationMin, t.windPauseDurationMax);
             }
         }
 
         /// <summary>
         /// Avanza la máquina de estados del Peligro de Pelota.
         /// </summary>
-        private void TickBall(float dt)
+        private void TickBall(float dt, Tuning t)
         {
             if (_ballActive > 0f)
             {
                 _ballActive -= dt;
                 if (_ballActive <= 0f)
                 {
+                    HazardScheduleConfig finishedCfg = t.GetBallSettings(_activeBall);
                     _activeBall = BallHazard.None;
-                    _ballCd = Rand(tuning.ballCooldownMin, tuning.ballCooldownMax);
+                    _ballCd = RandCooldown(finishedCfg, 20f, 32f);
                 }
                 return;
             }
@@ -374,11 +536,7 @@ namespace Gameplay.Match.Hazards
             {
                 _ballWarn -= dt;
                 if (_ballWarn <= 0f)
-                {
-                    _activeBall = _pendingBall;
-                    _pendingBall = BallHazard.None;
-                    _ballActive = tuning.ballDuration;
-                }
+                    ActivateBall(_pendingBall, t);
                 return;
             }
 
@@ -386,45 +544,150 @@ namespace Gameplay.Match.Hazards
             if (_ballCd > 0f)
                 return;
 
-            _pendingBall = RollBall();
-            _ballWarn = tuning.warningSeconds;
-        }
-
-        /// <summary>
-        /// Selecciona aleatoriamente un peligro activable del grupo disponible.
-        /// </summary>
-        private ActivatableHazard RollActivatable()
-        {
-            if (tuning != null && tuning.enableLowGravity)
+            BallHazard picked = RollBall(t);
+            if (picked == BallHazard.None)
             {
-                ActivatableHazard[] fullPool =
-                {
-                    ActivatableHazard.Wind,
-                    ActivatableHazard.LowGravity,
-                    ActivatableHazard.Fatigue,
-                    ActivatableHazard.EnergyDrink,
-                    ActivatableHazard.Nausea
-                };
-                return fullPool[UnityEngine.Random.Range(0, fullPool.Length)];
+                _ballCd = 1f;
+                return;
             }
 
-            ActivatableHazard[] pool =
+            HazardScheduleConfig cfg = t.GetBallSettings(picked);
+            float warn = cfg != null ? Mathf.Max(0f, cfg.warningSeconds) : 3f;
+            if (warn > 0f)
             {
-                ActivatableHazard.Wind,
-                ActivatableHazard.Fatigue,
-                ActivatableHazard.EnergyDrink,
-                ActivatableHazard.Nausea
-            };
-            return pool[UnityEngine.Random.Range(0, pool.Length)];
+                _pendingBall = picked;
+                _ballWarn = warn;
+            }
+            else
+            {
+                ActivateBall(picked, t);
+            }
+        }
+
+        private void ActivateBall(BallHazard hazard, Tuning t)
+        {
+            _pendingBall = BallHazard.None;
+            HazardScheduleConfig cfg = t.GetBallSettings(hazard);
+            float dur = cfg != null ? Mathf.Max(0f, cfg.duration) : 14f;
+            if (dur <= 0f)
+            {
+                _activeBall = BallHazard.None;
+                _ballActive = 0f;
+                _ballCd = RandCooldown(cfg, 20f, 32f);
+                return;
+            }
+
+            _activeBall = hazard;
+            _ballActive = dur;
         }
 
         /// <summary>
-        /// Selecciona aleatoriamente un modificador de pelota del grupo disponible.
+        /// Selecciona aleatoriamente un peligro activable habilitado ponderando por su peso configurado.
         /// </summary>
-        private static BallHazard RollBall()
+        private static ActivatableHazard RollActivatable(Tuning t)
         {
-            BallHazard[] pool = { BallHazard.Iron, BallHazard.Fire, BallHazard.Explosive };
-            return pool[UnityEngine.Random.Range(0, pool.Length)];
+            float totalWeight = 0f;
+            for (int i = 0; i < ActivatablePool.Length; i++)
+            {
+                HazardScheduleConfig cfg = t.GetActivatableSettings(ActivatablePool[i]);
+                if (cfg != null && cfg.enabled && cfg.weight > 0f)
+                    totalWeight += cfg.weight;
+            }
+
+            if (totalWeight <= 0f)
+                return ActivatableHazard.None;
+
+            float roll = UnityEngine.Random.Range(0f, totalWeight);
+            float acc = 0f;
+            ActivatableHazard lastValid = ActivatableHazard.None;
+            for (int i = 0; i < ActivatablePool.Length; i++)
+            {
+                ActivatableHazard h = ActivatablePool[i];
+                HazardScheduleConfig cfg = t.GetActivatableSettings(h);
+                if (cfg == null || !cfg.enabled || cfg.weight <= 0f)
+                    continue;
+
+                lastValid = h;
+                acc += cfg.weight;
+                if (roll <= acc)
+                    return h;
+            }
+
+            return lastValid;
+        }
+
+        /// <summary>
+        /// Selecciona aleatoriamente un modificador de pelota habilitado ponderando por su peso configurado.
+        /// </summary>
+        private static BallHazard RollBall(Tuning t)
+        {
+            float totalWeight = 0f;
+            for (int i = 0; i < BallPool.Length; i++)
+            {
+                HazardScheduleConfig cfg = t.GetBallSettings(BallPool[i]);
+                if (cfg != null && cfg.enabled && cfg.weight > 0f)
+                    totalWeight += cfg.weight;
+            }
+
+            if (totalWeight <= 0f)
+                return BallHazard.None;
+
+            float roll = UnityEngine.Random.Range(0f, totalWeight);
+            float acc = 0f;
+            BallHazard lastValid = BallHazard.None;
+            for (int i = 0; i < BallPool.Length; i++)
+            {
+                BallHazard h = BallPool[i];
+                HazardScheduleConfig cfg = t.GetBallSettings(h);
+                if (cfg == null || !cfg.enabled || cfg.weight <= 0f)
+                    continue;
+
+                lastValid = h;
+                acc += cfg.weight;
+                if (roll <= acc)
+                    return h;
+            }
+
+            return lastValid;
+        }
+
+        private static float RandCooldown(HazardScheduleConfig cfg, float fallbackMin, float fallbackMax)
+        {
+            if (cfg == null)
+                return Rand(fallbackMin, fallbackMax);
+            float min = Mathf.Max(0f, cfg.cooldownMin);
+            float max = Mathf.Max(min, cfg.cooldownMax);
+            return Rand(min, max);
+        }
+
+        private static float EstimateInitialCooldown(Tuning t, bool isBall)
+        {
+            float fallbackMin = isBall ? 20f : 18f;
+            float fallbackMax = isBall ? 32f : 28f;
+            float sumMin = 0f;
+            float sumMax = 0f;
+            int count = 0;
+
+            int len = isBall ? BallPool.Length : ActivatablePool.Length;
+            for (int i = 0; i < len; i++)
+            {
+                HazardScheduleConfig cfg = isBall
+                    ? t.GetBallSettings(BallPool[i])
+                    : t.GetActivatableSettings(ActivatablePool[i]);
+                if (cfg == null || !cfg.enabled || cfg.weight <= 0f)
+                    continue;
+
+                float min = Mathf.Max(0f, cfg.cooldownMin);
+                float max = Mathf.Max(min, cfg.cooldownMax);
+                sumMin += min;
+                sumMax += max;
+                count++;
+            }
+
+            if (count == 0)
+                return Rand(fallbackMin, fallbackMax);
+
+            return Rand(sumMin / count, sumMax / count);
         }
 
         /// <summary>

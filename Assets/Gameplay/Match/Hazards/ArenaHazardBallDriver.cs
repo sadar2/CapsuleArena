@@ -122,7 +122,7 @@ namespace Gameplay.Match.Hazards
                 _explodeOnGround = hitType == HitType.Strong;
                 _missileOwnerId = hitter != null ? hitter.GetInstanceID() : int.MinValue;
                 float ignore = 0.3f;
-                var t = ArenaHazardDirector.Instance != null ? ArenaHazardDirector.Instance.Settings : null;
+                var t = HazardSettings.ResolveTuning();
                 if (t != null)
                     ignore = Mathf.Max(0.22f, t.explosiveArmIgnoreSeconds);
                 _explosiveIgnoreUntil = Time.time + ignore;
@@ -132,7 +132,7 @@ namespace Gameplay.Match.Hazards
             if (ArenaHazardRuntime.Ball != BallHazard.Iron || ArenaHazardRuntime.BallWarning)
                 return requestedSpeed;
 
-            var ironTuning = ArenaHazardDirector.Instance != null ? ArenaHazardDirector.Instance.Settings : null;
+            var ironTuning = HazardSettings.ResolveTuning();
             if (ironTuning == null)
                 return requestedSpeed;
 
@@ -199,7 +199,7 @@ namespace Gameplay.Match.Hazards
         /// </summary>
         public void ExplodeAt(Vector3 point)
         {
-            var t = ArenaHazardDirector.Instance != null ? ArenaHazardDirector.Instance.Settings : null;
+            var t = HazardSettings.ResolveTuning();
             if (t == null)
             {
                 SpawnExplosionFx(point);
@@ -259,7 +259,7 @@ namespace Gameplay.Match.Hazards
 
             if (ArenaHazardRuntime.Ball != BallHazard.Iron || ArenaHazardRuntime.BallWarning)
                 return;
-            var t = ArenaHazardDirector.Instance != null ? ArenaHazardDirector.Instance.Settings : null;
+            var t = HazardSettings.ResolveTuning();
             if (t == null || _rb == null || !_ironDecaying)
                 return;
 
@@ -282,7 +282,7 @@ namespace Gameplay.Match.Hazards
         {
             if (_rb == null || _rb.isKinematic)
                 return;
-            var t = ArenaHazardDirector.Instance != null ? ArenaHazardDirector.Instance.Settings : null;
+            var t = HazardSettings.ResolveTuning();
             Vector3 wind = ArenaHazardGameplay.WindAcceleration(t, forBall: true);
             if (wind.sqrMagnitude > 0.0001f)
                 _rb.AddForce(wind, ForceMode.Acceleration);
@@ -342,7 +342,7 @@ namespace Gameplay.Match.Hazards
             if (ArenaHazardRuntime.BallWarning || ArenaHazardRuntime.Ball == BallHazard.None)
                 return;
 
-            var t = ArenaHazardDirector.Instance != null ? ArenaHazardDirector.Instance.Settings : null;
+            var t = HazardSettings.ResolveTuning();
             if (t == null)
                 return;
 
@@ -867,7 +867,7 @@ namespace Gameplay.Match.Hazards
             if (Time.time < _nextDustTime)
                 return;
 
-            var t = ArenaHazardDirector.Instance != null ? ArenaHazardDirector.Instance.Settings : null;
+            var t = HazardSettings.ResolveTuning();
             float minSpeed = t != null ? t.impactDustMinSpeed : 2.2f;
             float duration = t != null ? t.impactDustDuration : 0.5f;
             float scale = t != null ? t.impactDustScale : 0.67f;

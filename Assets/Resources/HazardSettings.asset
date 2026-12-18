@@ -1,0 +1,131 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: def4e62e218f98c4d96eb441459ff522, type: 3}
+  m_Name: HazardSettings
+  m_EditorClassIdentifier: Assembly-CSharp::Gameplay.Match.Hazards.HazardSettings
+  tuning:
+    rocks:
+      enabled: 1
+      weight: 1
+      warningSeconds: 3
+      duration: 15
+      cooldownMin: 20
+      cooldownMax: 32
+    rockTripChance: 0.12
+    rockTripChanceLeaderBonus: 0.04
+    rockTripChanceRampPerSecond: 0.03
+    rockTripChanceMax: 0.28
+    rockJumpTripChance: 0.34
+    rockTripInterval: 1.8
+    rockTripForce: 8
+    rockKnockdownSeconds: 1
+    ice:
+      enabled: 1
+      weight: 1
+      warningSeconds: 3
+      duration: 15
+      cooldownMin: 20
+      cooldownMax: 32
+    iceAccelerationMultiplier: 0.07
+    iceBrakeMultiplier: 0.03
+    flood:
+      enabled: 1
+      weight: 1
+      warningSeconds: 3
+      duration: 15
+      cooldownMin: 20
+      cooldownMax: 32
+    floodJumpMultiplier: 0.5
+    floodMoveMultiplier: 0.55
+    wind:
+      enabled: 1
+      weight: 1
+      warningSeconds: 3
+      duration: 20
+      cooldownMin: 18
+      cooldownMax: 28
+    windGustDurationMin: 4.5
+    windGustDurationMax: 5.5
+    windPauseDurationMin: 4.5
+    windPauseDurationMax: 5.5
+    windAcceleration: 12
+    windBallScale: 0.5
+    windDriftSpeed: 5
+    lowGravity:
+      enabled: 0
+      weight: 1
+      warningSeconds: 3
+      duration: 20
+      cooldownMin: 18
+      cooldownMax: 28
+    lowGravityJumpMultiplier: 1.45
+    lowGravityBodyMultiplier: 0.45
+    fatigue:
+      enabled: 1
+      weight: 1
+      warningSeconds: 3
+      duration: 20
+      cooldownMin: 18
+      cooldownMax: 28
+    energyDrink:
+      enabled: 1
+      weight: 1
+      warningSeconds: 3
+      duration: 20
+      cooldownMin: 18
+      cooldownMax: 28
+    energyAlwaysSprintMultiplier: 1.5
+    energyPressedSprintMultiplier: 2
+    normalSprintMultiplier: 1.5
+    nausea:
+      enabled: 1
+      weight: 1
+      warningSeconds: 3
+      duration: 20
+      cooldownMin: 18
+      cooldownMax: 28
+    iron:
+      enabled: 1
+      weight: 1
+      warningSeconds: 3
+      duration: 14
+      cooldownMin: 20
+      cooldownMax: 32
+    ironSpeedPerHit: 3.5
+    ironMaxSpeed: 38
+    ironDecayOnSurface: 0.82
+    ironDecayPerSecond: 0.15
+    ironKnockbackScale: 0.55
+    fire:
+      enabled: 1
+      weight: 1
+      warningSeconds: 3
+      duration: 14
+      cooldownMin: 20
+      cooldownMax: 32
+    fireScreenSeconds: 1.8
+    explosive:
+      enabled: 1
+      weight: 1
+      warningSeconds: 3
+      duration: 14
+      cooldownMin: 20
+      cooldownMax: 32
+    explosiveRadius: 12
+    explosiveForce: 42
+    explosiveUpBias: 8
+    explosiveArmIgnoreSeconds: 0.3
+    ballSpinScale: 1
+    impactDustDuration: 0.5
+    impactDustScale: 0.67
+    impactDustMinSpeed: 2.2
+    impactDustCooldown: 0.12
