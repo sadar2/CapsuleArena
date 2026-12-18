@@ -93,8 +93,7 @@ MonoBehaviour:
       duration: 12
       cooldownMin: 35
       cooldownMax: 55
-    energyAlwaysSprintMultiplier: 1.5
-    energyPressedSprintMultiplier: 2
+    energyMoveMultiplier: 1.5
     normalSprintMultiplier: 1.5
     nausea:
       enabled: 1

@@ -153,11 +153,9 @@ namespace Gameplay.Match.Hazards
             public HazardScheduleConfig fatigue = new HazardScheduleConfig(true, 1f, 3f, 20f, 18f, 28f);
 
             [Header("Activable — bebida energética")]
-            public HazardScheduleConfig energyDrink = new HazardScheduleConfig(true, 1f, 3f, 20f, 18f, 28f);
-            [Tooltip("Velocidad base bajo efecto de bebida energética.")]
-            public float energyAlwaysSprintMultiplier = 1.5f;
-            [Tooltip("Multiplicador si se pulsa esprint con bebida energética.")]
-            public float energyPressedSprintMultiplier = 2f;
+            public HazardScheduleConfig energyDrink = new HazardScheduleConfig(true, 1.5f, 2f, 12f, 35f, 55f);
+            [Tooltip("Multiplicador de velocidad voluntaria (caminar y esprint) bajo efecto de bebida energética.")]
+            [Min(0f)] public float energyMoveMultiplier = 1.5f;
             [Tooltip("Multiplicador de esprint normal.")]
             public float normalSprintMultiplier = 1.5f;
 

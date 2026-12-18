@@ -89,12 +89,7 @@ namespace Gameplay.Match.Hazards
                 return s;
 
             if (ArenaHazardRuntime.Has(ActivatableHazard.EnergyDrink))
-            {
-                s *= t.energyAlwaysSprintMultiplier;
-                if (sprintHeld)
-                    s *= t.energyPressedSprintMultiplier;
-                return s;
-            }
+                s *= Mathf.Max(0f, t.energyMoveMultiplier);
 
             if (sprintHeld)
                 s *= t.normalSprintMultiplier;
