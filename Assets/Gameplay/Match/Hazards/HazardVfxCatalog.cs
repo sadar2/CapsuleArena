@@ -39,6 +39,21 @@ namespace Gameplay.Match.Hazards
         [Header("Audio")]
         [Tooltip("Audio/SFX/Fire — loop continuo mientras la pelota de fuego está activa.")]
         public AudioClip fireLoopClip;
+        [Tooltip("Clip 2D reproducido una única vez al activarse el terremoto (Chinese Castle).")]
+        public AudioClip earthquakeClip;
+        [Range(0f, 1f)]
+        [Tooltip("Volumen relativo del sonido de activación del terremoto.")]
+        public float earthquakeVolume = 1f;
+        [Tooltip("Clip 2D reproducido una única vez al activarse la pista de hielo (Japanese Town).")]
+        public AudioClip iceGroundClip;
+        [Range(0f, 1f)]
+        [Tooltip("Volumen relativo del sonido de activación de la pista de hielo.")]
+        public float iceGroundVolume = 1f;
+        [Tooltip("Clip 2D reproducido una única vez al activarse la inundación (Old Ruins).")]
+        public AudioClip waterFloodClip;
+        [Range(0f, 1f)]
+        [Tooltip("Volumen relativo del sonido de activación de la inundación.")]
+        public float waterFloodVolume = 1f;
 
         [Header("Viento")]
         [Tooltip("Prefabs Vefects Wind VFX (flujos de líneas de aire + polvo en suspensión).")]

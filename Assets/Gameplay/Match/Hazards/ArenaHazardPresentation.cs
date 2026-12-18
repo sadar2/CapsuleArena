@@ -43,33 +43,51 @@ namespace Gameplay.Match.Hazards
         private GameObject _windRoot;
         private AudioSource _windAudio;
         private GameStateManager _gameState;
+        private HazardVfxCatalog _catalog;
+        private UniqueScenarioHazard _lastActiveUnique = UniqueScenarioHazard.None;
 
         /// <summary>
         /// Se suscribe a los cambios de estado de <see cref="ArenaHazardRuntime"/>, construye la UI si falta y actualiza los visuales.
         /// </summary>
         private void OnEnable()
         {
+            _lastActiveUnique = UniqueScenarioHazard.None;
             ArenaHazardRuntime.OnChanged += HandleChanged;
             EnsureUi();
             HandleChanged();
         }
 
         /// <summary>
-        /// Desvincula el evento y apaga los efectos de viento al deshabilitar el componente.
+        /// Desvincula el evento, detiene reproducciones pendientes y apaga los efectos de viento al deshabilitar el componente.
         /// </summary>
         private void OnDisable()
         {
             ArenaHazardRuntime.OnChanged -= HandleChanged;
+            if (audioSource != null)
+                audioSource.Stop();
             SetWindActive(false);
+            _lastActiveUnique = UniqueScenarioHazard.None;
+            _gameState = null;
+            _catalog = null;
         }
 
         /// <summary>
         /// Comprueba en cada fotograma si es necesario instanciar la nieve en cámaras,
         /// actualiza la rotación de los emisores de viento hacia la dirección calculada
-        /// y modula la pausa del audio.
+        /// y modula la pausa o detención del audio.
         /// </summary>
         private void Update()
         {
+            var gsm = ResolveGameState();
+            if (gsm != null && gsm.CurrentState == MatchState.PostMatch)
+            {
+                if (audioSource != null && audioSource.isPlaying)
+                    audioSource.Stop();
+                if (_windAudio != null && _windAudio.isPlaying)
+                    _windAudio.Stop();
+                return;
+            }
+
             if (ArenaHazardRuntime.Unique == UniqueScenarioHazard.Ice && _snow.Count == 0)
                 CreateCameraSnow();
 
@@ -85,7 +103,7 @@ namespace Gameplay.Match.Hazards
 
         /// <summary>
         /// Reacciona a modificaciones en <see cref="ArenaHazardRuntime"/>: actualiza el texto de advertencia,
-        /// reproduce sonido si ingresó en fase de warning y conmuta visuales de tema y viento.
+        /// reproduce sonido si ingresó en fase de warning o activó un hazard de escenario y conmuta visuales.
         /// </summary>
         private void HandleChanged()
         {
@@ -93,14 +111,95 @@ namespace Gameplay.Match.Hazards
             if (alertText != null)
                 alertText.text = BuildMessage();
 
-            bool play = ArenaHazardRuntime.UniqueWarning ||
-                        ArenaHazardRuntime.ActivatableWarning != ActivatableHazard.None ||
-                        ArenaHazardRuntime.BallWarning;
-            if (play && audioSource != null && warningClip != null)
-                audioSource.PlayOneShot(warningClip);
+            UniqueScenarioHazard currentActiveUnique =
+                (ArenaHazardRuntime.Unique != UniqueScenarioHazard.None && !ArenaHazardRuntime.UniqueWarning)
+                    ? ArenaHazardRuntime.Unique
+                    : UniqueScenarioHazard.None;
+
+            bool playScenarioActivation =
+                currentActiveUnique != UniqueScenarioHazard.None && currentActiveUnique != _lastActiveUnique;
+            _lastActiveUnique = currentActiveUnique;
+
+            var gsm = ResolveGameState();
+            bool matchEnded = gsm != null && gsm.CurrentState == MatchState.PostMatch;
+            if (!matchEnded)
+            {
+                bool playWarning = ArenaHazardRuntime.UniqueWarning ||
+                                   ArenaHazardRuntime.ActivatableWarning != ActivatableHazard.None ||
+                                   ArenaHazardRuntime.BallWarning;
+                if (playWarning && warningClip != null)
+                {
+                    float scale = CapsuleArena.Core.Audio.SfxService.VolumeScale;
+                    if (scale > 0f)
+                        EnsureAudioSource().PlayOneShot(warningClip, scale);
+                }
+
+                if (playScenarioActivation)
+                    PlayScenarioActivationClip(currentActiveUnique);
+            }
 
             ApplyThemeVisuals();
             SetWindActive(ArenaHazardRuntime.Has(ActivatableHazard.Wind));
+        }
+
+        private HazardVfxCatalog ResolveCatalog()
+        {
+            return _catalog != null ? _catalog : (_catalog = HazardVfxCatalog.Load());
+        }
+
+        private GameStateManager ResolveGameState()
+        {
+            if (_gameState == null)
+                _gameState = FindFirstObjectByType<GameStateManager>();
+            return _gameState;
+        }
+
+        private AudioSource EnsureAudioSource()
+        {
+            if (audioSource == null)
+                audioSource = GetComponent<AudioSource>();
+            if (audioSource == null)
+                audioSource = gameObject.AddComponent<AudioSource>();
+
+            audioSource.playOnAwake = false;
+            audioSource.loop = false;
+            audioSource.spatialBlend = 0f;
+            audioSource.dopplerLevel = 0f;
+            return audioSource;
+        }
+
+        private void PlayScenarioActivationClip(UniqueScenarioHazard hazard)
+        {
+            var catalog = ResolveCatalog();
+            if (catalog == null)
+                return;
+
+            AudioClip clip = null;
+            float volume = 1f;
+            switch (hazard)
+            {
+                case UniqueScenarioHazard.Rocks:
+                    clip = catalog.earthquakeClip;
+                    volume = catalog.earthquakeVolume;
+                    break;
+                case UniqueScenarioHazard.Ice:
+                    clip = catalog.iceGroundClip;
+                    volume = catalog.iceGroundVolume;
+                    break;
+                case UniqueScenarioHazard.Flood:
+                    clip = catalog.waterFloodClip;
+                    volume = catalog.waterFloodVolume;
+                    break;
+            }
+
+            if (clip == null)
+                return;
+
+            float effectiveVolume = Mathf.Clamp01(volume) * CapsuleArena.Core.Audio.SfxService.VolumeScale;
+            if (effectiveVolume <= 0f)
+                return;
+
+            EnsureAudioSource().PlayOneShot(clip, effectiveVolume);
         }
 
         /// <summary>
@@ -546,9 +645,8 @@ namespace Gameplay.Match.Hazards
             if (!ArenaHazardRuntime.Has(ActivatableHazard.Wind))
                 return;
 
-            if (_gameState == null)
-                _gameState = FindFirstObjectByType<GameStateManager>();
-            bool paused = _gameState != null && _gameState.IsPaused;
+            var gsm = ResolveGameState();
+            bool paused = gsm != null && gsm.IsPaused;
             bool gustActive = ArenaHazardRuntime.IsWindGustActive;
 
             _windAudio.volume = 0.55f * CapsuleArena.Core.Audio.SfxService.VolumeScale;

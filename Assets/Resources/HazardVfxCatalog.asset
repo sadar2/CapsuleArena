@@ -19,6 +19,12 @@ MonoBehaviour:
   bombBallMaterial: {fileID: 2100000, guid: 54eb0a880c35ecd4fa56b3b6c33e8aaa, type: 2}
   fireOverlayMaterial: {fileID: 2100000, guid: 8bd95ac271a28e84fb4ba257973640d4, type: 2}
   fireLoopClip: {fileID: 8300000, guid: 447e97f44e7d0fd4eb6ddec82c319992, type: 3}
+  earthquakeClip: {fileID: 8300000, guid: 0ca56c04489969341979b1401b0f814c, type: 3}
+  earthquakeVolume: 1
+  iceGroundClip: {fileID: 8300000, guid: ccdec3120dc1e8c48929a3ca9388bb47, type: 3}
+  iceGroundVolume: 1
+  waterFloodClip: {fileID: 8300000, guid: f947e93f07456a84fb71123cb648ffb9, type: 3}
+  waterFloodVolume: 1
   windVfxPrefabs:
   - {fileID: 8239912526358531115, guid: a42411a1dd2eafb48b382eabc15f9cb4, type: 3}
   - {fileID: 5627696518775099638, guid: 2b9690e13d0c86840b695d2cc5420291, type: 3}
