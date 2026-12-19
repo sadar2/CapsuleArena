@@ -1,0 +1,3 @@
+# Huellas SHA-256 autorizadas del certificado TLS de CapsuleArena-Server (una por línea).
+# Permite añadir una segunda huella temporalmente durante una rotación de certificado.
+50A3C12A70006C89FEF4FD2182B486ADE4D554B4B9B3BF469C80CA5A9ACFA375
