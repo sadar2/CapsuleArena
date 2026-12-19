@@ -95,6 +95,7 @@ namespace Gameplay.Match.Arenas
             {
                 Debug.LogWarning(
                     $"[ArenaThemeRuntime] Sin prefab para arenaId='{arenaId}'. Se deja el de escena ({existing.name}).");
+                SuppressForeignArenaScripts(existing);
                 ActiveThemeRoot = existing;
                 AppliedArenaId = arenaId;
                 return existing;
@@ -106,6 +107,7 @@ namespace Gameplay.Match.Arenas
                 string.Equals(AppliedArenaId, arenaId, System.StringComparison.OrdinalIgnoreCase))
             {
                 Debug.Log($"[ArenaThemeRuntime] Tema ya en escena: {existingName} (arenaId={arenaId})");
+                SuppressForeignArenaScripts(existing);
                 ActiveThemeRoot = existing;
                 AppliedArenaId = arenaId;
                 return existing;
@@ -115,6 +117,7 @@ namespace Gameplay.Match.Arenas
             // no reinstanciar.
             if (string.Equals(existingName, wantedName, System.StringComparison.OrdinalIgnoreCase))
             {
+                SuppressForeignArenaScripts(existing);
                 ActiveThemeRoot = existing;
                 AppliedArenaId = arenaId;
                 Debug.Log($"[ArenaThemeRuntime] Tema ya correcto: {existingName} (arenaId={arenaId})");
@@ -135,6 +138,7 @@ namespace Gameplay.Match.Arenas
             {
                 Debug.LogError(
                     $"[ArenaThemeRuntime] Falló Instantiate arenaId='{arenaId}' prefab='{wantedName}': {ex.Message}");
+                SuppressForeignArenaScripts(existing);
                 ActiveThemeRoot = existing;
                 AppliedArenaId = null;
                 return existing;
@@ -143,12 +147,14 @@ namespace Gameplay.Match.Arenas
             if (spawned == null)
             {
                 Debug.LogError($"[ArenaThemeRuntime] Instantiate devolvió null arenaId='{arenaId}'.");
+                SuppressForeignArenaScripts(existing);
                 ActiveThemeRoot = existing;
                 AppliedArenaId = null;
                 return existing;
             }
 
             spawned.name = entry.themePrefab.name;
+            SuppressForeignArenaScripts(spawned);
             Object.Destroy(existing);
 
             ActiveThemeRoot = spawned;
@@ -156,6 +162,23 @@ namespace Gameplay.Match.Arenas
 
             Debug.Log($"[ArenaThemeRuntime] Tema aplicado arenaId={arenaId} prefab={spawned.name}");
             return spawned;
+        }
+
+        /// <summary>
+        /// Desactiva scripts ajenos procedentes de paquetes de assets 3D (por ejemplo interactores de puertas)
+        /// que utilizan APIs de entrada legadas o interfieren con la simulación del partido.
+        /// </summary>
+        private static void SuppressForeignArenaScripts(GameObject root)
+        {
+            if (root == null)
+                return;
+
+            var doors = root.GetComponentsInChildren<Door>(true);
+            for (int i = 0; i < doors.Length; i++)
+            {
+                if (doors[i] != null)
+                    doors[i].enabled = false;
+            }
         }
 
         /// <summary>
