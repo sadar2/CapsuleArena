@@ -12,13 +12,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7c4a91e2d8b04f6ea3c15f90b2d47e81, type: 3}
   m_Name: SfxCatalog
   m_EditorClassIdentifier: Assembly-CSharp::CapsuleArena.Core.Audio.SfxCatalog
-  quickHit: {fileID: 8300000, guid: b61b4f8d1e2a727478e82f8d663f8df3, type: 3}
-  strongHit: {fileID: 8300000, guid: 9fbc548bf3782454fa7fa80f1af6f7c5, type: 3}
+  quickHit: {fileID: 8300000, guid: f2b2eb84c2eec484db9c14832523b1a6, type: 3}
+  strongHit: {fileID: 8300000, guid: decc848be969dcd4ea72fd38164e7a1b, type: 3}
   snap: {fileID: 8300000, guid: 822de066a86dc0d44b5632362c97086a, type: 3}
   endGame: {fileID: 8300000, guid: 00ceaeb5632b7da47a54b0605edab11c, type: 3}
   goal: {fileID: 8300000, guid: 5c4bfd3b71fa2f040a445f6277b2af65, type: 3}
   morphing: {fileID: 8300000, guid: e5fc7bcabf2448e4e895392ca10ce7f3, type: 3}
-  fall: {fileID: 8300000, guid: 66701473d2361274ca57a6f0e0cd3085, type: 3}
+  fall: {fileID: 8300000, guid: df9f3dcca3ecd31418e2569c1a133a82, type: 3}
   dash: {fileID: 8300000, guid: 02cbda3603fcd2a468051bebc79924a4, type: 3}
   jump: {fileID: 8300000, guid: 7bf2faf68b17bae4994d3d6deb8248ef, type: 3}
   run: {fileID: 8300000, guid: be67577d66bd0424caad6ebba5e4389e, type: 3}

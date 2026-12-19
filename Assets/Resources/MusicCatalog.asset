@@ -16,10 +16,8 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 1ff54ec4d1747d54d95b2d8ae8308f63, type: 3}
   matchClips:
   - {fileID: 8300000, guid: 5e49c1135f5aef8428dec8470b10c0d9, type: 3}
-  - {fileID: 8300000, guid: 57783dac1ef85ad44a9e69e740f79062, type: 3}
   - {fileID: 8300000, guid: 030f2f55053ad2c42a0fd57ed5222f4b, type: 3}
   - {fileID: 8300000, guid: 9b3b4797c99d06149b4b8ba01d52babf, type: 3}
-  - {fileID: 8300000, guid: 2f7e90b90abbfd342a28cce117fcdf88, type: 3}
   - {fileID: 8300000, guid: 60841d90aa158ff4584f562d9121c113, type: 3}
   endMatchClips:
   - {fileID: 8300000, guid: 52be4764cab5a8d45ba34a3c9a13e8d7, type: 3}

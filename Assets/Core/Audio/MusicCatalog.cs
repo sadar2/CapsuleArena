@@ -34,7 +34,7 @@ namespace CapsuleArena.Core.Audio
     ///
     /// DEPENDENCIAS E INSPECTOR:
     /// - menusClips: Arreglo de clips para pantallas y menús (ej. Neon Arena Rush).
-    /// - matchClips: Arreglo de temas de alta intensidad para partidos (Hard Training, MortalKombat, Vine a Ganar, etc.).
+    /// - matchClips: Arreglo de pistas musicales de alta intensidad para las partidas.
     /// - endMatchClips: Temas para la pantalla de reporte final.
     /// - rankingsClips: Pistas para el panel de ranking.
     /// - Consumido por MusicService para alimentar el AudioSource global.
@@ -49,7 +49,7 @@ namespace CapsuleArena.Core.Audio
         [Tooltip("Pistas musicales asignadas a las pantallas de menú principal, login y configuración.")]
         public AudioClip[] menusClips;
 
-        [Header("Partida (Hard Training, MortalKombat, Vine a Ganar, …)")]
+        [Header("Partida (pistas musicales de partida)")]
         [Tooltip("Pistas de combate e intensidad competitiva para las arenas de juego.")]
         public AudioClip[] matchClips;
 
