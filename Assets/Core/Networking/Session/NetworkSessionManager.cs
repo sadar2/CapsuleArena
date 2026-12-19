@@ -130,10 +130,11 @@ namespace CapsuleArena.Core.Networking.Session
             }
 
             bool ok = networkManager.StartHost();
+            bool hasPw = !string.IsNullOrEmpty(_hostPassword);
             Debug.Log(
                 bindLan
-                    ? $"[NetworkSessionManager] StartHostWithPassword -> {ok} (pw='{_hostPassword}', listen=0.0.0.0:{port})"
-                    : $"[NetworkSessionManager] StartHostWithPassword -> {ok} (pw='{_hostPassword}', transport=Relay)");
+                    ? $"[NetworkSessionManager] StartHostWithPassword -> {ok} (hasPw={hasPw}, listen=0.0.0.0:{port})"
+                    : $"[NetworkSessionManager] StartHostWithPassword -> {ok} (hasPw={hasPw}, transport=Relay)");
 
             if (ok) SetState(SessionState.Hosting);
             return ok;
@@ -188,10 +189,11 @@ namespace CapsuleArena.Core.Networking.Session
 
             networkManager.NetworkConfig.ConnectionData = bytes;
 
+            bool hasPw = !string.IsNullOrEmpty(pw);
             Debug.Log(
                 configureEndpoint
-                    ? $"[NetworkSessionManager] Client payload bytes len={bytes.Length} pw='{pw}' -> {address}:{port}"
-                    : $"[NetworkSessionManager] Client payload bytes len={bytes.Length} pw='{pw}' -> Relay");
+                    ? $"[NetworkSessionManager] Client connection payload hasPw={hasPw} -> {address}:{port}"
+                    : $"[NetworkSessionManager] Client connection payload hasPw={hasPw} -> Relay");
 
             bool ok = networkManager.StartClient();
             Debug.Log($"[NetworkSessionManager] StartClientWithPassword -> {ok}");
@@ -246,7 +248,7 @@ namespace CapsuleArena.Core.Networking.Session
             if (!approved)
                 response.Reason = "Invalid password";
 
-            Debug.Log($"[NetworkSessionManager] ApprovalCheck payload='{clientPw}' approved={approved} hostPw='{_hostPassword}'");
+            Debug.Log($"[NetworkSessionManager] ApprovalCheck hasPayload={!string.IsNullOrEmpty(clientPw)} approved={approved} hostHasPw={!string.IsNullOrEmpty(_hostPassword)}");
         }
 
         private void SetState(SessionState s)
