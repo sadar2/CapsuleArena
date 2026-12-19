@@ -43,11 +43,13 @@ namespace CapsuleArena.UI.Menus.Configuration
         private const string CameraSpeedSliderName = "CameraSpeedSlider";
         private const string CameraSpeedValueLabelName = "CameraSpeedValueLabel";
 
-        // Nombres de Pestañas Principales (General vs Controles/Accesibilidad)
+        // Nombres de Pestañas Principales (General, Controles y Guía)
         private const string TabGeneralContentName = "TabGeneralContent";
         private const string TabControlsContentName = "TabControlsContent";
+        private const string TabGuideContentName = "TabGuideContent";
         private const string TabGeneralButtonName = "TabGeneralButton";
         private const string TabControlsButtonName = "TabControlsButton";
+        private const string TabGuideButtonName = "TabGuideButton";
 
         // Nombres de Sub-Pestañas de Controles (Teclado, Gamepad, Táctil)
         private const string SubTabKeyboardContentName = "SubTabKeyboardContent";
@@ -61,6 +63,17 @@ namespace CapsuleArena.UI.Menus.Configuration
         private const string SubTabTouchButtonName = "SubTabTouchButtons";
         private const string SubTabTouchButtonAltName = "SubTabTouchButton";
 
+        // Nombres de Sub-Pestañas de Guía (Movimiento, Acciones, Hazards, Pelotas)
+        private const string SubTabMovesContentName = "SubTabMovesContent";
+        private const string SubTabActionsContentName = "SubTabActionsContent";
+        private const string SubTabHazardsContentName = "SubTabHazardsContent";
+        private const string SubTabBallsContentName = "SubTabBallsContent";
+
+        private const string SubTabMovesButtonName = "SubTabMovesButton";
+        private const string SubTabActionsButtonName = "SubTabActionsButton";
+        private const string SubTabHazardsButtonName = "SubTabHazardsButton";
+        private const string SubTabBallsButtonName = "SubTabBallsButton";
+
         [SerializeField] private GameObject panelRoot;
         [SerializeField] private Graphic openImage;
         [SerializeField] private Graphic closeImage;
@@ -71,11 +84,13 @@ namespace CapsuleArena.UI.Menus.Configuration
         [SerializeField] private TMP_Text sfxValueLabel;
         [SerializeField] private TMP_Text cameraSpeedValueLabel;
 
-        [Header("Tabs (General & Controls)")]
+        [Header("Tabs (General, Controls & Guide)")]
         [SerializeField] private GameObject tabGeneralContent;
         [SerializeField] private GameObject tabControlsContent;
+        [SerializeField] private GameObject tabGuideContent;
         [SerializeField] private GameObject tabGeneralButtonObj;
         [SerializeField] private GameObject tabControlsButtonObj;
+        [SerializeField] private GameObject tabGuideButtonObj;
 
         [Header("Controls Sub-Tabs (Keyboard, Gamepad, Touch)")]
         [SerializeField] private GameObject subTabKeyboardContent;
@@ -84,6 +99,16 @@ namespace CapsuleArena.UI.Menus.Configuration
         [SerializeField] private GameObject subTabKeyboardButtonObj;
         [SerializeField] private GameObject subTabGamepadButtonObj;
         [SerializeField] private GameObject subTabTouchButtonObj;
+
+        [Header("Guide Sub-Tabs (Moves, Actions, Hazards, Balls)")]
+        [SerializeField] private GameObject subTabMovesContent;
+        [SerializeField] private GameObject subTabActionsContent;
+        [SerializeField] private GameObject subTabHazardsContent;
+        [SerializeField] private GameObject subTabBallsContent;
+        [SerializeField] private GameObject subTabMovesButtonObj;
+        [SerializeField] private GameObject subTabActionsButtonObj;
+        [SerializeField] private GameObject subTabHazardsButtonObj;
+        [SerializeField] private GameObject subTabBallsButtonObj;
 
         private bool _wired;
 
@@ -137,7 +162,8 @@ namespace CapsuleArena.UI.Menus.Configuration
         public void OnReturnClicked()
         {
             bool inSubMenu = (tabGeneralContent != null && tabGeneralContent.activeSelf)
-                          || (tabControlsContent != null && tabControlsContent.activeSelf);
+                          || (tabControlsContent != null && tabControlsContent.activeSelf)
+                          || (tabGuideContent != null && tabGuideContent.activeSelf);
 
             if (inSubMenu)
             {
@@ -204,12 +230,16 @@ namespace CapsuleArena.UI.Menus.Configuration
                 tabGeneralContent = FindChildGameObject(root, TabGeneralContentName);
             if (tabControlsContent == null)
                 tabControlsContent = FindChildGameObject(root, TabControlsContentName);
+            if (tabGuideContent == null)
+                tabGuideContent = FindChildGameObject(root, TabGuideContentName);
 
             // Resolver botones de pestañas principales
             if (tabGeneralButtonObj == null)
                 tabGeneralButtonObj = FindChildGameObject(root, TabGeneralButtonName);
             if (tabControlsButtonObj == null)
                 tabControlsButtonObj = FindChildGameObject(root, TabControlsButtonName);
+            if (tabGuideButtonObj == null)
+                tabGuideButtonObj = FindChildGameObject(root, TabGuideButtonName);
 
             // Resolver contenidos de sub-pestañas de controles
             if (subTabKeyboardContent == null)
@@ -235,6 +265,26 @@ namespace CapsuleArena.UI.Menus.Configuration
                 subTabTouchButtonObj = FindChildGameObject(root, SubTabTouchButtonName)
                                     ?? FindChildGameObject(root, SubTabTouchButtonAltName);
             }
+
+            // Resolver contenidos de sub-pestañas de guía
+            if (subTabMovesContent == null)
+                subTabMovesContent = FindChildGameObject(root, SubTabMovesContentName);
+            if (subTabActionsContent == null)
+                subTabActionsContent = FindChildGameObject(root, SubTabActionsContentName);
+            if (subTabHazardsContent == null)
+                subTabHazardsContent = FindChildGameObject(root, SubTabHazardsContentName);
+            if (subTabBallsContent == null)
+                subTabBallsContent = FindChildGameObject(root, SubTabBallsContentName);
+
+            // Resolver botones de sub-pestañas de guía
+            if (subTabMovesButtonObj == null)
+                subTabMovesButtonObj = FindChildGameObject(root, SubTabMovesButtonName);
+            if (subTabActionsButtonObj == null)
+                subTabActionsButtonObj = FindChildGameObject(root, SubTabActionsButtonName);
+            if (subTabHazardsButtonObj == null)
+                subTabHazardsButtonObj = FindChildGameObject(root, SubTabHazardsButtonName);
+            if (subTabBallsButtonObj == null)
+                subTabBallsButtonObj = FindChildGameObject(root, SubTabBallsButtonName);
         }
 
         private void WireUi()
@@ -247,14 +297,21 @@ namespace CapsuleArena.UI.Menus.Configuration
             WireGraphicClick(closeImage, OnReturnClicked);
             EnsureButtonFx(closeImage);
 
-            // Botones de selección principal (General vs Controles)
+            // Botones de selección principal (General, Controles y Guía)
             WireInteractiveObject(tabGeneralButtonObj, ShowGeneralTab);
             WireInteractiveObject(tabControlsButtonObj, ShowControlsTab);
+            WireInteractiveObject(tabGuideButtonObj, ShowGuideTab);
 
             // Botones de sub-pestañas de controles (Teclado, Gamepad, Táctil)
             WireInteractiveObject(subTabKeyboardButtonObj, ShowKeyboardSubTab);
             WireInteractiveObject(subTabGamepadButtonObj, ShowGamepadSubTab);
             WireInteractiveObject(subTabTouchButtonObj, ShowTouchSubTab);
+
+            // Botones de sub-pestañas de guía (Movimiento, Acciones, Hazards, Pelotas)
+            WireInteractiveObject(subTabMovesButtonObj, ShowMovesSubTab);
+            WireInteractiveObject(subTabActionsButtonObj, ShowActionsSubTab);
+            WireInteractiveObject(subTabHazardsButtonObj, ShowHazardsSubTab);
+            WireInteractiveObject(subTabBallsButtonObj, ShowBallsSubTab);
 
             WireSlider(musicSlider, musicValueLabel, AudioSettingsStore.MinPercent, AudioSettingsStore.MaxPercent, (n, persist) =>
             {
@@ -298,16 +355,18 @@ namespace CapsuleArena.UI.Menus.Configuration
 
         /// <summary>
         /// Estado raíz del panel de configuración:
-        /// Muestra únicamente los dos botones principales (TabGeneralButton y TabControlsButton)
-        /// y oculta tanto TabGeneralContent como TabControlsContent.
+        /// Muestra únicamente los botones principales (TabGeneralButton, TabControlsButton y TabGuideButton)
+        /// y oculta TabGeneralContent, TabControlsContent y TabGuideContent.
         /// </summary>
         public void ShowRootSelectionMenu()
         {
             if (tabGeneralContent != null) tabGeneralContent.SetActive(false);
             if (tabControlsContent != null) tabControlsContent.SetActive(false);
+            if (tabGuideContent != null) tabGuideContent.SetActive(false);
 
             if (tabGeneralButtonObj != null) tabGeneralButtonObj.SetActive(true);
             if (tabControlsButtonObj != null) tabControlsButtonObj.SetActive(true);
+            if (tabGuideButtonObj != null) tabGuideButtonObj.SetActive(true);
         }
 
         /// <summary>
@@ -320,9 +379,11 @@ namespace CapsuleArena.UI.Menus.Configuration
 
             if (tabGeneralButtonObj != null) tabGeneralButtonObj.SetActive(false);
             if (tabControlsButtonObj != null) tabControlsButtonObj.SetActive(false);
+            if (tabGuideButtonObj != null) tabGuideButtonObj.SetActive(false);
 
             if (tabGeneralContent != null) tabGeneralContent.SetActive(true);
             if (tabControlsContent != null) tabControlsContent.SetActive(false);
+            if (tabGuideContent != null) tabGuideContent.SetActive(false);
         }
 
         /// <summary>
@@ -334,9 +395,11 @@ namespace CapsuleArena.UI.Menus.Configuration
         {
             if (tabGeneralButtonObj != null) tabGeneralButtonObj.SetActive(false);
             if (tabControlsButtonObj != null) tabControlsButtonObj.SetActive(false);
+            if (tabGuideButtonObj != null) tabGuideButtonObj.SetActive(false);
 
             if (tabGeneralContent != null) tabGeneralContent.SetActive(false);
             if (tabControlsContent != null) tabControlsContent.SetActive(true);
+            if (tabGuideContent != null) tabGuideContent.SetActive(false);
 
             // Asegurar que los 3 botones de sub-pestaña estén visibles y activos cuando se abre TabControlsContent
             if (subTabKeyboardButtonObj != null) subTabKeyboardButtonObj.SetActive(true);
@@ -380,6 +443,66 @@ namespace CapsuleArena.UI.Menus.Configuration
             SetTabButtonHighlight(subTabKeyboardButtonObj, subTabIndex == 0);
             SetTabButtonHighlight(subTabGamepadButtonObj, subTabIndex == 1);
             SetTabButtonHighlight(subTabTouchButtonObj, subTabIndex == 2);
+        }
+
+        /// <summary>
+        /// Entra en la sección de Guía visual de mecánicas:
+        /// Oculta los botones de selección iniciales, activa TabGuideContent,
+        /// enciende los 4 botones de sub-pestaña y muestra Movimiento por defecto.
+        /// </summary>
+        public void ShowGuideTab()
+        {
+            if (tabGeneralButtonObj != null) tabGeneralButtonObj.SetActive(false);
+            if (tabControlsButtonObj != null) tabControlsButtonObj.SetActive(false);
+            if (tabGuideButtonObj != null) tabGuideButtonObj.SetActive(false);
+
+            if (tabGeneralContent != null) tabGeneralContent.SetActive(false);
+            if (tabControlsContent != null) tabControlsContent.SetActive(false);
+            if (tabGuideContent != null) tabGuideContent.SetActive(true);
+
+            if (subTabMovesButtonObj != null) subTabMovesButtonObj.SetActive(true);
+            if (subTabActionsButtonObj != null) subTabActionsButtonObj.SetActive(true);
+            if (subTabHazardsButtonObj != null) subTabHazardsButtonObj.SetActive(true);
+            if (subTabBallsButtonObj != null) subTabBallsButtonObj.SetActive(true);
+
+            ShowMovesSubTab();
+        }
+
+        /// <summary>Muestra únicamente la infografía de Movimiento.</summary>
+        public void ShowMovesSubTab()
+        {
+            SetActiveGuideSubTab(0);
+        }
+
+        /// <summary>Muestra únicamente la infografía de Acciones.</summary>
+        public void ShowActionsSubTab()
+        {
+            SetActiveGuideSubTab(1);
+        }
+
+        /// <summary>Muestra únicamente la infografía de Hazards.</summary>
+        public void ShowHazardsSubTab()
+        {
+            SetActiveGuideSubTab(2);
+        }
+
+        /// <summary>Muestra únicamente la infografía de Pelotas.</summary>
+        public void ShowBallsSubTab()
+        {
+            SetActiveGuideSubTab(3);
+        }
+
+        private void SetActiveGuideSubTab(int subTabIndex)
+        {
+            if (subTabMovesContent != null) subTabMovesContent.SetActive(subTabIndex == 0);
+            if (subTabActionsContent != null) subTabActionsContent.SetActive(subTabIndex == 1);
+            if (subTabHazardsContent != null) subTabHazardsContent.SetActive(subTabIndex == 2);
+            if (subTabBallsContent != null) subTabBallsContent.SetActive(subTabIndex == 3);
+
+            SetTabButtonHighlight(subTabMovesButtonObj, subTabIndex == 0);
+            SetTabButtonHighlight(subTabActionsButtonObj, subTabIndex == 1);
+            SetTabButtonHighlight(subTabHazardsButtonObj, subTabIndex == 2);
+            SetTabButtonHighlight(subTabBallsButtonObj, subTabIndex == 3);
         }
 
         private static void SetTabButtonHighlight(GameObject buttonObj, bool active)
