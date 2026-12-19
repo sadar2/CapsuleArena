@@ -69,8 +69,11 @@ public sealed class NetworkPlayerInputGate : NetworkBehaviour
         var rootRb = GetComponent<Rigidbody>();
         if (rootRb != null && (_syncBody == null || rootRb != _syncBody))
         {
-            rootRb.linearVelocity = Vector3.zero;
-            rootRb.angularVelocity = Vector3.zero;
+            if (!rootRb.isKinematic)
+            {
+                rootRb.linearVelocity = Vector3.zero;
+                rootRb.angularVelocity = Vector3.zero;
+            }
             rootRb.isKinematic = true;
             rootRb.useGravity = false;
             rootRb.detectCollisions = false;
@@ -134,8 +137,11 @@ public sealed class NetworkPlayerInputGate : NetworkBehaviour
             var bodies = GetComponentsInChildren<Rigidbody>(true);
             foreach (var rb in bodies)
             {
-                rb.linearVelocity = Vector3.zero;
-                rb.angularVelocity = Vector3.zero;
+                if (!rb.isKinematic)
+                {
+                    rb.linearVelocity = Vector3.zero;
+                    rb.angularVelocity = Vector3.zero;
+                }
                 rb.collisionDetectionMode = CollisionDetectionMode.Discrete;
                 rb.isKinematic = true;
                 rb.interpolation = RigidbodyInterpolation.Interpolate;

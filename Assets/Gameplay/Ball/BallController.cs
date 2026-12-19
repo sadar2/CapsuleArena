@@ -395,8 +395,11 @@ public sealed class BallController : MonoBehaviour
         if (rb == null)
             return;
         rb.MovePosition(worldPos);
-        rb.linearVelocity = Vector3.zero;
-        rb.angularVelocity = Vector3.zero;
+        if (!rb.isKinematic)
+        {
+            rb.linearVelocity = Vector3.zero;
+            rb.angularVelocity = Vector3.zero;
+        }
     }
 
     /// <summary>
@@ -447,8 +450,11 @@ public sealed class BallController : MonoBehaviour
         _groundDecay = false;
         if (rb != null)
         {
-            rb.linearVelocity = Vector3.zero;
-            rb.angularVelocity = Vector3.zero;
+            if (!rb.isKinematic)
+            {
+                rb.linearVelocity = Vector3.zero;
+                rb.angularVelocity = Vector3.zero;
+            }
             rb.isKinematic = true;
         }
     }

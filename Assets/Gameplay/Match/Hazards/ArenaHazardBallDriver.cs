@@ -260,7 +260,7 @@ namespace Gameplay.Match.Hazards
             if (ArenaHazardRuntime.Ball != BallHazard.Iron || ArenaHazardRuntime.BallWarning)
                 return;
             var t = HazardSettings.ResolveTuning();
-            if (t == null || _rb == null || !_ironDecaying)
+            if (t == null || _rb == null || _rb.isKinematic || !_ironDecaying)
                 return;
 
             Vector3 v = _rb.linearVelocity;
@@ -351,7 +351,7 @@ namespace Gameplay.Match.Hazards
 
             if (environment && ArenaHazardRuntime.Ball == BallHazard.Iron)
             {
-                if (!_ironDecaying && _rb != null)
+                if (!_ironDecaying && _rb != null && !_rb.isKinematic)
                 {
                     Vector3 v = _rb.linearVelocity;
                     Vector3 xz = new Vector3(v.x, 0f, v.z) * t.ironDecayOnSurface;
