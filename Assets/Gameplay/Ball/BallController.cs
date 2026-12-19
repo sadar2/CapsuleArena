@@ -431,7 +431,7 @@ public sealed class BallController : MonoBehaviour
             bool isStrongThrow = hitType == HitType.Strong;
             if (isStrongThrow)
                 direction = ResolveStrongParabolicDirection(direction, speed);
-            Launch(direction, speed, overwriteVerticalVelocity: isStrongThrow);
+            Launch(direction, speed, overwriteVerticalVelocity: true);
         }
     }
 
