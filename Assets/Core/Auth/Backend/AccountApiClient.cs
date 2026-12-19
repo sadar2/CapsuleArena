@@ -103,7 +103,7 @@ namespace CapsuleArena.Core.Auth
         {
             string email = body != null ? body.email : "";
             string displayName = body != null ? body.displayName : "";
-            AuthTrace.Info($"HTTP register email={email} displayName={displayName}");
+            AuthTrace.Info($"HTTP register email={AuthTrace.MaskEmail(email)} displayName={displayName}");
             StartCoroutine(RegisterRoutine(body, onDone));
         }
 
@@ -115,7 +115,7 @@ namespace CapsuleArena.Core.Auth
         /// <param name="onDone">Callback con el resultado y token de sesión.</param>
         public void Login(string email, string password, Action<AccountApiResult<LoginResponseDto>> onDone)
         {
-            AuthTrace.Info($"HTTP login email={email}");
+            AuthTrace.Info($"HTTP login email={AuthTrace.MaskEmail(email)}");
             StartCoroutine(LoginRoutine(email, password, onDone));
         }
 
@@ -148,7 +148,7 @@ namespace CapsuleArena.Core.Auth
         /// <param name="onDone">Callback con el resultado de la solicitud.</param>
         public void ForgotPassword(string email, Action<AccountApiResult<LogoutResponseDto>> onDone)
         {
-            AuthTrace.Info($"HTTP POST /auth/forgot-password email={email}");
+            AuthTrace.Info($"HTTP POST /auth/forgot-password email={AuthTrace.MaskEmail(email)}");
             StartCoroutine(ForgotPasswordRoutine(email, onDone));
         }
 
@@ -161,7 +161,7 @@ namespace CapsuleArena.Core.Auth
         /// <param name="onDone">Callback con el resultado de la operación.</param>
         public void ResetPassword(string email, string code, string newPassword, Action<AccountApiResult<LogoutResponseDto>> onDone)
         {
-            AuthTrace.Info($"HTTP POST /auth/reset-password email={email}");
+            AuthTrace.Info($"HTTP POST /auth/reset-password email={AuthTrace.MaskEmail(email)}");
             StartCoroutine(ResetPasswordRoutine(email, code, newPassword, onDone));
         }
 
@@ -925,7 +925,7 @@ namespace CapsuleArena.Core.Auth
                 AuthTrace.Info(
                     $"HTTP â†’ {method} {url} timeout={_config.HttpTimeoutSeconds}s " +
                     $"host={_config.Host} port={_config.ActivePort} tls={_config.UseTls} " +
-                    $"body={AuthTrace.RedactJson(jsonBody)} " +
+                    $"body={FormatBodyForLog(url, jsonBody)} " +
                     $"auth={(string.IsNullOrEmpty(bearerToken) ? "no" : "Bearer " + AuthTrace.MaskToken(bearerToken))}");
                 yield return req.SendWebRequest();
 
@@ -953,16 +953,37 @@ namespace CapsuleArena.Core.Auth
 
                 if (status == expectedSuccess)
                 {
-                    AuthTrace.Info($"{method} {url} â† HTTP {status} body={AuthTrace.RedactJson(text)}");
+                    AuthTrace.Info($"{method} {url} â† HTTP {status} body={FormatBodyForLog(url, text)}");
                     onDone?.Invoke(status, text, AccountApiResult<object>.Success(status, null));
                     yield break;
                 }
 
                 string errorCode = ReadErrorCode(text, status);
                 string message = AccountApiErrorMessages.ForCode(errorCode);
-                AuthTrace.Warn($"{method} {url} â† HTTP {status} error={errorCode} body={AuthTrace.RedactJson(text)}");
+                AuthTrace.Warn($"{method} {url} â† HTTP {status} error={errorCode} body={FormatBodyForLog(url, text)}");
                 onDone?.Invoke(status, text, AccountApiResult<object>.Fail(status, errorCode, message));
             }
+        }
+
+        private static string FormatBodyForLog(string url, string body)
+        {
+            if (string.IsNullOrEmpty(body))
+                return "(sin body)";
+
+            if (IsSensitiveBodyEndpoint(url))
+                return "(omitido)";
+
+            return AuthTrace.RedactJson(body);
+        }
+
+        private static bool IsSensitiveBodyEndpoint(string url)
+        {
+            if (string.IsNullOrEmpty(url))
+                return false;
+
+            return url.IndexOf("/auth/", StringComparison.OrdinalIgnoreCase) >= 0
+                || url.IndexOf("/me", StringComparison.OrdinalIgnoreCase) >= 0
+                || url.IndexOf("/join", StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
         /// <summary>

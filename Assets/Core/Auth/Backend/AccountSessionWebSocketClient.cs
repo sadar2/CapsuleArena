@@ -228,7 +228,7 @@ namespace CapsuleArena.Core.Auth
             {
                 _handshakeOk = false;
                 _handshakeError = "El servidor WebSocket no envió connected.";
-                AuthTrace.Warn("WS primer mensaje inesperado: " + first);
+                AuthTrace.Warn("WS primer mensaje inesperado: " + AuthTrace.RedactJson(first));
                 return;
             }
 

@@ -225,7 +225,7 @@ namespace CapsuleArena.UI.Menus.Login
 
             SetBusy(true);
             errorText.text = "Iniciando sesión...";
-            AuthTrace.Info($"UI LOGIN email={email} â†’ POST /auth/login y luego /ws");
+            AuthTrace.Info($"UI LOGIN email={AuthTrace.MaskEmail(email)} â†’ POST /auth/login y luego /ws");
 
             AccountApiClient.EnsureInstance().Login(email, password, result =>
             {

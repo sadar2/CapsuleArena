@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using System.Text.RegularExpressions;
+using UnityEngine;
 
 namespace CapsuleArena.Core.Auth
 {
@@ -62,39 +63,39 @@ namespace CapsuleArena.Core.Auth
             return $"{token.Substring(0, 6)}…{token.Substring(token.Length - 4)} ({token.Length} chars)";
         }
 
+        private static readonly Regex SensitiveJsonFieldRegex = new Regex(
+            "(\"(?:password|newPassword|currentPassword|oldPassword|confirmPassword|roomPassword|code|resetCode|token|sessionToken|accessToken|refreshToken|email|phone|birthDate|countryCode)\"\\s*:\\s*)(?:\"(?:\\\\.|[^\"\\\\])*\"|\\d+)",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
         /// <summary>
-        /// Sanitiza un payload JSON eliminando el contenido real de los campos "password" y "token"
-        /// antes de volcarlo a la consola de depuración.
+        /// Enmascara un correo electrónico para trazas de diagnóstico (ej. p***@dominio.com).
+        /// </summary>
+        public static string MaskEmail(string email)
+        {
+            if (string.IsNullOrWhiteSpace(email))
+                return "(vacío)";
+
+            string trimmed = email.Trim();
+            int at = trimmed.IndexOf('@');
+            if (at <= 0 || at >= trimmed.Length - 1)
+                return "***";
+
+            string prefix = at > 1 ? trimmed.Substring(0, 1) : "";
+            return $"{prefix}***{trimmed.Substring(at)}";
+        }
+
+        /// <summary>
+        /// Sanitiza un payload JSON eliminando el contenido real de credenciales, tokens,
+        /// códigos de recuperación y datos personales antes de volcarlo a la consola.
         /// </summary>
         /// <param name="json">Cadena JSON original.</param>
-        /// <returns>Cadena JSON con los valores confidenciales sustituidos por asteriscos.</returns>
+        /// <returns>Cadena JSON con los valores confidenciales sustituidos por "***".</returns>
         public static string RedactJson(string json)
         {
             if (string.IsNullOrEmpty(json))
                 return "(sin body)";
 
-            return RedactField(RedactField(json, "password"), "token");
-        }
-
-        /// <summary>
-        /// Reemplaza el valor de una clave específica en una cadena JSON por "***".
-        /// </summary>
-        /// <param name="json">Texto JSON a procesar.</param>
-        /// <param name="field">Nombre de la propiedad cuyo valor se desea ofuscar.</param>
-        /// <returns>Texto resultante con el campo sanitizado.</returns>
-        private static string RedactField(string json, string field)
-        {
-            string key = $"\"{field}\":\"";
-            int start = json.IndexOf(key, System.StringComparison.OrdinalIgnoreCase);
-            if (start < 0)
-                return json;
-
-            int valueStart = start + key.Length;
-            int valueEnd = json.IndexOf('"', valueStart);
-            if (valueEnd < 0)
-                return json;
-
-            return json.Substring(0, valueStart) + "***" + json.Substring(valueEnd);
+            return SensitiveJsonFieldRegex.Replace(json, "$1\"***\"");
         }
     }
 }
